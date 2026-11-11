@@ -1,5 +1,5 @@
 ﻿# Start local middleware (MySQL / Redis) in background windows.
-# 对象存储 MinIO 不在本脚本中启动，见下方提示与 docs/06 手册。
+# 对象存储 SeaweedFS 不在本脚本中启动，见下方提示与 docs/06 手册。
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\start-middleware.ps1
 $ErrorActionPreference = 'Stop'
 
@@ -35,12 +35,12 @@ if (Test-Listening 6379) {
     Write-Host '[Redis ] started on 6379'
 }
 
-# ---------- 对象存储 MinIO（由 Docker 管理，本脚本不启动） ----------
-if (Test-Listening 9000) {
-    Write-Host '[MinIO ] already running on 9000 (console 9001)'
+# ---------- 对象存储 SeaweedFS（由 Docker 管理，本脚本不启动） ----------
+if (Test-Listening 8333) {
+    Write-Host '[SeaweedFS ] already running on 8333 (console 8888)'
 } else {
-    Write-Host '[MinIO ] 未启动。对象存储统一用 MinIO，请在项目根目录执行：'
-    Write-Host '         docker compose -f deploy\docker-compose.yml up -d minio minio-init'
+    Write-Host '[SeaweedFS ] 未启动。对象存储统一用 SeaweedFS，请在项目根目录执行：'
+    Write-Host '         docker compose -f deploy\docker-compose.yml up -d seaweedfs seaweedfs-init'
 }
 
 Write-Host ''

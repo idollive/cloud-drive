@@ -18,7 +18,7 @@ if (Test-Path $redisCli) {
     Write-Host '[Redis ] stop requested'
 }
 
-# 对象存储 MinIO 由 Docker 管理，不由本脚本停止
-Write-Host '[MinIO ] 由 Docker 管理；如需停止: docker compose -f deploy\docker-compose.yml stop minio'
+# 对象存储 SeaweedFS 由 Docker 管理，不由本脚本停止
+Write-Host '[SeaweedFS ] 由 Docker 管理；如需停止: docker compose -f deploy\docker-compose.yml stop seaweedfs'
 
 Write-Host 'DONE.'

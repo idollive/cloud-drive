@@ -14,7 +14,7 @@
 | 后端 | Spring Boot 3.2 + Spring Security + JWT + MyBatis-Plus |
 | 数据库 | MySQL 8.0 |
 | 缓存 | Redis 7 |
-| 对象存储 | MinIO（S3 协议，Docker 容器运行；项目只使用 MinIO） |
+| 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS） |
 | 部署 | Nginx + Docker Compose |
 | 文档 | Knife4j（OpenAPI 3） |
 
@@ -32,7 +32,7 @@ cloud-drive/
 
 ## 快速开始
 
-> **推荐用 Docker 一键部署（含 MinIO）**：见 [docs/06-Docker环境与一键部署手册.md](docs/06-Docker环境与一键部署手册.md)。
+> **推荐用 Docker 一键部署（含 SeaweedFS）**：见 [docs/06-Docker环境与一键部署手册.md](docs/06-Docker环境与一键部署手册.md)。
 > 下面的“本机进程”方式是在没有 Docker 时的兜底方案。
 
 ### 0. 先决条件
@@ -40,7 +40,7 @@ cloud-drive/
 - JDK 17（本机：`C:\Program Files\Java\jdk-17`）
 - Maven 3.9+（`tools\apache-maven-3.9.9`，已加入 PATH 的脚本见 `scripts`）
 - Node.js 20+ / pnpm
-- 本地中间件：MySQL 8.0、Redis、对象存储（Docker 方式用 MinIO，见 `docs/06-Docker环境与一键部署手册.md`；本机进程方式见 `docs/05-环境搭建.md`）
+- 本地中间件：MySQL 8.0、Redis、对象存储（Docker 方式用 SeaweedFS，见 `docs/06-Docker环境与一键部署手册.md`；本机进程方式见 `docs/05-环境搭建.md`）
 
 ### 1. 启动中间件
 
@@ -52,7 +52,7 @@ scripts\init-db.ps1
 scripts\start-middleware.ps1
 ```
 
-端口：MySQL `3307`（本机 3306 被 MySQL84 占用）、Redis `6379`、对象存储 API `9000`、控制台 `9001`。
+端口：MySQL `3307`（本机 3306 被 MySQL84 占用）、Redis `6379`、对象存储 API `8333`、控制台 `8888`。
 
 ### 2. 启动后端
 
@@ -109,5 +109,5 @@ pnpm dev
 
 ## 说明
 
-- 对象存储**统一使用 MinIO**（Docker Compose 一键编排，见 `docs/06-Docker环境与一键部署手册.md`），项目不引入任何替代存储实现。MinIO 官方已停止分发 Windows 原生二进制，因此本机也通过 Docker 容器运行；后端使用 MinIO Java SDK（S3 协议）访问。
+- 对象存储**统一使用 SeaweedFS**（Docker Compose 一键编排，见 `docs/06-Docker环境与一键部署手册.md`），项目不引入任何替代存储实现。SeaweedFS 官方已停止分发 Windows 原生二进制，因此本机也通过 Docker 容器运行；后端使用 SeaweedFS Java SDK（S3 协议）访问。
 - 数据库、接口、表结构以 `docs/` 与 `deploy/schema.sql` 为准，代码与文档不一致时先改文档再改代码。

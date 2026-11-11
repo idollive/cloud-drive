@@ -83,11 +83,16 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- 对象存储（S3 协议）：MinIO 客户端，兼容 S3，便于本地/部署切换 -->
+        <!-- 对象存储（S3 协议）：AWS SDK v2 客户端，兼容 SeaweedFS / 云对象存储（S3 协议） -->
         <dependency>
-            <groupId>io.minio</groupId>
-            <artifactId>minio</artifactId>
-            <version>8.5.17</version>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <version>2.29.52</version>
+        </dependency>
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>apache-client</artifactId>
+            <version>2.29.52</version>
         </dependency>
 
         <!-- 接口文档：springdoc 2.3.0 + Knife4j UI -->

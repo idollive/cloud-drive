@@ -48,7 +48,7 @@ app:
     secret: ${JWT_SECRET:cloud-drive-dev-secret-key-please-change-in-production-2026}
     expire-minutes: ${JWT_EXPIRE_MINUTES:120}
   storage:
-    endpoint: ${S3_ENDPOINT:http://127.0.0.1:9000}
+    endpoint: ${S3_ENDPOINT:http://127.0.0.1:8333}
     access-key: ${S3_ACCESS_KEY:clouddrive}
     secret-key: ${S3_SECRET_KEY:clouddrive123}
     bucket: ${S3_BUCKET:cloud-drive}

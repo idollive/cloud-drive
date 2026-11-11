@@ -46,7 +46,7 @@ cloud-drive/
 | 表现层 | 页面展示与交互 | Vue 3 组合式 API + Element Plus 组件库，通过 Axios 调用后端接口 |
 | 接口层 | RESTful 接口、无状态鉴权 | Spring Boot 提供 RESTful 服务，Spring Security + JWT 完成鉴权 |
 | 业务层 | 业务逻辑拆分 | 用户服务、文件服务、分享服务、回收站与版本服务、存储服务（另含检索与系统管理） |
-| 数据层 | 数据持久化 | MySQL 保存元数据；Redis 保存登录态与分享缓存；MinIO 保存文件实体 |
+| 数据层 | 数据持久化 | MySQL 保存元数据；Redis 保存登录态与分享缓存；SeaweedFS 保存文件实体 |
 
 对应代码结构：`controller/`=接口层，`service/`=业务层，`mapper/`+`entity/`=数据层，`frontend/`=表现层。
 
@@ -180,7 +180,7 @@ cloud-drive/
 
 ## 8. 环境与配置
 
-- 本地开发端口：后端 8080、前端 5173、MySQL 3307（本机 3306 被已装 MySQL84 服务占用）、Redis 6379、对象存储 9000（控制台 9001）。
+- 本地开发端口：后端 8080、前端 5173、MySQL 3307（本机 3306 被已装 MySQL84 服务占用）、Redis 6379、对象存储 8333（Filer 控制台 8888）。
 - 配置分环境：`application.yml`（公共）+ `application-dev.yml`（本地）+ `application-prod.yml`（部署）。
 - 敏感配置（数据库密码、JWT 密钥、S3 密钥）通过环境变量注入，模板见 `.env.example`。
 - JWT 密钥开发环境可用固定值，生产环境必须更换且长度 ≥ 32 字节。
