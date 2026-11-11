@@ -1,0 +1,39 @@
+# ---------- 后端 ----------
+backend/target/
+*.class
+*.jar
+*.war
+!.mvn/wrapper/maven-wrapper.jar
+
+# ---------- 前端 ----------
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend/*.local
+pnpm-debug.log*
+npm-debug.log*
+yarn-error.log*
+
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/
+*.swp
+.DS_Store
+
+# ---------- 环境与密钥 ----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ---------- 运行数据与日志 ----------
+logs/
+*.log
+data/
+tools/
+
+# ---------- 系统 ----------
+Thumbs.db
+desktop.ini
