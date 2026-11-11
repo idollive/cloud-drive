@@ -18,8 +18,7 @@ if (Test-Path $redisCli) {
     Write-Host '[Redis ] stop requested'
 }
 
-# RustFS
-Get-Process -Name rustfs -ErrorAction SilentlyContinue | Stop-Process -Force
-Write-Host '[RustFS] stopped (if running)'
+# 对象存储 MinIO 由 Docker 管理，不由本脚本停止
+Write-Host '[MinIO ] 由 Docker 管理；如需停止: docker compose -f deploy\docker-compose.yml stop minio'
 
 Write-Host 'DONE.'

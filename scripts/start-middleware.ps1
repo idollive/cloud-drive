@@ -1,4 +1,5 @@
-﻿# Start all middleware (MySQL / Redis / RustFS) in background windows.
+﻿# Start local middleware (MySQL / Redis) in background windows.
+# 对象存储 MinIO 不在本脚本中启动，见下方提示与 docs/06 手册。
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\start-middleware.ps1
 $ErrorActionPreference = 'Stop'
 
@@ -34,20 +35,12 @@ if (Test-Listening 6379) {
     Write-Host '[Redis ] started on 6379'
 }
 
-# ---------- 对象存储（MinIO 推荐用 Docker；本机进程方式可选） ----------
-$rustfs = Join-Path $Tools 'rustfs\rustfs.exe'
+# ---------- 对象存储 MinIO（由 Docker 管理，本脚本不启动） ----------
 if (Test-Listening 9000) {
-    Write-Host '[OBS   ] already running on 9000'
-} elseif (-not (Test-Path $rustfs)) {
-    Write-Warning '[OBS   ] 本机对象存储未安装（推荐用 Docker 方式启动 MinIO，见 docs/06-Docker环境与一键部署手册.md）；跳过'
+    Write-Host '[MinIO ] already running on 9000 (console 9001)'
 } else {
-    $env:RUSTFS_VOLUMES = Join-Path $Data 'rustfs'
-    $env:RUSTFS_ADDRESS = '127.0.0.1:9000'
-    $env:RUSTFS_CONSOLE_ADDRESS = '127.0.0.1:9001'
-    $env:RUSTFS_ACCESS_KEY = 'clouddrive'
-    $env:RUSTFS_SECRET_KEY = 'clouddrive123'
-    Start-Process -FilePath $rustfs -ArgumentList '', '--console-address', '127.0.0.1:9001' -WorkingDirectory (Split-Path $rustfs) -WindowStyle Hidden
-    Write-Host '[OBS   ] started on 9000 (console 9001)'
+    Write-Host '[MinIO ] 未启动。对象存储统一用 MinIO，请在项目根目录执行：'
+    Write-Host '         docker compose -f deploy\docker-compose.yml up -d minio minio-init'
 }
 
 Write-Host ''

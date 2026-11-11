@@ -14,7 +14,7 @@
 | 后端 | Spring Boot 3.2 + Spring Security + JWT + MyBatis-Plus |
 | 数据库 | MySQL 8.0 |
 | 缓存 | Redis 7 |
-| 对象存储 | MinIO（S3 协议；本机无 Docker 时可用 S3 兼容实现兜底） |
+| 对象存储 | MinIO（S3 协议，Docker 容器运行；项目只使用 MinIO） |
 | 部署 | Nginx + Docker Compose |
 | 文档 | Knife4j（OpenAPI 3） |
 
@@ -109,5 +109,5 @@ pnpm dev
 
 ## 说明
 
-- 正式环境统一使用 **MinIO**（Docker Compose 一键编排，见 `docs/06-Docker环境与一键部署手册.md`）。MinIO 社区版 Windows 原生二进制已停止分发，本机无 Docker 时可用 S3 兼容实现兜底；后端只使用 S3 SDK，切换存储实现不需要改业务代码。
+- 对象存储**统一使用 MinIO**（Docker Compose 一键编排，见 `docs/06-Docker环境与一键部署手册.md`），项目不引入任何替代存储实现。MinIO 官方已停止分发 Windows 原生二进制，因此本机也通过 Docker 容器运行；后端使用 MinIO Java SDK（S3 协议）访问。
 - 数据库、接口、表结构以 `docs/` 与 `deploy/schema.sql` 为准，代码与文档不一致时先改文档再改代码。
