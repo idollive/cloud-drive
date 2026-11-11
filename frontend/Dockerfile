@@ -1,5 +1,5 @@
 # ---- build stage ----
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 
 # 国内网络下走 npmmirror，避免 npmjs 拉包慢/超时
