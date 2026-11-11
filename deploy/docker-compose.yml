@@ -43,6 +43,7 @@ services:
     container_name: cloud-drive-redis
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-clouddrive123}
+      TZ: Asia/Shanghai
     restart: unless-stopped
     command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-clouddrive123}", "--appendonly", "yes"]
     ports:
@@ -61,7 +62,10 @@ services:
   # 镜像自带的 /bin/sh 在启动时用环境变量生成 S3 凭证配置，
   # 因此仓库里不保存任何明文凭证文件。
   seaweedfs:
-    image: chrislusf/seaweedfs:latest
+    # 官方镜像无 tzdata，见 deploy/seaweedfs/Dockerfile（仅为让界面/日志显示北京时间）
+    build:
+      context: ./seaweedfs
+    image: cloud-drive-seaweedfs:dev
     container_name: cloud-drive-seaweedfs
     restart: unless-stopped
     environment:
