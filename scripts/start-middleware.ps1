@@ -1,4 +1,4 @@
-# Start all middleware (MySQL / Redis / RustFS) in background windows.
+﻿# Start all middleware (MySQL / Redis / RustFS) in background windows.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\start-middleware.ps1
 $ErrorActionPreference = 'Stop'
 
@@ -34,19 +34,20 @@ if (Test-Listening 6379) {
     Write-Host '[Redis ] started on 6379'
 }
 
-# ---------- RustFS (S3 compatible) ----------
+# ---------- 对象存储（MinIO 推荐用 Docker；本机进程方式可选） ----------
+$rustfs = Join-Path $Tools 'rustfs\rustfs.exe'
 if (Test-Listening 9000) {
-    Write-Host '[RustFS] already running on 9000'
+    Write-Host '[OBS   ] already running on 9000'
+} elseif (-not (Test-Path $rustfs)) {
+    Write-Warning '[OBS   ] 本机对象存储未安装（推荐用 Docker 方式启动 MinIO，见 docs/06-Docker环境与一键部署手册.md）；跳过'
 } else {
-    $rustfs = Join-Path $Tools 'rustfs\rustfs.exe'
-    if (-not (Test-Path $rustfs)) { throw "rustfs not found: $rustfs" }
     $env:RUSTFS_VOLUMES = Join-Path $Data 'rustfs'
     $env:RUSTFS_ADDRESS = '127.0.0.1:9000'
     $env:RUSTFS_CONSOLE_ADDRESS = '127.0.0.1:9001'
     $env:RUSTFS_ACCESS_KEY = 'clouddrive'
     $env:RUSTFS_SECRET_KEY = 'clouddrive123'
     Start-Process -FilePath $rustfs -ArgumentList '', '--console-address', '127.0.0.1:9001' -WorkingDirectory (Split-Path $rustfs) -WindowStyle Hidden
-    Write-Host '[RustFS] started on 9000 (console 9001)'
+    Write-Host '[OBS   ] started on 9000 (console 9001)'
 }
 
 Write-Host ''

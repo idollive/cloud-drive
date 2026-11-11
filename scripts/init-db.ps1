@@ -1,4 +1,4 @@
-# One-time MySQL initialization for local development:
+﻿# One-time MySQL initialization for local development:
 #   1. initialize data dir (root without password)
 #   2. start mysqld
 #   3. set root password, create database + app user, grant privileges

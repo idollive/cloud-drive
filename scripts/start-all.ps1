@@ -1,4 +1,4 @@
-# Start the whole dev stack: middleware (hidden) + backend + frontend (visible windows).
+﻿# Start the whole dev stack: middleware (hidden) + backend + frontend (visible windows).
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1
 $ErrorActionPreference = 'Stop'
 

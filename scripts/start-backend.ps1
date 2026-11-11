@@ -1,4 +1,4 @@
-# 启动后端（本机进程方式，开发环境）
+﻿# 启动后端（本机进程方式，开发环境）
 # 用法: powershell -ExecutionPolicy Bypass -File scripts\start-backend.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

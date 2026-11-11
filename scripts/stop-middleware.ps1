@@ -1,4 +1,4 @@
-# Stop all middleware started by scripts\start-middleware.ps1
+﻿# Stop all middleware started by scripts\start-middleware.ps1
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\stop-middleware.ps1
 $ErrorActionPreference = 'Continue'
 
