@@ -67,7 +67,7 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 | 接口文档 Knife4j | <http://localhost:8080/doc.html> |
 | SeaweedFS Filer | <http://localhost:8888> |
 
-只启动中间件：`scripts\start-middleware.bat`；停止：`scripts\stop-middleware.bat`。
+只启动中间件：`scripts\start-middleware.bat`；停止全栈：`scripts\stop-all.bat`；只停中间件：`scripts\stop-middleware.bat`。
 
 ### 3. 默认账号（开发环境）
 
