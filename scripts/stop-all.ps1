@@ -9,6 +9,11 @@ $compose = @('compose', '--env-file', 'deploy\.env', '-f', 'deploy\docker-compos
 
 Write-Host '=== Stopping all services (Docker) ==='
 docker @compose stop
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "docker compose stop failed, exit code $LASTEXITCODE"
+    exit 1
+}
+
 Write-Host ''
 docker @compose ps -a --format 'table {{.Name}}\t{{.Status}}'
 Write-Host ''

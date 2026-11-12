@@ -12,6 +12,8 @@ public enum ResultCode {
 
     // 通用 1xxxx
     PARAM_ERROR(10001, "参数校验失败"),
+    RESOURCE_NOT_FOUND(10002, "请求的资源不存在"),
+    METHOD_NOT_ALLOWED(10003, "请求方法不支持"),
 
     // 用户与认证 2xxxx
     PASSWORD_ERROR(20001, "用户名或密码错误"),
@@ -42,6 +44,7 @@ public enum ResultCode {
     DOWNLOAD_LIMIT_EXCEEDED(40004, "分享下载次数已达上限"),
     SHARE_PERMISSION_DENIED(40005, "当前分享不允许该操作"),
     EXTRACT_CODE_LOCKED(40006, "提取码尝试次数过多，请 10 分钟后再试"),
+    RATE_LIMITED(40007, "操作过于频繁，请稍后再试"),
 
     // 系统 5xxxx
     SYSTEM_ERROR(50000, "系统繁忙，请稍后重试"),

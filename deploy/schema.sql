@@ -8,6 +8,12 @@ CREATE DATABASE IF NOT EXISTS `cloud_drive`
   DEFAULT CHARACTER SET utf8mb4
   COLLATE utf8mb4_general_ci;
 
+-- Docker entrypoint 会先按 --collation-server 建库，使上面的 CREATE 成为 no-op；
+-- 这里显式改写库默认排序规则，保证与 CONVENTIONS 的 utf8mb4_general_ci 一致（幂等）。
+ALTER DATABASE `cloud_drive`
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_general_ci;
+
 USE `cloud_drive`;
 
 -- ------------------------------------------------------------

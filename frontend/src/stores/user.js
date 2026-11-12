@@ -4,7 +4,16 @@ import { login as loginApi, logout as logoutApi, getMe } from '../api/auth'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('cloud_drive_token') || '')
-  const userInfo = ref(JSON.parse(localStorage.getItem('cloud_drive_user') || 'null'))
+  const userInfo = ref(loadStoredUser())
+
+  function loadStoredUser() {
+    try {
+      return JSON.parse(localStorage.getItem('cloud_drive_user') || 'null')
+    } catch {
+      localStorage.removeItem('cloud_drive_user')
+      return null
+    }
+  }
 
   const isLoggedIn = computed(() => !!token.value)
 

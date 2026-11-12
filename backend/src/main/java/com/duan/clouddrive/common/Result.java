@@ -36,9 +36,14 @@ public class Result<T> {
     }
 
     public static <T> Result<T> fail(int code, String message) {
+        return fail(code, message, null);
+    }
+
+    public static <T> Result<T> fail(int code, String message, T data) {
         Result<T> result = new Result<>();
         result.code = code;
         result.message = message;
+        result.data = data;
         return result;
     }
 }

@@ -46,7 +46,7 @@
         <div class="toolbar">
           <el-button type="primary" disabled>上传文件</el-button>
           <el-button disabled>新建文件夹</el-button>
-          <span class="toolbar-tip">文件管理功能将在 M2 里程碑实现</span>
+          <span class="toolbar-tip">文件管理功能将在 M3 阶段实现</span>
         </div>
 
         <el-card shadow="never" class="content-card">
@@ -58,8 +58,8 @@
           <el-descriptions :column="2" border size="small">
             <el-descriptions-item label="后端服务">http://127.0.0.1:8080/api/v1</el-descriptions-item>
             <el-descriptions-item label="健康检查">{{ healthText }}</el-descriptions-item>
-            <el-descriptions-item label="前端端口">5173</el-descriptions-item>
-            <el-descriptions-item label="接口文档">/doc.html</el-descriptions-item>
+            <el-descriptions-item label="前端端口">5173（dev，生产 80）</el-descriptions-item>
+            <el-descriptions-item label="接口文档">http://localhost:8080/doc.html</el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-main>

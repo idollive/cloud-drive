@@ -7,7 +7,7 @@ RUN npm config set registry https://registry.npmmirror.com \
     && npm i -g pnpm@11.22.0
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN pnpm install --no-frozen-lockfile --registry=https://registry.npmmirror.com
+RUN pnpm install --frozen-lockfile --registry=https://registry.npmmirror.com
 
 COPY . .
 RUN pnpm build

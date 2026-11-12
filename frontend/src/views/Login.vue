@@ -11,10 +11,10 @@
         <el-tab-pane label="登录" name="login">
           <el-form ref="loginFormRef" :model="loginForm" :rules="loginRules" label-position="top" @keyup.enter="handleLogin">
             <el-form-item label="用户名" prop="username">
-              <el-input v-model="loginForm.username" placeholder="请输入用户名" prefix-icon="User" />
+              <el-input v-model="loginForm.username" placeholder="请输入用户名" :prefix-icon="User" />
             </el-form-item>
             <el-form-item label="密码" prop="password">
-              <el-input v-model="loginForm.password" type="password" show-password placeholder="请输入密码" prefix-icon="Lock" />
+              <el-input v-model="loginForm.password" type="password" show-password placeholder="请输入密码" :prefix-icon="Lock" />
             </el-form-item>
             <el-button type="primary" class="submit-btn" :loading="loading" @click="handleLogin">登 录</el-button>
             <div class="hint">初始管理员账号见 docs/05-环境搭建.md</div>
@@ -24,16 +24,16 @@
         <el-tab-pane label="注册" name="register">
           <el-form ref="registerFormRef" :model="registerForm" :rules="registerRules" label-position="top" @keyup.enter="handleRegister">
             <el-form-item label="用户名" prop="username">
-              <el-input v-model="registerForm.username" placeholder="4-20 位字母、数字或下划线" prefix-icon="User" />
+              <el-input v-model="registerForm.username" placeholder="4-20 位字母、数字或下划线" :prefix-icon="User" />
             </el-form-item>
             <el-form-item label="昵称" prop="nickname">
-              <el-input v-model="registerForm.nickname" placeholder="请输入昵称" prefix-icon="Avatar" />
+              <el-input v-model="registerForm.nickname" placeholder="请输入昵称" :prefix-icon="Avatar" />
             </el-form-item>
             <el-form-item label="密码" prop="password">
-              <el-input v-model="registerForm.password" type="password" show-password placeholder="至少 8 位，包含字母和数字" prefix-icon="Lock" />
+              <el-input v-model="registerForm.password" type="password" show-password placeholder="6-32 位，含字母和数字" :prefix-icon="Lock" />
             </el-form-item>
             <el-form-item label="确认密码" prop="confirmPassword">
-              <el-input v-model="registerForm.confirmPassword" type="password" show-password placeholder="请再次输入密码" prefix-icon="Lock" />
+              <el-input v-model="registerForm.confirmPassword" type="password" show-password placeholder="请再次输入密码" :prefix-icon="Lock" />
             </el-form-item>
             <el-button type="primary" class="submit-btn" :loading="loading" @click="handleRegister">注 册</el-button>
           </el-form>
@@ -76,7 +76,7 @@ const registerRules = {
   nickname: [{ required: true, message: '请输入昵称', trigger: 'blur' }],
   password: [
     { required: true, message: '请输入密码', trigger: 'blur' },
-    { pattern: /^(?=.*[A-Za-z])(?=.*\d)[\S]{8,32}$/, message: '至少 8 位，包含字母和数字', trigger: 'blur' }
+    { pattern: /^(?=.*[A-Za-z])(?=.*\d)[\S]{6,32}$/, message: '6-32 位，含字母和数字', trigger: 'blur' }
   ],
   confirmPassword: [
     { required: true, message: '请再次输入密码', trigger: 'blur' },
@@ -94,7 +94,11 @@ const registerRules = {
 }
 
 async function handleLogin() {
-  await loginFormRef.value.validate()
+  try {
+    await loginFormRef.value.validate()
+  } catch {
+    return
+  }
   loading.value = true
   try {
     await userStore.login({ username: loginForm.username, password: loginForm.password })
@@ -106,7 +110,11 @@ async function handleLogin() {
 }
 
 async function handleRegister() {
-  await registerFormRef.value.validate()
+  try {
+    await registerFormRef.value.validate()
+  } catch {
+    return
+  }
   loading.value = true
   try {
     await register({ username: registerForm.username, nickname: registerForm.nickname, password: registerForm.password })
@@ -130,7 +138,7 @@ async function handleRegister() {
 }
 
 .login-card {
-  width: 380px;
+  width: min(380px, 92vw);
   padding: 32px 32px 24px;
   background: #fff;
   border-radius: 12px;

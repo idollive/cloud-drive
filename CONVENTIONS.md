@@ -36,7 +36,7 @@ cloud-drive/
 ├─ docs/                    设计文档与材料
 │  └─ materials/            任务书、开题报告、设计底稿等原始材料（只读参考）
 ├─ scripts/                 本地开发脚本（启动/停止中间件、初始化数据库）
-└─ .env.example             环境变量模板（真实 .env 不入库）
+└─ deploy/.env.example      环境变量模板（真实 deploy/.env 不入库；根目录 .env.example 仅为参考）
 ```
 
 ### 1.1 系统架构（四层）
@@ -61,7 +61,7 @@ cloud-drive/
 | 数据库表 | 小写下划线，模块前缀 | `file_info`、`share_link` |
 | 数据库字段 | 小写下划线 | `create_time`、`is_deleted` |
 | 索引 | `idx_表_字段`、`uk_表_字段` | `idx_file_info_user_id` |
-| REST 路径 | 小写复数、连字符 | `/api/v1/share-links` |
+| REST 路径 | 小写复数、连字符 | `/api/v1/shares` |
 | 前端组件 | 大驼峰文件 | `FileUploader.vue` |
 | 前端变量/函数 | 小驼峰，常量全大写 | `fetchFileList` |
 | 分支 | `feature/模块-说明` | `feature/share-create` |
@@ -88,7 +88,7 @@ cloud-drive/
 }
 ```
 
-- `code = 0` 表示成功，非 0 表示失败；HTTP 状态码统一 200（鉴权失败 401、无权限 403 除外）。
+- `code = 0` 表示成功，非 0 表示失败；业务错误 HTTP 状态码统一 200。例外：鉴权失败 401、无权限 403、资源不存在 404、方法不支持 405（对应 code 20002 / 20003 / 10002 / 10003），便于前端区分与排障。
 - 分页数据统一为：
 
 ```json
@@ -105,10 +105,10 @@ cloud-drive/
 | 区间 | 含义 | 示例 |
 | --- | --- | --- |
 | 0 | 成功 | — |
-| 10000–19999 | 通用/参数 | 10001 参数校验失败 |
+| 10000–19999 | 通用/参数 | 10001 参数校验失败，10002 资源不存在（HTTP 404），10003 请求方法不支持（HTTP 405） |
 | 20000–29999 | 用户与认证 | 20001 用户名或密码错误，20002 Token 失效 |
 | 30000–39999 | 文件与文件夹 | 30001 文件不存在，30002 超出配额 |
-| 40000–49999 | 分享 | 40001 分享不存在，40002 提取码错误，40003 分享已过期 |
+| 40000–49999 | 分享 | 40001 分享不存在，40002 提取码错误，40003 分享已过期，40007 操作过于频繁 |
 | 50000–59999 | 系统/存储 | 50001 存储服务不可用 |
 
 错误码统一定义在 `common/ResultCode.java`，禁止在业务代码里硬编码数字。
@@ -123,10 +123,7 @@ cloud-drive/
 
 - 引擎 `InnoDB`，字符集 `utf8mb4`，排序规则 `utf8mb4_general_ci`。
 - 主键统一 `id BIGINT`，业务表使用自增；后续如需分布式可切换雪花 ID。
-- 每张表必备字段：
-  - `create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP`
-  - `update_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`
-  - `is_deleted TINYINT NOT NULL DEFAULT 0`（逻辑删除，MyBatis-Plus `@TableLogic`）
+- 审计字段：业务主表（`sys_user`、`folder`、`file_info`、`share_link` 等）必备 `create_time`、`update_time`、`is_deleted`（逻辑删除，MyBatis-Plus `@TableLogic`）；日志/明细/关联类表按 `docs/02` §3 逐表定义，例如 `upload_chunk`、`share_access_log`、`operation_log` 只保留 `create_time`，`upload_task` 无 `is_deleted`，`sys_config` 仅有 `update_time`。新增表必须在 `docs/02` 明确列出其审计字段，不默认套用三字段。
 - 不使用数据库外键，关联关系由应用层保证；但必须有对应索引。
 - 金额/大小字段用 `BIGINT`（字节），禁止浮点。
 - 密码、提取码一律加盐哈希存储（BCrypt），禁止明文。
@@ -182,7 +179,7 @@ cloud-drive/
 
 - 本地开发端口：后端 8080、前端 5173、MySQL 3307（本机 3306 被已装 MySQL84 服务占用）、Redis 6379、对象存储 8333（Filer 控制台 8888）。
 - 配置分环境：`application.yml`（公共）+ `application-dev.yml`（本地）+ `application-prod.yml`（部署）。
-- 敏感配置（数据库密码、JWT 密钥、S3 密钥）通过环境变量注入，模板见 `.env.example`。
+- 敏感配置（数据库密码、JWT 密钥、S3 密钥）通过环境变量注入，模板见 `deploy/.env.example`（根目录 `.env.example` 为同内容参考副本，实际部署只用 `deploy/.env`）。
 - JWT 密钥开发环境可用固定值，生产环境必须更换且长度 ≥ 32 字节。
 
 ## 9. 文档规范

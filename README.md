@@ -2,7 +2,7 @@
 
 > 本科毕业设计（软件工程 · 山西大学）—— 个人云盘文件存储与分享系统设计与实现
 > 学生：段焱集（202302811503）　指导教师：待补充
-> 当前阶段：概要设计 / 数据库设计（2026-11）
+> 当前阶段：阶段 A（M1+M2）已闭环（2026-11-12 Docker 实测通过，见 docs/05 §9）；下一步阶段 B1 认证（2026-11）
 
 一个面向个人用户的云盘系统，支持文件分片上传、断点续传、秒传（哈希去重）、文件夹管理、外链分享（提取码 / 有效期 / 权限控制）、回收站与版本管理、标签分类与全文检索、存储配额与系统管理。
 
@@ -38,7 +38,7 @@ cloud-drive/
 ### 0. 先决条件
 
 - Docker Desktop（WSL2 后端）
-- 可选：JDK 17 + Maven（本地调试后端）、Node 20+ / pnpm（本地调试前端）——日常启动用不到
+- 可选：JDK 17 + Maven（本地调试后端）、Node 22+ / pnpm（本地调试前端；Docker 构建镜像固定 Node 22）——日常启动用不到
 
 ### 1. 准备配置
 
@@ -89,13 +89,16 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 | [docs/04-开发计划.md](docs/04-开发计划.md) | 里程碑、任务拆分、风险 |
 | [docs/05-环境搭建.md](docs/05-环境搭建.md) | 环境总览、Docker 中间件、账号密码、常见问题 |
 | [docs/06-Docker环境与一键部署手册.md](docs/06-Docker环境与一键部署手册.md) | Docker Desktop/WSL2 安装、一键部署、验收与排错 |
+| [docs/07-概要设计说明书.md](docs/07-概要设计说明书.md) | 总体架构、模块划分、关键流程、数据与接口规范、阶段 A 自检（M2 交付物） |
 
 ## 当前进度
 
 - [x] 需求与开题材料梳理
 - [x] 开发约定、项目骨架、Git 仓库
 - [x] 数据库表结构设计（12 张表）
-- [x] 接口清单（v1 草案）
+- [x] 接口清单（v1.1，契约冻结）
+- [x] 概要设计说明书（`docs/07`）、数据库定稿（`docs/02` v1.1）
+- [x] 阶段 A（M1+M2）文档自检与骨架收尾
 - [ ] 用户与认证模块
 - [ ] 文件与文件夹模块
 - [ ] 分享模块
@@ -104,5 +107,5 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 
 ## 说明
 
-- 对象存储**统一使用 SeaweedFS**（Docker Compose 一键编排，见 `docs/06-Docker环境与一键部署手册.md`），项目不引入任何替代存储实现。SeaweedFS 官方已停止分发 Windows 原生二进制，因此本机也通过 Docker 容器运行；后端使用 SeaweedFS Java SDK（S3 协议）访问。
+- 对象存储**统一使用 SeaweedFS**（Docker Compose 一键编排，见 `docs/06-Docker环境与一键部署手册.md`），项目不引入任何替代存储实现。SeaweedFS 官方已停止分发 Windows 原生二进制，因此本机也通过 Docker 容器运行；后端使用 AWS SDK for Java v2（S3 协议）访问。
 - 数据库、接口、表结构以 `docs/` 与 `deploy/schema.sql` 为准，代码与文档不一致时先改文档再改代码。
