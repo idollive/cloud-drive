@@ -29,7 +29,8 @@ request.interceptors.response.use(
       localStorage.removeItem('cloud_drive_token')
       localStorage.removeItem('cloud_drive_user')
       if (window.location.pathname !== '/login') {
-        window.location.href = '/login'
+        const redirect = encodeURIComponent(window.location.pathname + window.location.search)
+        window.location.href = `/login?redirect=${redirect}`
       }
     } else {
       ElMessage.error(error.response?.data?.message || '网络异常，请稍后重试')
