@@ -53,8 +53,12 @@ app:
     secret-key: ${S3_SECRET_KEY:clouddrive123}
     bucket: ${S3_BUCKET:cloud-drive}
     region: ${S3_REGION:us-east-1}
+    presign-seconds: ${S3_PRESIGN_SECONDS:300}
   quota:
     default-bytes: ${STORAGE_QUOTA_BYTES:5368709120}
+    max-file-size: ${MAX_FILE_SIZE:2147483648}
+  upload:
+    expire-hours: ${UPLOAD_EXPIRE_HOURS:24}
   chunk:
     size: ${CHUNK_SIZE:5242880}
     concurrency: ${CHUNK_CONCURRENCY:3}
