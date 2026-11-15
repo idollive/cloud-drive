@@ -1,0 +1,87 @@
+package com.duan.clouddrive.controller;
+
+import com.duan.clouddrive.common.PageResult;
+import com.duan.clouddrive.common.Result;
+import com.duan.clouddrive.config.AppProperties;
+import com.duan.clouddrive.dto.MoveFolderRequest;
+import com.duan.clouddrive.dto.RenameRequest;
+import com.duan.clouddrive.service.FileService;
+import com.duan.clouddrive.vo.FileVO;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+import java.net.URI;
+import java.util.Map;
+
+@Tag(name = "文件")
+@RestController
+@RequestMapping("/api/v1/files")
+@RequiredArgsConstructor
+public class FileController {
+
+    private final FileService fileService;
+    private final AppProperties appProperties;
+
+    @Operation(summary = "文件列表")
+    @GetMapping
+    public Result<PageResult<FileVO>> list(@RequestParam(required = false) Long folderId,
+                                           @RequestParam(required = false) String keyword,
+                                           @RequestParam(defaultValue = "1") int page,
+                                           @RequestParam(defaultValue = "10") int size,
+                                           @RequestParam(defaultValue = "createTime") String sort,
+                                           @RequestParam(defaultValue = "desc") String order) {
+        return Result.success(fileService.list(folderId, keyword, page, Math.min(size, 100), sort, order));
+    }
+
+    @Operation(summary = "文件详情")
+    @GetMapping("/{id}")
+    public Result<FileVO> detail(@PathVariable Long id) {
+        return Result.success(fileService.detail(id));
+    }
+
+    @Operation(summary = "重命名文件")
+    @PutMapping("/{id}/rename")
+    public Result<FileVO> rename(@PathVariable Long id, @Valid @RequestBody RenameRequest request) {
+        return Result.success(fileService.rename(id, request.getName()));
+    }
+
+    @Operation(summary = "移动文件")
+    @PutMapping("/{id}/move")
+    public Result<FileVO> move(@PathVariable Long id, @Valid @RequestBody MoveFolderRequest request) {
+        return Result.success(fileService.move(id, request.getParentId()));
+    }
+
+    @Operation(summary = "下载文件（302 到 5 分钟签名 URL）")
+    @GetMapping("/{id}/download")
+    public ResponseEntity<Void> download(@PathVariable Long id) {
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(URI.create(fileService.downloadUrl(id)))
+                .build();
+    }
+
+    @Operation(summary = "下载签名 URL（前端直接下载用）")
+    @GetMapping("/{id}/download/url")
+    public Result<Map<String, Object>> downloadUrl(@PathVariable Long id) {
+        return Result.success(Map.of("url", fileService.downloadUrl(id),
+                "expireSeconds", appProperties.getStorage().getPresignSeconds()));
+    }
+
+    @Operation(summary = "删除文件（入回收站）")
+    @DeleteMapping("/{id}")
+    public Result<Void> delete(@PathVariable Long id) {
+        fileService.delete(id);
+        return Result.success();
+    }
+}
