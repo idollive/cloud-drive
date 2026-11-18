@@ -24,6 +24,8 @@ public enum ResultCode {
     USER_DISABLED(20006, "账号已被禁用"),
     OLD_PASSWORD_ERROR(20007, "原密码不正确"),
     LOGIN_LOCKED(20008, "登录失败次数过多，请稍后再试"),
+    ADMIN_SELF_OPERATION_FORBIDDEN(20009, "不能对当前登录账号执行该操作"),
+    REGISTER_DISABLED(20010, "注册功能已关闭"),
 
     // 文件与文件夹 3xxxx
     FILE_NOT_FOUND(30001, "文件不存在"),
@@ -36,6 +38,14 @@ public enum ResultCode {
     UPLOAD_SESSION_NOT_FOUND(30008, "上传会话不存在或已过期"),
     UPLOAD_CHUNK_INCOMPLETE(30009, "分片不完整，请续传后合并"),
     UPLOAD_HASH_MISMATCH(30010, "文件校验失败，请重新上传"),
+
+    // 版本与标签（同属文件域 3xxxx）
+    VERSION_NOT_FOUND(30011, "文件版本不存在"),
+    VERSION_NOT_DELETABLE(30012, "当前版本不能删除"),
+    TAG_NOT_FOUND(30013, "标签不存在"),
+    TAG_NAME_EXISTS(30014, "标签名称已存在"),
+    TAG_LIMIT_EXCEEDED(30015, "标签数量已达上限（50 个）"),
+    FILE_TAG_LIMIT_EXCEEDED(30016, "单个文件最多绑定 10 个标签"),
 
     // 分享 4xxxx
     SHARE_NOT_FOUND(40001, "分享不存在或已被取消"),

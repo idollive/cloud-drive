@@ -12,6 +12,7 @@ import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.security.JwtTokenProvider;
 import com.duan.clouddrive.service.AuthService;
 import com.duan.clouddrive.service.OperationLogService;
+import com.duan.clouddrive.service.SysConfigService;
 import com.duan.clouddrive.vo.LoginVO;
 import com.duan.clouddrive.vo.UserVO;
 import io.jsonwebtoken.Claims;
@@ -40,9 +41,14 @@ public class AuthServiceImpl implements AuthService {
     private final StringRedisTemplate redisTemplate;
     private final AppProperties appProperties;
     private final OperationLogService operationLogService;
+    private final SysConfigService sysConfigService;
 
     @Override
     public UserVO register(RegisterRequest request) {
+        // 阶段 C 审查修复：管理端 sys_config.register_enabled 真正生效
+        if (!sysConfigService.registerEnabled()) {
+            throw new BusinessException(ResultCode.REGISTER_DISABLED);
+        }
         Long exists = sysUserMapper.selectCount(
                 Wrappers.<SysUser>lambdaQuery().eq(SysUser::getUsername, request.getUsername()));
         if (exists != null && exists > 0) {
@@ -54,7 +60,7 @@ public class AuthServiceImpl implements AuthService {
         user.setNickname(StringUtils.hasText(request.getNickname()) ? request.getNickname() : request.getUsername());
         user.setRole("USER");
         user.setStatus(1);
-        user.setQuotaBytes(appProperties.getQuota().getDefaultBytes());
+        user.setQuotaBytes(sysConfigService.defaultQuotaBytes());
         user.setUsedBytes(0L);
         user.setCreateTime(LocalDateTime.now());
         user.setUpdateTime(LocalDateTime.now());
@@ -82,13 +88,19 @@ public class AuthServiceImpl implements AuthService {
         if (user.getStatus() != null && user.getStatus() == 0) {
             throw new BusinessException(ResultCode.USER_DISABLED);
         }
-        redisTemplate.delete(failKey);
+        try {
+            redisTemplate.delete(failKey);
+        } catch (RuntimeException e) {
+            // 阶段 C 审查修复：Redis 异常不应让正确密码登录直接 500
+            log.warn("清理登录失败计数失败: {}", e.getMessage());
+        }
         SysUser update = new SysUser();
         update.setId(user.getId());
         update.setLastLoginTime(LocalDateTime.now());
         sysUserMapper.updateById(update);
         user.setLastLoginTime(update.getLastLoginTime());
-        String token = tokenProvider.generateToken(user.getId(), user.getUsername(), user.getNickname(), user.getRole());
+        int tokenVersion = user.getTokenVersion() == null ? 0 : user.getTokenVersion();
+        String token = tokenProvider.generateToken(user.getId(), user.getUsername(), user.getNickname(), user.getRole(), tokenVersion);
         operationLogService.record(user.getId(), "auth", "login", "user", user.getId(), "登录成功");
         return new LoginVO(token, tokenProvider.expiresInSeconds(), UserVO.from(user));
     }

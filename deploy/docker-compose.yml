@@ -139,9 +139,13 @@ services:
       S3_BUCKET: cloud-drive
       S3_REGION: us-east-1
       JWT_SECRET: ${JWT_SECRET:-cloud-drive-prod-secret-key-change-me-2026-32bytes}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1}
+      TRUST_FORWARDED_HEADERS: ${TRUST_FORWARDED_HEADERS:-true}
+      SHARE_PUBLIC_BASE_URL: ${SHARE_PUBLIC_BASE_URL:-http://localhost/s/}
+      SHARE_REFERER_WHITELIST: ${SHARE_REFERER_WHITELIST:-}
       TZ: Asia/Shanghai
     ports:
-      - "${BACKEND_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
     depends_on:
       mysql:
         condition: service_healthy

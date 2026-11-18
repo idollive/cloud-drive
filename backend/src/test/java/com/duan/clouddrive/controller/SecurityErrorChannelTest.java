@@ -53,7 +53,7 @@ class SecurityErrorChannelTest {
     @Test
     @DisplayName("普通用户访问管理员接口：403 + 20003")
     void forbiddenReturns403() throws Exception {
-        String token = tokenProvider.generateToken(1L, "test", "测试用户", "USER");
+        String token = tokenProvider.generateToken(1L, "test", "测试用户", "USER", 0);
         mockMvc.perform(get("/api/v1/test/admin").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(20003));

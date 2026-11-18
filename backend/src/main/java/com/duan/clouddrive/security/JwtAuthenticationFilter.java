@@ -1,6 +1,7 @@
 package com.duan.clouddrive.security;
 
 import com.duan.clouddrive.common.RedisKeys;
+import com.duan.clouddrive.service.TokenVersionService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -23,6 +24,7 @@ import java.util.List;
 /**
  * 解析 Authorization: Bearer &lt;token&gt;，校验通过后写入 SecurityContext。
  * 解析失败不抛异常，交给 AuthenticationEntryPoint 统一返回 401+20002。
+ * 除签名/黑名单外还校验认证代次 tv：改密或禁用后旧 Token 立即失效（技术债 TD1）。
  */
 @Slf4j
 @Component
@@ -33,6 +35,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenProvider tokenProvider;
     private final StringRedisTemplate redisTemplate;
+    private final TokenVersionService tokenVersionService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -42,14 +45,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(BEARER_PREFIX.length()).trim();
             try {
                 Claims claims = tokenProvider.parse(token);
-                if (!isBlacklisted(claims.getId())) {
+                Long userId = Long.valueOf(claims.getSubject());
+                Integer tokenVersion = claims.get("tv", Integer.class);
+                if (!isBlacklisted(claims.getId()) && isTokenVersionValid(userId, tokenVersion)) {
                     String role = claims.get("role", String.class);
                     LoginUser loginUser = new LoginUser(
-                            Long.valueOf(claims.getSubject()),
+                            userId,
                             claims.get("username", String.class),
                             claims.get("nickname", String.class),
                             role,
-                            claims.getId());
+                            claims.getId(),
+                            tokenVersion);
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                             loginUser, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -61,6 +67,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    private boolean isTokenVersionValid(Long userId, Integer tokenVersion) {
+        int current = tokenVersionService.currentVersion(userId);
+        if (current < 0) {
+            // 用户不存在或已删除
+            return false;
+        }
+        return tokenVersion == null ? current == 0 : tokenVersion == current;
     }
 
     private boolean isBlacklisted(String jti) {

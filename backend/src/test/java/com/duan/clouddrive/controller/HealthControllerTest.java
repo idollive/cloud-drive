@@ -43,7 +43,7 @@ class HealthControllerTest {
     @Test
     @DisplayName("未知路径返回 404 与 code=10002")
     void unknownPathReturns404() throws Exception {
-        String token = tokenProvider.generateToken(1L, "test", "测试用户", "USER");
+        String token = tokenProvider.generateToken(1L, "test", "测试用户", "USER", 0);
         mockMvc.perform(get("/api/v1/does-not-exist").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(10002));

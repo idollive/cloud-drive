@@ -7,14 +7,20 @@ import com.duan.clouddrive.common.BusinessException;
 import com.duan.clouddrive.common.PageResult;
 import com.duan.clouddrive.common.ResultCode;
 import com.duan.clouddrive.entity.FileInfo;
+import com.duan.clouddrive.entity.FileTagRel;
+import com.duan.clouddrive.entity.FileVersion;
 import com.duan.clouddrive.entity.Folder;
 import com.duan.clouddrive.mapper.FileInfoMapper;
+import com.duan.clouddrive.mapper.FileTagMapper;
+import com.duan.clouddrive.mapper.FileTagRelMapper;
+import com.duan.clouddrive.mapper.FileVersionMapper;
 import com.duan.clouddrive.mapper.FolderMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.FileService;
 import com.duan.clouddrive.service.StorageService;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.vo.FileVO;
+import com.duan.clouddrive.vo.TagVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -34,6 +40,9 @@ public class FileServiceImpl implements FileService {
     private final FolderMapper folderMapper;
     private final OperationLogService operationLogService;
     private final StorageService storageService;
+    private final FileVersionMapper fileVersionMapper;
+    private final FileTagMapper fileTagMapper;
+    private final FileTagRelMapper fileTagRelMapper;
 
     @Override
     public PageResult<FileVO> list(Long folderId, String keyword, int page, int size, String sort, String order) {
@@ -59,7 +68,19 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public FileVO detail(Long id) {
-        return FileVO.from(requireFile(SecurityUtils.currentUserId(), id));
+        Long userId = SecurityUtils.currentUserId();
+        FileInfo file = requireFile(userId, id);
+        FileVO vo = FileVO.from(file);
+        Long versionCount = fileVersionMapper.selectCount(
+                Wrappers.<FileVersion>lambdaQuery().eq(FileVersion::getFileId, id));
+        vo.setVersionCount(versionCount == null ? 0 : versionCount.intValue());
+        List<Long> tagIds = fileTagRelMapper.selectList(
+                        Wrappers.<FileTagRel>lambdaQuery().eq(FileTagRel::getFileId, id))
+                .stream().map(FileTagRel::getTagId).collect(Collectors.toList());
+        if (!tagIds.isEmpty()) {
+            vo.setTags(fileTagMapper.selectByIds(tagIds).stream().map(TagVO::from).collect(Collectors.toList()));
+        }
+        return vo;
     }
 
     @Override

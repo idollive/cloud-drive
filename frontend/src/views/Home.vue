@@ -7,13 +7,21 @@
       </div>
 
       <div class="menu-block">
-        <div class="menu-item" :class="{ active: currentFolderId === 0 }" @click="goFolder(0)">
+        <div class="menu-item" :class="{ active: !searchMode && currentFolderId === 0 }" @click="goFolder(0)">
           <el-icon><HomeFilled /></el-icon>
           <span>我的文件</span>
         </div>
         <div class="menu-item" @click="recycleVisible = true">
           <el-icon><Delete /></el-icon>
           <span>回收站</span>
+        </div>
+        <div class="menu-item" @click="router.push('/shares')">
+          <el-icon><Share /></el-icon>
+          <span>我的分享</span>
+        </div>
+        <div v-if="isAdmin" class="menu-item" @click="router.push('/admin')">
+          <el-icon><Setting /></el-icon>
+          <span>系统管理</span>
         </div>
       </div>
 
@@ -45,6 +53,7 @@
                   <el-dropdown-menu>
                     <el-dropdown-item command="rename">重命名</el-dropdown-item>
                     <el-dropdown-item command="move">移动</el-dropdown-item>
+                    <el-dropdown-item command="share">分享</el-dropdown-item>
                     <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -66,19 +75,24 @@
       <el-header class="header">
         <div class="header-left">
           <el-breadcrumb separator="/">
-            <el-breadcrumb-item v-for="crumb in breadcrumb" :key="crumb.id">
-              <span class="crumb" @click="goFolder(crumb.id)">{{ crumb.name }}</span>
-            </el-breadcrumb-item>
+            <template v-if="searchMode">
+              <el-breadcrumb-item>检索结果</el-breadcrumb-item>
+            </template>
+            <template v-else>
+              <el-breadcrumb-item v-for="crumb in breadcrumb" :key="crumb.id">
+                <span class="crumb" @click="goFolder(crumb.id)">{{ crumb.name }}</span>
+              </el-breadcrumb-item>
+            </template>
           </el-breadcrumb>
         </div>
         <div class="header-right">
           <el-input
             v-model="keyword"
-            placeholder="搜索当前目录的文件名"
+            placeholder="搜索全部文件（回车检索）"
             class="search"
             clearable
-            @keyup.enter="search"
-            @clear="search"
+            @keyup.enter="quickSearch"
+            @clear="handleKeywordClear"
           >
             <template #prefix>
               <el-icon><Search /></el-icon>
@@ -91,7 +105,8 @@
             </span>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+                <el-dropdown-item command="shares">我的分享</el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -100,7 +115,7 @@
 
       <el-main class="main">
         <div class="toolbar">
-          <el-button type="primary" @click="uploadVisible = true">
+          <el-button type="primary" @click="openUpload">
             <el-icon><Upload /></el-icon>
             <span>上传文件</span>
           </el-button>
@@ -108,11 +123,71 @@
             <el-icon><Plus /></el-icon>
             <span>新建文件夹</span>
           </el-button>
+          <el-button @click="toggleSearchPanel">
+            <el-icon><Search /></el-icon>
+            <span>高级检索</span>
+          </el-button>
+          <el-button @click="openTagManage">
+            <el-icon><PriceTag /></el-icon>
+            <span>标签管理</span>
+          </el-button>
           <el-button text @click="refreshAll">
             <el-icon><Refresh /></el-icon>
           </el-button>
-          <span class="toolbar-tip">支持秒传、断点续传、回收站</span>
+          <span class="toolbar-tip">支持秒传、断点续传、版本回滚、标签检索与文件分享</span>
         </div>
+
+        <el-card v-if="searchOpen || searchMode" shadow="never" class="search-card">
+          <el-form :inline="true" :model="searchForm" class="search-form" @submit.prevent>
+            <el-form-item label="关键词">
+              <el-input v-model="searchForm.keyword" placeholder="文件名关键词" clearable class="f-keyword" @keyup.enter="doSearch(1)" />
+            </el-form-item>
+            <el-form-item label="类型">
+              <el-input v-model="searchForm.type" placeholder="如 pdf、png" clearable class="f-type" @keyup.enter="doSearch(1)" />
+            </el-form-item>
+            <el-form-item label="时间范围">
+              <el-date-picker
+                v-model="searchForm.timeRange"
+                type="datetimerange"
+                range-separator="至"
+                start-placeholder="开始"
+                end-placeholder="结束"
+                value-format="YYYY-MM-DD HH:mm:ss"
+                class="f-time"
+              />
+            </el-form-item>
+            <el-form-item label="大小（MB）">
+              <el-input-number v-model="searchForm.sizeMinMb" :min="0" :controls="false" placeholder="最小" class="f-size" />
+              <span class="size-sep">-</span>
+              <el-input-number v-model="searchForm.sizeMaxMb" :min="0" :controls="false" placeholder="最大" class="f-size" />
+            </el-form-item>
+            <el-form-item label="标签">
+              <el-select
+                v-model="searchForm.tagId"
+                clearable
+                filterable
+                :disabled="!tags.length"
+                :placeholder="tags.length ? '全部标签' : '暂无标签'"
+                class="f-tag"
+                @change="onTagChange"
+                @clear="onTagChange"
+              >
+                <el-option v-for="tag in tags" :key="tag.id" :label="tag.name" :value="Number(tag.id)">
+                  <span class="tag-dot" :style="{ background: tag.color || '#409eff' }" />
+                  <span>{{ tag.name }}</span>
+                </el-option>
+                <template #empty>
+                  <div class="tag-empty">暂无标签，可先到「标签管理」创建</div>
+                </template>
+              </el-select>
+            </el-form-item>
+            <el-form-item>
+              <el-button type="primary" @click="doSearch(1)">搜索</el-button>
+              <el-button @click="resetSearch">重置</el-button>
+              <el-button v-if="searchMode" text @click="exitSearch">返回文件夹浏览</el-button>
+            </el-form-item>
+          </el-form>
+        </el-card>
 
         <el-card shadow="never" class="content-card">
           <el-table
@@ -122,7 +197,7 @@
             @sort-change="handleSort"
             @row-dblclick="handleRowDblclick"
           >
-            <el-table-column label="名称" prop="name" min-width="260" sortable="custom">
+            <el-table-column label="名称" prop="name" min-width="260" :sortable="searchMode ? false : 'custom'">
               <template #default="{ row }">
                 <span class="name-cell" :class="{ clickable: row.type === 'folder' }" @click="handleRowDblclick(row)">
                   <el-icon :class="row.type === 'folder' ? 'folder-icon' : 'file-icon'">
@@ -133,22 +208,52 @@
                 </span>
               </template>
             </el-table-column>
-            <el-table-column label="大小" prop="size" width="110" sortable="custom">
+            <el-table-column v-if="searchMode" label="标签" width="200">
+              <template #default="{ row }">
+                <template v-if="row.tags && row.tags.length">
+                  <el-tag
+                    v-for="tag in row.tags"
+                    :key="tag.id"
+                    size="small"
+                    effect="plain"
+                    class="row-tag"
+                    :style="tag.color ? { color: tag.color, borderColor: tag.color } : {}"
+                  >
+                    {{ tag.name }}
+                  </el-tag>
+                </template>
+                <span v-else class="muted">-</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="大小" prop="size" width="110" :sortable="searchMode ? false : 'custom'">
               <template #default="{ row }">{{ row.type === 'folder' ? '-' : formatSize(row.size) }}</template>
             </el-table-column>
-            <el-table-column label="修改时间" prop="updateTime" width="180" sortable="custom">
+            <el-table-column label="修改时间" prop="updateTime" width="180" :sortable="searchMode ? false : 'custom'">
               <template #default="{ row }">{{ formatTime(row.updateTime) }}</template>
             </el-table-column>
             <el-table-column label="操作" width="260" fixed="right">
               <template #default="{ row }">
                 <el-button v-if="row.type === 'file'" link type="primary" @click="download(row)">下载</el-button>
                 <el-button link type="primary" @click="renameRow(row)">重命名</el-button>
-                <el-button link type="primary" @click="moveRow(row)">移动</el-button>
-                <el-button link type="danger" @click="deleteRow(row)">删除</el-button>
+                <el-dropdown trigger="click" @command="(command) => handleRowCommand(command, row)">
+                  <el-button link type="primary">
+                    更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="move">移动</el-dropdown-item>
+                      <el-dropdown-item command="share">分享</el-dropdown-item>
+                      <el-dropdown-item v-if="row.type === 'file'" command="tags">标签</el-dropdown-item>
+                      <el-dropdown-item v-if="row.type === 'file'" command="versions">版本</el-dropdown-item>
+                      <el-dropdown-item v-if="row.type === 'file'" command="overwrite">上传新版本</el-dropdown-item>
+                      <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
             <template #empty>
-              <el-empty :description="keyword ? '没有匹配的文件' : '此目录暂无内容'" />
+              <el-empty :description="searchMode ? '没有匹配的文件' : keyword ? '没有匹配的文件' : '此目录暂无内容'" />
             </template>
           </el-table>
 
@@ -156,10 +261,10 @@
             <el-pagination
               v-model:current-page="page"
               v-model:page-size="size"
-              :total="total"
+              :total="pagerTotal"
               :page-sizes="[10, 20, 50]"
               layout="total, sizes, prev, pager, next"
-              @current-change="loadFiles"
+              @current-change="handlePageChange"
               @size-change="handleSizeChange"
             />
           </div>
@@ -167,19 +272,23 @@
       </el-main>
     </el-container>
 
-    <UploadDialog v-model="uploadVisible" :folder-id="currentFolderId" @success="refreshAll" />
-    <MoveDialog
-      v-model="moveVisible"
-      :type="moveTarget.type"
-      :item="moveTarget.item"
-      @success="refreshAll"
+    <UploadDialog
+      v-model="uploadVisible"
+      :folder-id="currentFolderId"
+      :overwrite-file="overwriteFile"
+      @success="handleUploadSuccess"
     />
+    <MoveDialog v-model="moveVisible" :type="moveTarget.type" :item="moveTarget.item" @success="refreshAll" />
     <RecycleDrawer v-model="recycleVisible" @success="refreshAll" />
+    <ShareCreateDialog v-model="shareVisible" :preset="sharePreset" @success="refreshAll" />
+    <VersionDialog v-model="versionVisible" :file="versionFile" @success="refreshAll" />
+    <TagManageDialog v-model="tagManageVisible" @changed="loadTags" />
+    <FileTagDialog v-model="fileTagVisible" :file="fileTagFile" @success="onFileTagsChanged" />
   </el-container>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -190,17 +299,26 @@ import {
   HomeFilled,
   MoreFilled,
   Plus,
+  PriceTag,
   Refresh,
   Search,
+  Setting,
+  Share,
   Upload
 } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { getBreadcrumb, createFolder, deleteFolder, getFolderTree, renameFolder } from '../api/folder'
 import { deleteFile, getDownloadUrl, listFiles, renameFile } from '../api/file'
+import { listTags } from '../api/tag'
+import { searchFiles } from '../api/search'
 import { formatSize, formatTime } from '../utils/format'
 import UploadDialog from '../components/UploadDialog.vue'
 import MoveDialog from '../components/MoveDialog.vue'
 import RecycleDrawer from '../components/RecycleDrawer.vue'
+import ShareCreateDialog from '../components/ShareCreateDialog.vue'
+import VersionDialog from '../components/VersionDialog.vue'
+import TagManageDialog from '../components/TagManageDialog.vue'
+import FileTagDialog from '../components/FileTagDialog.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -218,15 +336,41 @@ const keyword = ref('')
 const loading = ref(false)
 
 const uploadVisible = ref(false)
+const overwriteFile = ref(null)
 const recycleVisible = ref(false)
 const moveVisible = ref(false)
 const moveTarget = ref({ type: 'file', item: null })
 
+const shareVisible = ref(false)
+const sharePreset = ref(null)
+const versionVisible = ref(false)
+const versionFile = ref(null)
+const tagManageVisible = ref(false)
+const fileTagVisible = ref(false)
+const fileTagFile = ref(null)
+
+// 高级检索
+const searchOpen = ref(false)
+const searchMode = ref(false)
+const searchResults = ref([])
+const searchTotal = ref(0)
+const tags = ref([])
+const searchForm = reactive({
+  keyword: '',
+  type: '',
+  timeRange: [],
+  sizeMinMb: null,
+  sizeMaxMb: null,
+  tagId: null
+})
+
+const isAdmin = computed(() => userStore.userInfo?.role === 'ADMIN')
 const quotaBytes = computed(() => userStore.userInfo?.quotaBytes || 0)
 const usedBytes = computed(() => userStore.userInfo?.usedBytes || 0)
 const quotaPercent = computed(() =>
   quotaBytes.value ? Math.min(100, Math.round((usedBytes.value / quotaBytes.value) * 100)) : 0
 )
+const pagerTotal = computed(() => (searchMode.value ? searchTotal.value : total.value))
 
 function findFolder(nodes, id) {
   for (const node of nodes) {
@@ -244,6 +388,18 @@ const currentChildren = computed(() => {
 })
 
 const rows = computed(() => {
+  if (searchMode.value) {
+    return searchResults.value.map((file) => ({
+      key: 'file-' + file.id,
+      id: file.id,
+      type: 'file',
+      name: file.name,
+      size: file.size,
+      updateTime: file.updateTime,
+      folderId: file.folderId,
+      tags: file.tags || []
+    }))
+  }
   const folderRows = currentChildren.value.map((folder) => ({
     key: 'folder-' + folder.id,
     id: folder.id,
@@ -259,7 +415,9 @@ const rows = computed(() => {
     name: file.name,
     size: file.size,
     updateTime: file.updateTime,
-    sha256: file.sha256
+    folderId: file.folderId,
+    sha256: file.sha256,
+    tags: file.tags || []
   }))
   return [...folderRows, ...fileRows]
 })
@@ -284,6 +442,7 @@ async function loadBreadcrumb() {
 }
 
 async function loadFiles() {
+  if (searchMode.value) return
   loading.value = true
   try {
     const res = await listFiles({
@@ -301,6 +460,15 @@ async function loadFiles() {
   }
 }
 
+async function loadTags() {
+  try {
+    const res = await listTags()
+    tags.value = res.data || []
+  } catch {
+    tags.value = []
+  }
+}
+
 async function syncUser() {
   try {
     await userStore.fetchMe()
@@ -310,28 +478,42 @@ async function syncUser() {
 }
 
 async function refreshAll() {
+  if (searchMode.value) {
+    await doSearch()
+    return
+  }
   await Promise.all([loadTree(), loadBreadcrumb(), loadFiles(), syncUser()])
 }
 
 function goFolder(id) {
+  searchMode.value = false
+  searchOpen.value = false
+  keyword.value = ''
   currentFolderId.value = id
   page.value = 1
-  keyword.value = ''
   loadBreadcrumb()
   loadFiles()
 }
 
-function search() {
-  page.value = 1
-  loadFiles()
+function handlePageChange() {
+  if (searchMode.value) {
+    doSearch()
+  } else {
+    loadFiles()
+  }
 }
 
 function handleSizeChange() {
   page.value = 1
-  loadFiles()
+  if (searchMode.value) {
+    doSearch()
+  } else {
+    loadFiles()
+  }
 }
 
 function handleSort({ prop, order: sortOrder }) {
+  if (searchMode.value) return
   sort.value = prop || 'createTime'
   order.value = sortOrder === 'ascending' ? 'asc' : 'desc'
   page.value = 1
@@ -344,6 +526,120 @@ function handleRowDblclick(row) {
   }
 }
 
+// ---------- 上传 ----------
+function openUpload() {
+  overwriteFile.value = null
+  uploadVisible.value = true
+}
+
+/** 覆盖上传：以当前行文件为目标，init/merge 都带同一 fileId，生成新版本 */
+function openOverwrite(row) {
+  overwriteFile.value = {
+    id: row.id,
+    name: row.name,
+    size: row.size,
+    folderId: row.folderId
+  }
+  uploadVisible.value = true
+}
+
+async function handleUploadSuccess() {
+  await refreshAll()
+}
+
+// ---------- 检索 ----------
+function toggleSearchPanel() {
+  searchOpen.value = !searchOpen.value
+  if (searchOpen.value) {
+    loadTags()
+  }
+}
+
+function quickSearch() {
+  const value = keyword.value.trim()
+  searchForm.keyword = value
+  searchOpen.value = true
+  loadTags()
+  doSearch(1)
+}
+
+function handleKeywordClear() {
+  if (searchMode.value) {
+    exitSearch()
+  } else {
+    loadFiles()
+  }
+}
+
+function onTagChange() {
+  // 已在检索结果中时，切换标签立即重新检索；否则等待点击「搜索」
+  if (searchMode.value) {
+    doSearch(1)
+  }
+}
+
+function mbToBytes(value) {
+  if (value === null || value === undefined || value === '') return undefined
+  return Math.round(Number(value) * 1024 * 1024)
+}
+
+async function doSearch(resetPage) {
+  if (resetPage) page.value = 1
+  searchMode.value = true
+  searchOpen.value = true
+  loading.value = true
+  try {
+    const range = searchForm.timeRange || []
+    const res = await searchFiles({
+      keyword: searchForm.keyword.trim() || undefined,
+      type: searchForm.type.trim() || undefined,
+      startTime: range[0] || undefined,
+      endTime: range[1] || undefined,
+      sizeMin: mbToBytes(searchForm.sizeMinMb),
+      sizeMax: mbToBytes(searchForm.sizeMaxMb),
+      tagId:
+        searchForm.tagId === null || searchForm.tagId === undefined || searchForm.tagId === ''
+          ? undefined
+          : Number(searchForm.tagId),
+      page: page.value,
+      size: size.value
+    })
+    searchResults.value = res.data?.records || []
+    searchTotal.value = res.data?.total || 0
+  } finally {
+    loading.value = false
+  }
+}
+
+function exitSearch() {
+  searchMode.value = false
+  searchOpen.value = false
+  keyword.value = ''
+  searchForm.keyword = ''
+  searchForm.type = ''
+  searchForm.timeRange = []
+  searchForm.sizeMinMb = null
+  searchForm.sizeMaxMb = null
+  searchForm.tagId = null
+  page.value = 1
+  loadBreadcrumb()
+  loadFiles()
+}
+
+function resetSearch() {
+  searchForm.keyword = ''
+  searchForm.type = ''
+  searchForm.timeRange = []
+  searchForm.sizeMinMb = null
+  searchForm.sizeMaxMb = null
+  searchForm.tagId = null
+  keyword.value = ''
+  if (searchMode.value) {
+    doSearch(1)
+  }
+}
+
+// ---------- 行操作 ----------
 async function createFolderDialog() {
   const result = await ElMessageBox.prompt('请输入文件夹名称', '新建文件夹', {
     inputPattern: /^\S{1,100}$/,
@@ -370,9 +666,39 @@ async function renameRow(row) {
   await refreshAll()
 }
 
-function moveRow(row) {
+function openMove(row) {
   moveTarget.value = { type: row.type, item: { id: row.id, name: row.name } }
   moveVisible.value = true
+}
+
+function openShare(row) {
+  sharePreset.value = {
+    targetType: row.type === 'folder' ? 2 : 1,
+    targetId: row.id,
+    name: row.name,
+    folderId: row.folderId
+  }
+  shareVisible.value = true
+}
+
+function openVersions(row) {
+  versionFile.value = { id: row.id, name: row.name }
+  versionVisible.value = true
+}
+
+function openFileTags(row) {
+  fileTagFile.value = { id: row.id, name: row.name }
+  fileTagVisible.value = true
+}
+
+async function onFileTagsChanged() {
+  await refreshAll()
+  await loadTags()
+}
+
+function openTagManage() {
+  tagManageVisible.value = true
+  loadTags()
 }
 
 async function deleteRow(row) {
@@ -390,12 +716,29 @@ async function deleteRow(row) {
   await refreshAll()
 }
 
+async function handleRowCommand(command, row) {
+  if (command === 'move') {
+    openMove(row)
+  } else if (command === 'share') {
+    openShare(row)
+  } else if (command === 'tags') {
+    openFileTags(row)
+  } else if (command === 'versions') {
+    openVersions(row)
+  } else if (command === 'overwrite') {
+    openOverwrite(row)
+  } else if (command === 'delete') {
+    await deleteRow(row)
+  }
+}
+
 async function handleFolderCommand(command, data) {
   if (command === 'rename') {
     await renameRow({ type: 'folder', id: data.id, name: data.name })
   } else if (command === 'move') {
-    moveTarget.value = { type: 'folder', item: { id: data.id, name: data.name } }
-    moveVisible.value = true
+    openMove({ type: 'folder', id: data.id, name: data.name })
+  } else if (command === 'share') {
+    openShare({ type: 'folder', id: data.id, name: data.name })
   } else if (command === 'delete') {
     await deleteRow({ type: 'folder', id: data.id, name: data.name })
   }
@@ -419,10 +762,15 @@ async function handleUserCommand(command) {
     await userStore.logout()
     ElMessage.success('已退出登录')
     router.push('/login')
+  } else if (command === 'shares') {
+    router.push('/shares')
   }
 }
 
-onMounted(refreshAll)
+onMounted(async () => {
+  await refreshAll()
+  loadTags()
+})
 </script>
 
 <style scoped>
@@ -570,7 +918,7 @@ onMounted(refreshAll)
 }
 
 .search {
-  width: 280px;
+  width: 260px;
 }
 
 .user {
@@ -596,6 +944,67 @@ onMounted(refreshAll)
 
 .toolbar-tip {
   margin-left: 8px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.search-card {
+  margin-bottom: 16px;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.f-keyword {
+  width: 180px;
+}
+
+.f-type {
+  width: 120px;
+}
+
+.f-time {
+  width: 360px;
+}
+
+.f-size {
+  width: 100px;
+}
+
+.size-sep {
+  margin: 0 6px;
+  color: #909399;
+}
+
+.f-tag {
+  width: 160px;
+}
+
+.tag-empty {
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: #909399;
+}
+
+.tag-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.row-tag {
+  margin-right: 4px;
+}
+
+.muted {
   color: #909399;
   font-size: 12px;
 }

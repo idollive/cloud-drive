@@ -1,5 +1,6 @@
 package com.duan.clouddrive.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -27,4 +28,8 @@ public class UploadInitRequest {
 
     /** 分片大小（字节），省略使用服务端默认值 */
     private Integer chunkSize;
+
+    /** 覆盖上传目标文件 ID，为空表示新建文件（C4） */
+    @Schema(description = "覆盖上传目标文件 ID，省略表示新建文件", example = "12")
+    private Long fileId;
 }

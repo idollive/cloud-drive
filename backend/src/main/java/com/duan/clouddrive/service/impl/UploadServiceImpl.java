@@ -7,11 +7,13 @@ import com.duan.clouddrive.config.AppProperties;
 import com.duan.clouddrive.dto.UploadCheckRequest;
 import com.duan.clouddrive.dto.UploadInitRequest;
 import com.duan.clouddrive.entity.FileInfo;
+import com.duan.clouddrive.entity.FileVersion;
 import com.duan.clouddrive.entity.Folder;
 import com.duan.clouddrive.entity.SysUser;
 import com.duan.clouddrive.entity.UploadChunk;
 import com.duan.clouddrive.entity.UploadTask;
 import com.duan.clouddrive.mapper.FileInfoMapper;
+import com.duan.clouddrive.mapper.FileVersionMapper;
 import com.duan.clouddrive.mapper.FolderMapper;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.mapper.UploadChunkMapper;
@@ -19,6 +21,7 @@ import com.duan.clouddrive.mapper.UploadTaskMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.StorageService;
+import com.duan.clouddrive.service.SysConfigService;
 import com.duan.clouddrive.service.UploadService;
 import com.duan.clouddrive.vo.FileVO;
 import com.duan.clouddrive.vo.UploadCheckVO;
@@ -50,10 +53,15 @@ public class UploadServiceImpl implements UploadService {
 
     private static final int MIN_CHUNK_SIZE = 262144;
 
+    /** 每个文件保留的版本记录条数上限（含当前版本）。 */
+    private static final int MAX_VERSION_ROWS = 10;
+
     private final FileInfoMapper fileInfoMapper;
+    private final FileVersionMapper fileVersionMapper;
     private final FolderMapper folderMapper;
     private final SysUserMapper sysUserMapper;
     private final UploadTaskMapper uploadTaskMapper;
+    private final SysConfigService sysConfigService;
     private final UploadChunkMapper uploadChunkMapper;
     private final StorageService storageService;
     private final OperationLogService operationLogService;
@@ -99,12 +107,22 @@ public class UploadServiceImpl implements UploadService {
     public UploadInitVO init(UploadInitRequest request) {
         Long userId = SecurityUtils.currentUserId();
         SysUser user = requireUser(userId);
-        if (request.getFileSize() > appProperties.getQuota().getMaxFileSize()) {
+        // 阶段 C 审查修复：管理端 sys_config.max_file_size 真正生效
+        if (request.getFileSize() > sysConfigService.maxFileSize()) {
             throw new BusinessException(ResultCode.FILE_TOO_LARGE);
         }
         long folderId = request.getFolderId() == null ? 0L : request.getFolderId();
         checkFolder(userId, folderId);
-        ensureQuota(user, request.getFileSize());
+        if (request.getFileId() != null) {
+            // 覆盖上传：提前校验目标文件属主，并按大小差值预检配额（合并时会再次兜底）
+            FileInfo target = requireOwnedFile(userId, request.getFileId());
+            long oldSize = target.getSize() == null ? 0L : target.getSize();
+            if (request.getFileSize() > oldSize) {
+                ensureQuota(user, request.getFileSize() - oldSize);
+            }
+        } else {
+            ensureQuota(user, request.getFileSize());
+        }
         int chunkSize = normalizeChunkSize(request.getChunkSize() == null ? 0 : request.getChunkSize());
         int totalChunks = (int) ((request.getFileSize() + chunkSize - 1) / chunkSize);
         LocalDateTime now = LocalDateTime.now();
@@ -193,7 +211,7 @@ public class UploadServiceImpl implements UploadService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public FileVO merge(String uploadId) {
+    public FileVO merge(String uploadId, Long fileId) {
         Long userId = SecurityUtils.currentUserId();
         UploadTask task = requireTask(userId, uploadId);
         if (task.getStatus() != null && task.getStatus() == 1) {
@@ -210,14 +228,27 @@ public class UploadServiceImpl implements UploadService {
                 throw new BusinessException(ResultCode.UPLOAD_CHUNK_INCOMPLETE);
             }
         }
+        // 覆盖上传：目标文件必须存在且属于当前用户；新建上传沿用原目录与文件名校验
+        FileInfo target = fileId == null ? null : requireOwnedFile(userId, fileId);
         long folderId = task.getTargetFolderId() == null ? 0L : task.getTargetFolderId();
-        checkFolder(userId, folderId);
-        ensureNameAvailable(userId, folderId, task.getFileName(), null);
+        if (target == null) {
+            checkFolder(userId, folderId);
+            ensureNameAvailable(userId, folderId, task.getFileName(), null);
+        } else {
+            folderId = target.getFolderId() == null ? 0L : target.getFolderId();
+        }
+        // 覆盖上传沿用原文件名（扩展名、MIME 由原名决定），新建上传使用请求中的文件名
+        String fileName = target == null ? task.getFileName() : target.getName();
+        String mime = mimeOf(fileName);
         SysUser user = requireUser(userId);
-        ensureQuota(user, task.getFileSize());
+        long oldSize = target == null || target.getSize() == null ? 0L : target.getSize();
+        // 覆盖上传按大小差值占用配额；新建上传等同于全额占用
+        long delta = task.getFileSize() - oldSize;
+        if (delta > 0) {
+            ensureQuota(user, delta);
+        }
         String sha = task.getFileSha256().toLowerCase();
         String objectKey = objectKeyOf(sha);
-        String mime = mimeOf(task.getFileName());
         // 先合并到私有临时键并校验 SHA-256，校验通过后才写入内容寻址的正式键；
         // 这样即使最终对象已被其他用户的同内容文件占用，也不会在校验失败时误删共享对象。
         String tempKey = "tmp/merge/" + uploadId + "-" + UUID.randomUUID();
@@ -237,31 +268,117 @@ public class UploadServiceImpl implements UploadService {
         } finally {
             safeDelete(tempKey);
         }
-        FileInfo file = new FileInfo();
-        file.setUserId(userId);
-        file.setFolderId(folderId);
-        file.setName(task.getFileName());
-        file.setExt(extOf(task.getFileName()));
-        file.setSize(task.getFileSize());
-        file.setSha256(sha);
-        file.setObjectKey(objectKey);
-        file.setMimeType(mimeOf(task.getFileName()));
-        file.setCurrentVersion(1);
-        file.setCreateTime(LocalDateTime.now());
-        file.setUpdateTime(LocalDateTime.now());
-        fileInfoMapper.insert(file);
-        if (sysUserMapper.increaseUsedBytesWithinQuota(userId, task.getFileSize()) == 0) {
-            throw new BusinessException(ResultCode.QUOTA_EXCEEDED);
+        FileInfo file;
+        String action;
+        String detail;
+        if (target == null) {
+            // 新建文件：插入 file_info 并记录 version 1 初始快照
+            file = new FileInfo();
+            file.setUserId(userId);
+            file.setFolderId(folderId);
+            file.setName(fileName);
+            file.setExt(extOf(fileName));
+            file.setSize(task.getFileSize());
+            file.setSha256(sha);
+            file.setObjectKey(objectKey);
+            file.setMimeType(mime);
+            file.setCurrentVersion(1);
+            file.setCreateTime(LocalDateTime.now());
+            file.setUpdateTime(LocalDateTime.now());
+            fileInfoMapper.insert(file);
+            insertVersion(file, 1, "初始版本");
+            action = "upload";
+            detail = "上传文件:" + fileName;
+        } else {
+            // 覆盖上传：保留文件 ID、目录与名称，更新内容并生成新版本
+            file = target;
+            int newVersion = ensureMaxVersion(file) + 1;
+            file.setSize(task.getFileSize());
+            file.setSha256(sha);
+            file.setObjectKey(objectKey);
+            file.setExt(extOf(fileName));
+            file.setMimeType(mime);
+            file.setCurrentVersion(newVersion);
+            file.setUpdateTime(LocalDateTime.now());
+            fileInfoMapper.updateById(file);
+            insertVersion(file, newVersion, "覆盖上传");
+            trimVersions(file.getId());
+            action = "overwrite-upload";
+            detail = "覆盖上传文件:" + fileName;
         }
+        // 配额按差值调整：变大走条件更新（不足报 30002 并回滚），变小直接扣减
+        adjustQuota(userId, delta);
         task.setStatus(1);
         task.setUploadedChunks(task.getTotalChunks());
         task.setUpdateTime(LocalDateTime.now());
         uploadTaskMapper.updateById(task);
         uploadChunkMapper.delete(Wrappers.<UploadChunk>lambdaQuery().eq(UploadChunk::getUploadId, uploadId));
         storageService.deleteAll(chunks.stream().map(UploadChunk::getTempObjectKey).toList());
-        operationLogService.record(userId, "file", "upload", "file", file.getId(),
-                "上传文件:" + task.getFileName());
+        operationLogService.record(userId, "file", action, "file", file.getId(), detail);
         return FileVO.from(file);
+    }
+
+    private FileInfo requireOwnedFile(Long userId, Long fileId) {
+        FileInfo file = fileInfoMapper.selectById(fileId);
+        if (file == null || !userId.equals(file.getUserId())) {
+            throw new BusinessException(ResultCode.FILE_NOT_FOUND);
+        }
+        return file;
+    }
+
+    /** 按文件当前内容插入一条版本快照。 */
+    private void insertVersion(FileInfo file, int versionNo, String remark) {
+        FileVersion version = new FileVersion();
+        version.setFileId(file.getId());
+        version.setVersionNo(versionNo);
+        version.setObjectKey(file.getObjectKey());
+        version.setSize(file.getSize());
+        version.setSha256(file.getSha256());
+        version.setRemark(remark);
+        version.setCreateTime(LocalDateTime.now());
+        fileVersionMapper.insert(version);
+    }
+
+    /** 返回文件当前最大版本号；尚无版本记录时先把当前内容补记为初始版本。 */
+    private int ensureMaxVersion(FileInfo file) {
+        FileVersion latest = fileVersionMapper.selectOne(Wrappers.<FileVersion>lambdaQuery()
+                .eq(FileVersion::getFileId, file.getId())
+                .orderByDesc(FileVersion::getVersionNo)
+                .last("LIMIT 1"));
+        if (latest == null) {
+            int version = file.getCurrentVersion() == null ? 1 : file.getCurrentVersion();
+            insertVersion(file, version, "初始版本");
+            return version;
+        }
+        return latest.getVersionNo() == null ? 0 : latest.getVersionNo();
+    }
+
+    /** 只保留最近 MAX_VERSION_ROWS 条版本记录，只删记录不删对象（内容寻址共享，GC 债见 FileVersionServiceImpl 注释）。 */
+    private void trimVersions(Long fileId) {
+        List<FileVersion> versions = fileVersionMapper.selectList(Wrappers.<FileVersion>lambdaQuery()
+                .eq(FileVersion::getFileId, fileId)
+                .orderByDesc(FileVersion::getVersionNo));
+        if (versions.size() <= MAX_VERSION_ROWS) {
+            return;
+        }
+        List<Long> expiredIds = versions.subList(MAX_VERSION_ROWS, versions.size()).stream()
+                .map(FileVersion::getId)
+                .toList();
+        fileVersionMapper.deleteByIds(expiredIds);
+    }
+
+    /** 按大小差值调整用户已用配额：变大走条件更新（不足报 30002），变小直接扣减。 */
+    private void adjustQuota(Long userId, long delta) {
+        if (delta == 0) {
+            return;
+        }
+        if (delta > 0) {
+            if (sysUserMapper.increaseUsedBytesWithinQuota(userId, delta) == 0) {
+                throw new BusinessException(ResultCode.QUOTA_EXCEEDED);
+            }
+        } else {
+            sysUserMapper.decreaseUsedBytes(userId, -delta);
+        }
     }
 
     private void safeDelete(String key) {

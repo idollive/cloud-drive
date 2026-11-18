@@ -1,3 +1,6 @@
+// SHA-256 工具：优先使用 WebCrypto（crypto.subtle），不可用时回退纯 JS 实现。
+// TD6：纯 JS 实现对拍由 scripts/verify-sha256.mjs 持续验证（node:crypto 为基准）。
+
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
   0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -11,8 +14,42 @@ const K = new Uint32Array([
 
 const rotr = (x, n) => (x >>> n) | (x << (32 - n))
 
+/** WebCrypto 是否可用（浏览器安全上下文 / Node >= 19 均为 true） */
+function hasSubtle() {
+  return typeof crypto !== 'undefined' && crypto.subtle && typeof crypto.subtle.digest === 'function'
+}
+
+function toHex(bytes) {
+  let out = ''
+  for (let i = 0; i < bytes.length; i += 1) {
+    out += bytes[i].toString(16).padStart(2, '0')
+  }
+  return out
+}
+
+function isBlob(input) {
+  return typeof Blob !== 'undefined' && input instanceof Blob
+}
+
+function isFile(input) {
+  return typeof File !== 'undefined' && input instanceof File
+}
+
+/** 把 ArrayBuffer / TypedArray / Blob / File 统一转成 Uint8Array */
+async function toBytes(input) {
+  if (input instanceof Uint8Array) return input
+  if (input instanceof ArrayBuffer) return new Uint8Array(input)
+  if (ArrayBuffer.isView(input)) {
+    return new Uint8Array(input.buffer, input.byteOffset, input.byteLength)
+  }
+  if (isBlob(input)) {
+    return new Uint8Array(await input.arrayBuffer())
+  }
+  throw new TypeError('sha256Hex 不支持的输入类型：' + Object.prototype.toString.call(input))
+}
+
 /**
- * 增量 SHA-256，避免把大文件整体读入内存。
+ * 增量 SHA-256（纯 JS），避免把大文件整体读入内存。
  */
 export class Sha256 {
   constructor() {
@@ -102,16 +139,55 @@ export class Sha256 {
     for (let i = 0; i < 8; i++) {
       outView.setUint32(i * 4, this.h[i])
     }
-    return Array.from(out, (byte) => byte.toString(16).padStart(2, '0')).join('')
+    return toHex(out)
   }
 }
 
+const FALLBACK_STREAM_STEP = 4 * 1024 * 1024
+/** WebCrypto 一次性摘要的 Blob 大小上限（超出则走增量纯 JS，避免整文件占内存） */
+const SUBTLE_BLOB_LIMIT = 64 * 1024 * 1024
+
 /**
- * 计算文件 SHA-256，分段读取，onProgress(percent)。
+ * 纯 JS 路径：Blob/File 分片读取；其它输入直接更新。大文件不会整体读入内存。
+ */
+export async function sha256PureJs(input) {
+  const hasher = new Sha256()
+  if (isBlob(input)) {
+    for (let offset = 0; offset < input.size; offset += FALLBACK_STREAM_STEP) {
+      const slice = input.slice(offset, Math.min(offset + FALLBACK_STREAM_STEP, input.size))
+      hasher.update(new Uint8Array(await slice.arrayBuffer()))
+    }
+    return hasher.digestHex()
+  }
+  hasher.update(await toBytes(input))
+  return hasher.digestHex()
+}
+
+/**
+ * 计算 SHA-256 十六进制摘要（小写）。
+ * 支持 ArrayBuffer / Uint8Array / 其它 TypedArray / Blob / File。
+ * 优先 crypto.subtle.digest('SHA-256')，不可用时回退纯 JS。
+ */
+export async function sha256Hex(input) {
+  if (hasSubtle() && (!isBlob(input) || input.size <= SUBTLE_BLOB_LIMIT)) {
+    try {
+      const bytes = await toBytes(input)
+      const digest = await crypto.subtle.digest('SHA-256', bytes)
+      return toHex(new Uint8Array(digest))
+    } catch {
+      // 某些环境（非安全上下文等）subtle 存在但调用失败，回退纯 JS
+    }
+  }
+  return sha256PureJs(input)
+}
+
+/**
+ * 计算文件 SHA-256，增量纯 JS 分段读取，onProgress(percent)。
+ * 保留既有签名供上传流程使用（大文件需要进度且不占内存）。
  */
 export async function sha256File(file, onProgress) {
   const hasher = new Sha256()
-  const step = 4 * 1024 * 1024
+  const step = FALLBACK_STREAM_STEP
   for (let offset = 0; offset < file.size; offset += step) {
     const slice = file.slice(offset, Math.min(offset + step, file.size))
     const buffer = await slice.arrayBuffer()
@@ -126,11 +202,7 @@ export async function sha256File(file, onProgress) {
   return hasher.digestHex()
 }
 
-/**
- * 小数据（<=5MB 分片）用 WebCrypto 摘要。
- */
+/** 小数据（分片）摘要：优先 WebCrypto，失败回退纯 JS。保留既有导出。 */
 export async function sha256Blob(blob) {
-  const buffer = await blob.arrayBuffer()
-  const digest = await crypto.subtle.digest('SHA-256', buffer)
-  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+  return sha256Hex(blob)
 }

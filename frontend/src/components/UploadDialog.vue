@@ -1,13 +1,13 @@
 <template>
   <el-dialog
     :model-value="modelValue"
-    title="上传文件"
+    :title="dialogTitle"
     width="560px"
     :close-on-click-modal="false"
     @update:model-value="handleVisible"
     @closed="handleClosed"
   >
-    <div v-if="pendingTasks.length && !file" class="pending">
+    <div v-if="!overwriteId && pendingTasks.length && !file" class="pending">
       <div class="pending-title">未完成的上传（重新选择同一文件即可续传）</div>
       <div v-for="item in pendingTasks" :key="item.uploadId" class="pending-item">
         <div class="pending-info">
@@ -32,6 +32,9 @@
     <div v-if="file" class="detail">
       <div class="file-name">{{ file.name }}</div>
       <div class="meta">{{ formatSize(file.size) }}</div>
+      <div v-if="overwriteId" class="overwrite-tip">
+        覆盖上传将生成新版本，原内容可在「版本」中查看
+      </div>
       <el-progress :percentage="percent" :status="progressStatus" />
       <div class="phase">{{ phaseText }}</div>
       <div class="actions">
@@ -51,10 +54,13 @@ import { ElMessage } from 'element-plus'
 import { formatSize } from '../utils/format'
 import { sha256Blob, sha256File } from '../utils/sha256'
 import { mergeUpload, uploadCheck, uploadChunk, uploadInit, uploadStatus } from '../api/file'
+import { isRequestCancelled } from '../api/request'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
-  folderId: { type: Number, default: 0 }
+  folderId: { type: Number, default: 0 },
+  /** 覆盖上传目标文件 { id, name, size, folderId? }；设置后跳过秒传并生成新版本 */
+  overwriteFile: { type: Object, default: null }
 })
 const emit = defineEmits(['update:modelValue', 'success'])
 
@@ -71,8 +77,39 @@ const percent = ref(0)
 const phaseText = ref('')
 const uploadedBytes = ref(0)
 let cancelled = false
+// TD5：每次上传任务一个 AbortController；关闭/卸载时 abort 在途分片
+let abortController = null
+let runId = 0
+
+/** 开启新一次上传：先终止上一次在途请求，再创建新的取消控制器 */
+function startRun() {
+  if (abortController) {
+    abortController.abort()
+  }
+  abortController = new AbortController()
+  runId += 1
+  return { id: runId, signal: abortController.signal }
+}
+
+/** 终止在途上传请求，并使旧异步流程的回调失效 */
+function abortActiveUpload() {
+  runId += 1
+  if (abortController) {
+    abortController.abort()
+    abortController = null
+  }
+}
 
 const progressStatus = computed(() => (status.value === 'done' ? 'success' : undefined))
+const overwriteId = computed(() => {
+  const id = props.overwriteFile?.id
+  return id === undefined || id === null || id === '' ? null : id
+})
+const dialogTitle = computed(() =>
+  overwriteId.value
+    ? '上传新版本 · ' + (props.overwriteFile?.name || '原文件')
+    : '上传文件'
+)
 
 function loadTasks() {
   try {
@@ -112,9 +149,9 @@ function handleVisible(value) {
 
 function handleClosed() {
   cancelled = true
-  if (status.value === 'uploading') {
-    paused.value = true
-  }
+  paused.value = true
+  // TD5：关闭对话框即取消在途分片请求，已上传分片保留在 task 中可续传
+  abortActiveUpload()
   file.value = null
   task.value = null
   resuming.value = null
@@ -181,6 +218,8 @@ async function start() {
     ElMessage.warning('请选择文件')
     return
   }
+  cancelled = false
+  const run = startRun()
   status.value = 'hashing'
   percent.value = 0
   phaseText.value = '正在计算 SHA-256…'
@@ -189,40 +228,53 @@ async function start() {
       percent.value = Math.round(value * 0.1)
     })
     sha.value = digest
-    phaseText.value = '正在校验是否可秒传…'
-    percent.value = 12
-    const check = await uploadCheck({
-      name: file.value.name,
-      size: file.value.size,
-      sha256: digest,
-      folderId: props.folderId || 0
-    })
-    if (check.data?.hit) {
-      percent.value = 100
-      status.value = 'done'
-      phaseText.value = '命中已有文件，秒传完成'
-      ElMessage.success('秒传成功')
-      emit('success')
-      return
+    // 覆盖上传必须落到指定文件，不能命中秒传，直接初始化上传会话
+    if (!overwriteId.value) {
+      phaseText.value = '正在校验是否可秒传…'
+      percent.value = 12
+      const check = await uploadCheck(
+        {
+          name: file.value.name,
+          size: file.value.size,
+          sha256: digest,
+          folderId: props.folderId || 0
+        },
+        { signal: run.signal }
+      )
+      if (check.data?.hit) {
+        percent.value = 100
+        status.value = 'done'
+        phaseText.value = '命中已有文件，秒传完成'
+        ElMessage.success('秒传成功')
+        emit('success')
+        return
+      }
     }
 
     let uploadTask = null
-    if (resuming.value && resuming.value.sha256 === digest) {
+    if (!overwriteId.value && resuming.value && resuming.value.sha256 === digest) {
       uploadTask = { ...resuming.value }
     }
     if (uploadTask) {
-      const rest = await uploadStatus(uploadTask.uploadId)
+      // 续传始终是新建文件上传，避免旧任务遗留的 fileId 触发意外覆盖
+      uploadTask.fileId = null
+      const rest = await uploadStatus(uploadTask.uploadId, { signal: run.signal })
       uploadTask.chunkSize = rest.data.chunkSize
       uploadTask.totalChunks = rest.data.totalChunks
       uploadTask.uploadedChunks = rest.data.uploadedChunks || []
       phaseText.value = '正在续传…'
     } else {
-      const init = await uploadInit({
+      const initPayload = {
         fileName: file.value.name,
         fileSize: file.value.size,
         sha256: digest,
         folderId: props.folderId || 0
-      })
+      }
+      if (overwriteId.value) {
+        // 与 merge 传同一个 fileId，后端据此覆盖目标文件并生成新版本
+        initPayload.fileId = overwriteId.value
+      }
+      const init = await uploadInit(initPayload, { signal: run.signal })
       uploadTask = {
         uploadId: init.data.uploadId,
         fileName: file.value.name,
@@ -231,6 +283,7 @@ async function start() {
         chunkSize: init.data.chunkSize,
         totalChunks: init.data.totalChunks,
         folderId: props.folderId || 0,
+        fileId: overwriteId.value,
         uploadedChunks: init.data.uploadedChunks || []
       }
     }
@@ -238,14 +291,21 @@ async function start() {
     resuming.value = null
     saveTask()
     recalcUploaded()
-    await uploadMissing()
+    await uploadMissing(run)
   } catch (error) {
+    // 取消（关闭对话框/卸载）属于正常控制流：不提示、不改状态
+    if (isRequestCancelled(error) || run.id !== runId || cancelled) {
+      return
+    }
     status.value = 'idle'
     phaseText.value = error?.message ? '上传失败：' + error.message : '上传失败'
   }
 }
 
-async function uploadMissing() {
+async function uploadMissing(run) {
+  if (!run) {
+    run = startRun()
+  }
   const current = task.value
   if (!current) return
   status.value = 'uploading'
@@ -261,10 +321,10 @@ async function uploadMissing() {
   }
   const cursor = { value: 0 }
   const worker = async () => {
-    while (!paused.value && cursor.value < missing.length) {
+    while (!paused.value && !run.signal.aborted && run.id === runId && cursor.value < missing.length) {
       const index = missing[cursor.value]
       cursor.value += 1
-      await uploadOne(index)
+      await uploadOne(index, run)
     }
   }
   const workers = []
@@ -274,6 +334,9 @@ async function uploadMissing() {
   try {
     await Promise.all(workers)
   } catch (error) {
+    if (isRequestCancelled(error) || run.id !== runId || cancelled) {
+      return
+    }
     status.value = 'idle'
     phaseText.value = error?.message ? '上传失败：' + error.message : '上传失败'
     return
@@ -288,34 +351,38 @@ async function uploadMissing() {
   percent.value = 95
   phaseText.value = '正在合并分片…'
   try {
-    await mergeUpload(current.uploadId)
+    await mergeUpload(current.uploadId, current.fileId ?? overwriteId.value, { signal: run.signal })
     removeTask(current.uploadId)
     task.value = null
     status.value = 'done'
     percent.value = 100
-    phaseText.value = '上传完成'
-    ElMessage.success('上传完成')
-    emit('success')
+    phaseText.value = overwriteId.value ? '新版本上传完成' : '上传完成'
+    ElMessage.success(overwriteId.value ? '新版本上传完成' : '上传完成')
+    emit('success', { overwrite: !!overwriteId.value, fileId: overwriteId.value || undefined })
   } catch (error) {
+    if (isRequestCancelled(error) || run.id !== runId || cancelled) {
+      return
+    }
     status.value = 'idle'
     percent.value = 90
     phaseText.value = '合并失败：' + (error?.message || '未知错误')
   }
 }
 
-async function uploadOne(index) {
+async function uploadOne(index, run) {
   const current = task.value
-  if (cancelled) return
+  if (cancelled || !current || run.signal.aborted || run.id !== runId) return
   const start = index * current.chunkSize
   const end = Math.min(start + current.chunkSize, current.fileSize)
   const blob = file.value.slice(start, end)
   const digest = await sha256Blob(blob)
+  if (run.signal.aborted) return
   const form = new FormData()
   form.append('uploadId', current.uploadId)
   form.append('chunkIndex', String(index))
   form.append('chunk', blob, 'chunk-' + index)
   form.append('chunkSha256', digest)
-  await uploadChunk(form)
+  await uploadChunk(form, undefined, { signal: run.signal })
   if (!current.uploadedChunks.includes(index)) {
     current.uploadedChunks.push(index)
     current.uploadedChunks.sort((a, b) => a - b)
@@ -335,8 +402,10 @@ function togglePause() {
 }
 
 onBeforeUnmount(() => {
+  // TD5：组件卸载时取消在途分片请求
   cancelled = true
   paused.value = true
+  abortActiveUpload()
 })
 
 watch(
@@ -405,6 +474,15 @@ watch(
 
 .detail .meta {
   margin-bottom: 12px;
+}
+
+.overwrite-tip {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  color: #b88230;
+  background: #fdf6ec;
+  border-radius: 4px;
 }
 
 .phase {

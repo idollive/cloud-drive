@@ -4,8 +4,8 @@ export function listFiles(params) {
   return request.get('/files', { params })
 }
 
-export function getFile(id) {
-  return request.get('/files/' + id)
+export function getFile(id, config = {}) {
+  return request.get('/files/' + id, config)
 }
 
 export function renameFile(id, name) {
@@ -24,25 +24,34 @@ export function getDownloadUrl(id) {
   return request.get('/files/' + id + '/download/url')
 }
 
-export function uploadCheck(data) {
-  return request.post('/files/upload/check', data)
+/** config 可传 { signal }，用于 TD5 上传取消 */
+export function uploadCheck(data, config = {}) {
+  return request.post('/files/upload/check', data, config)
 }
 
-export function uploadInit(data) {
-  return request.post('/files/upload/init', data)
+export function uploadInit(data, config = {}) {
+  return request.post('/files/upload/init', data, config)
 }
 
-export function uploadStatus(uploadId) {
-  return request.get('/files/upload/' + uploadId)
+export function uploadStatus(uploadId, config = {}) {
+  return request.get('/files/upload/' + uploadId, config)
 }
 
-export function uploadChunk(formData, onUploadProgress) {
+export function uploadChunk(formData, onUploadProgress, config = {}) {
   return request.post('/files/upload/chunk', formData, {
     timeout: 0,
-    onUploadProgress
+    onUploadProgress,
+    ...config
   })
 }
 
-export function mergeUpload(uploadId) {
-  return request.post('/files/upload/merge', { uploadId }, { timeout: 0 })
+/**
+ * 合并分片。fileId 可选：传入表示覆盖上传（生成新版本），需与 init 时 fileId 一致。
+ */
+export function mergeUpload(uploadId, fileId = null, config = {}) {
+  const body = { uploadId }
+  if (fileId !== null && fileId !== undefined && fileId !== '') {
+    body.fileId = fileId
+  }
+  return request.post('/files/upload/merge', body, { timeout: 0, ...config })
 }

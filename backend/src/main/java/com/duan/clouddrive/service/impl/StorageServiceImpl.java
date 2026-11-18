@@ -80,11 +80,20 @@ public class StorageServiceImpl implements StorageService {
 
     @Override
     public String presignGetUrl(String key, Duration ttl, String fileName) {
+        return presign(key, ttl, contentDisposition(fileName));
+    }
+
+    @Override
+    public String presignInlineUrl(String key, Duration ttl, String fileName) {
+        return presign(key, ttl, inlineContentDisposition(fileName));
+    }
+
+    private String presign(String key, Duration ttl, String disposition) {
         try {
             GetObjectRequest objectRequest = GetObjectRequest.builder()
                     .bucket(bucket())
                     .key(key)
-                    .responseContentDisposition(contentDisposition(fileName))
+                    .responseContentDisposition(disposition)
                     .build();
             Builder presign = GetObjectPresignRequest.builder().signatureDuration(ttl).getObjectRequest(objectRequest);
             return s3Presigner.presignGetObject(presign.build()).url().toString();
@@ -102,12 +111,22 @@ public class StorageServiceImpl implements StorageService {
         }
     }
 
+    /** 内联预览：浏览器直接展示（图片/PDF/文本），不触发下载。 */
+    private String inlineContentDisposition(String fileName) {
+        String name = (fileName == null || fileName.isBlank()) ? "preview" : fileName;
+        return "inline; " + encodeDisposition(name);
+    }
+
     /** 同时给出 ASCII 兜底名与 RFC 5987 的 UTF-8 名，避免中文/空格被截断。 */
     private String contentDisposition(String fileName) {
         String name = (fileName == null || fileName.isBlank()) ? "download" : fileName;
+        return "attachment; " + encodeDisposition(name);
+    }
+
+    private String encodeDisposition(String name) {
         String ascii = name.replaceAll("[^\\x20-\\x7E]", "_").replace("\"", "_");
         String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
-        return "attachment; filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
+        return "filename=\"" + ascii + "\"; filename*=UTF-8''" + encoded;
     }
 
     @Override

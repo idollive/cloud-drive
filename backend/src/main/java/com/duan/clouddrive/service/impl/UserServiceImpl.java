@@ -8,6 +8,7 @@ import com.duan.clouddrive.entity.SysUser;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.OperationLogService;
+import com.duan.clouddrive.service.TokenVersionService;
 import com.duan.clouddrive.service.UserService;
 import com.duan.clouddrive.vo.UserVO;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class UserServiceImpl implements UserService {
     private final SysUserMapper sysUserMapper;
     private final PasswordEncoder passwordEncoder;
     private final OperationLogService operationLogService;
+    private final TokenVersionService tokenVersionService;
 
     @Override
     public UserVO getMe() {
@@ -59,6 +61,8 @@ public class UserServiceImpl implements UserService {
         update.setPassword(passwordEncoder.encode(request.getNewPassword()));
         update.setUpdateTime(LocalDateTime.now());
         sysUserMapper.updateById(update);
+        // TD1：改密后旧 Token 立即失效
+        tokenVersionService.bump(user.getId());
         operationLogService.record(user.getId(), "user", "change-password", "user", user.getId(), "修改密码");
     }
 

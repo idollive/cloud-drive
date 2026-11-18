@@ -4,6 +4,7 @@ import com.duan.clouddrive.entity.FileInfo;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class FileVO {
@@ -17,6 +18,10 @@ public class FileVO {
     private String mimeType;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
+    /** 历史版本条数（C4，仅详情返回） */
+    private Integer versionCount;
+    /** 标签列表（C5，仅详情返回） */
+    private List<TagVO> tags;
 
     public static FileVO from(FileInfo file) {
         FileVO vo = new FileVO();

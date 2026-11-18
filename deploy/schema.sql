@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS `sys_user` (
   `phone`           VARCHAR(20)     DEFAULT NULL            COMMENT '手机号',
   `avatar`          VARCHAR(255)    DEFAULT NULL            COMMENT '头像',
   `role`            VARCHAR(16)     NOT NULL DEFAULT 'USER' COMMENT 'USER/ADMIN',
+  `token_version`   INT             NOT NULL DEFAULT 0      COMMENT '认证代次：改密/禁用后自增',
   `status`          TINYINT         NOT NULL DEFAULT 1      COMMENT '1 正常 0 禁用',
   `quota_bytes`     BIGINT UNSIGNED NOT NULL DEFAULT 5368709120 COMMENT '总配额（字节）',
   `used_bytes`      BIGINT UNSIGNED NOT NULL DEFAULT 0      COMMENT '已用容量（字节）',
@@ -81,7 +82,8 @@ CREATE TABLE IF NOT EXISTS `file_info` (
   KEY `idx_file_user_folder` (`user_id`, `folder_id`, `is_deleted`),
   KEY `idx_file_sha256` (`sha256`),
   KEY `idx_file_name` (`user_id`, `name`),
-  KEY `idx_file_deleted` (`user_id`, `is_deleted`, `deleted_time`)
+  KEY `idx_file_deleted` (`user_id`, `is_deleted`, `deleted_time`),
+  KEY `idx_file_object_key` (`object_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='文件元数据表';
 
 -- ------------------------------------------------------------

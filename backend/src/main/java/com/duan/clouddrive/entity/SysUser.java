@@ -32,6 +32,8 @@ public class SysUser {
 
     /** USER / ADMIN */
     private String role;
+    /** 认证代次：改密/禁用后自增，使旧 Token 失效（TD1） */
+    private Integer tokenVersion;
 
     /** 1 正常 0 禁用 */
     private Integer status;

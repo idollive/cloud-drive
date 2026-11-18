@@ -16,4 +16,6 @@ public class LoginUser {
     private String role;
     /** 当前 Token 的 jti，登出时用于写黑名单 */
     private String jti;
+    /** Token 中携带的认证代次 */
+    private Integer tokenVersion;
 }

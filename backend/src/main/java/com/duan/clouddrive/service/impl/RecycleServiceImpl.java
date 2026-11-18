@@ -1,5 +1,7 @@
 package com.duan.clouddrive.service.impl;
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.duan.clouddrive.common.BusinessException;
 import com.duan.clouddrive.common.PageResult;
 import com.duan.clouddrive.common.ResultCode;
@@ -14,6 +16,7 @@ import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.RecycleService;
 import com.duan.clouddrive.service.StorageService;
 import com.duan.clouddrive.vo.RecycleItemVO;
+import com.duan.clouddrive.vo.RecycleRowVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,22 +39,16 @@ public class RecycleServiceImpl implements RecycleService {
     @Override
     public PageResult<RecycleItemVO> list(int page, int size) {
         Long userId = SecurityUtils.currentUserId();
-        List<RecycleItemVO> items = new ArrayList<>();
-        for (FileInfo file : fileInfoMapper.selectAllDeleted(userId)) {
-            items.add(new RecycleItemVO(file.getId(), "file", file.getName(), file.getSize(),
-                    file.getFolderId(), file.getDeletedTime()));
-        }
-        for (Folder folder : folderMapper.selectAllDeleted(userId)) {
-            items.add(new RecycleItemVO(folder.getId(), "folder", folder.getName(), null,
-                    folder.getParentId(), folder.getDeletedTime()));
-        }
-        items.sort(Comparator.comparing(RecycleItemVO::getDeletedTime,
-                Comparator.nullsLast(Comparator.reverseOrder())));
         int safeSize = size <= 0 ? 10 : Math.min(size, 100);
         int safePage = Math.max(page, 1);
-        int from = Math.min((safePage - 1) * safeSize, items.size());
-        int to = Math.max(from, Math.min(from + safeSize, items.size()));
-        return PageResult.of(new ArrayList<>(items.subList(from, to)), items.size(), safePage, safeSize);
+        // TD4：文件与文件夹在数据库层 UNION ALL 后直接分页（count 由 MyBatis-Plus 分页插件生成），
+        // 不再把回收站全量记录查回内存合并排序。
+        IPage<RecycleRowVO> rows = fileInfoMapper.selectRecyclePage(new Page<>(safePage, safeSize), userId);
+        List<RecycleItemVO> items = rows.getRecords().stream()
+                .map(row -> new RecycleItemVO(row.getFileId(), row.getType(), row.getName(),
+                        row.getSize(), row.getFolderId(), row.getDeletedTime()))
+                .collect(Collectors.toList());
+        return PageResult.of(items, rows.getTotal(), safePage, safeSize);
     }
 
     @Override

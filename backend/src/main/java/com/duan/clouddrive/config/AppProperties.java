@@ -4,6 +4,9 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * 应用自定义配置（application.yml 中 app.* 节点）。
  */
@@ -17,6 +20,9 @@ public class AppProperties {
     private Quota quota = new Quota();
     private Chunk chunk = new Chunk();
     private Upload upload = new Upload();
+    private Cors cors = new Cors();
+    private Security security = new Security();
+    private Share share = new Share();
 
     @Data
     public static class Jwt {
@@ -57,5 +63,35 @@ public class AppProperties {
         private int size = 5242880;
         /** 前端分片并发数（仅下发给前端） */
         private int concurrency = 3;
+    }
+
+    @Data
+    public static class Cors {
+        /** 允许的前端来源；为空表示允许任意来源（仅开发环境，生产必须显式配置） */
+        private List<String> allowedOrigins = new ArrayList<>();
+    }
+
+    @Data
+    public static class Security {
+        /** 是否信任反向代理传入的 X-Forwarded-For / X-Real-IP（默认关闭，防止客户端伪造 IP 绕过限流） */
+        private boolean trustForwardedHeaders = false;
+    }
+
+    @Data
+    public static class Share {
+        /** 提取码校验通过后签发的访问票据有效期（分钟） */
+        private int ticketTtlMinutes = 30;
+        /** 提取码失败计数窗口（分钟） */
+        private int verifyWindowMinutes = 1;
+        /** 窗口内允许的提取码失败次数 */
+        private int verifyFailLimit = 5;
+        /** 超限后锁定时间（分钟） */
+        private int lockMinutes = 10;
+        /** 分享有效期上限（天），0 表示不限制 */
+        private int maxExpireDays = 30;
+        /** 公开访问页面地址前缀，用于生成 shareUrl */
+        private String publicBaseUrl = "http://localhost/s/";
+        /** 防盗链 Referer 白名单（主机名，可含子域）；为空表示不校验 Referer */
+        private List<String> refererWhitelist = new ArrayList<>();
     }
 }

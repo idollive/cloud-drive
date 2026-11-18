@@ -1,7 +1,9 @@
 package com.duan.clouddrive.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.duan.clouddrive.entity.FileInfo;
+import com.duan.clouddrive.vo.RecycleRowVO;
 import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -48,4 +50,19 @@ public interface FileInfoMapper extends BaseMapper<FileInfo> {
 
     @Update("UPDATE file_info SET folder_id = #{folderId}, update_time = NOW() WHERE user_id = #{userId} AND folder_id = #{oldFolderId}")
     int moveFolderFiles(@Param("userId") Long userId, @Param("oldFolderId") Long oldFolderId, @Param("folderId") Long folderId);
+
+    /**
+     * 回收站分页查询（TD4）：UNION ALL 合并 file_info 与 folder 的已删除记录，统一列后按删除时间倒序。
+     * 注意 1：自定义 SQL 不会被 MyBatis-Plus 逻辑删除插件改写，必须显式写 is_deleted = 1。
+     * 注意 2：列别名与 RecycleRowVO 属性一一对应；size 仅文件有值，文件夹为 NULL。
+     */
+    @Select("SELECT 'file' AS type, id AS fileId, folder_id AS folderId, name AS name, size AS size, " +
+            "deleted_time AS deletedTime FROM file_info " +
+            "WHERE user_id = #{userId} AND is_deleted = 1 " +
+            "UNION ALL " +
+            "SELECT 'folder' AS type, id AS fileId, parent_id AS folderId, name AS name, NULL AS size, " +
+            "deleted_time AS deletedTime FROM folder " +
+            "WHERE user_id = #{userId} AND is_deleted = 1 " +
+            "ORDER BY deletedTime DESC")
+    IPage<RecycleRowVO> selectRecyclePage(IPage<RecycleRowVO> page, @Param("userId") Long userId);
 }

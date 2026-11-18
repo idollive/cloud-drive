@@ -60,9 +60,9 @@ public class UploadController {
         return Result.success(uploadService.uploadChunk(uploadId, chunkIndex, chunk, chunkSha256));
     }
 
-    @Operation(summary = "合并分片")
+    @Operation(summary = "合并分片（传 fileId 时覆盖上传到已有文件）")
     @PostMapping("/merge")
     public Result<FileVO> merge(@Valid @RequestBody MergeUploadRequest request) {
-        return Result.success(uploadService.merge(request.getUploadId()));
+        return Result.success(uploadService.merge(request.getUploadId(), request.getFileId()));
     }
 }
