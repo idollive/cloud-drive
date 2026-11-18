@@ -2,7 +2,11 @@
 -- 个人云盘文件存储与分享系统 - 数据库初始化脚本
 -- MySQL 8.0 / InnoDB / utf8mb4
 -- 说明：本脚本可重复执行（IF NOT EXISTS），不会删除已有数据。
+-- 注意：Docker entrypoint 以默认字符集连接执行本文件，必须显式 SET NAMES，
+--       否则种子中文说明会被按 latin1 二次编码写入（历史乱码问题的根因）。
 -- ============================================================
+
+SET NAMES utf8mb4;
 
 CREATE DATABASE IF NOT EXISTS `cloud_drive`
   DEFAULT CHARACTER SET utf8mb4
