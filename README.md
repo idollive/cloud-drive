@@ -40,11 +40,13 @@ cloud-drive/
 - Docker Desktop（WSL2 后端）
 - 可选：JDK 17 + Maven（本地调试后端）、Node 22+ / pnpm（本地调试前端；Docker 构建镜像固定 Node 22）——日常启动用不到
 
-### 1. 准备配置
+### 1. 准备配置（可跳过）
 
 ```powershell
 copy deploy\.env.example deploy\.env
 ```
+
+直接跳到下一步即可：`scripts\start-all.bat` 发现 `deploy\.env` 不存在时会自动从模板复制。
 
 ### 2. 一键启动
 
@@ -52,13 +54,13 @@ copy deploy\.env.example deploy\.env
 scripts\start-all.bat
 ```
 
-等价的命令：
+脚本会自动补全随机 `JWT_SECRET`（生产环境拒绝默认密钥启动）、构建并启动全部容器，并**等到后端健康检查与前端页面都就绪**才打印地址；中途失败会输出容器日志并返回非零退出码。首次启动会自动建库建表、导入种子账号、创建 `cloud-drive` 桶，约 3–10 分钟。
+
+等价的裸命令（不做补全与就绪等待）：
 
 ```powershell
 docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 ```
-
-首次启动会自动建库建表、导入种子账号、创建 `cloud-drive` 桶，约 3–10 分钟。
 
 | 用途 | 地址 |
 | --- | --- |
@@ -76,7 +78,7 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 | 管理员 | admin | Admin@123456 |
 | 普通用户 | test | test123456 |
 
-> 仅用于本机开发/答辩演示；上线前必须删除或改密，并更换 `deploy\.env` 的 `JWT_SECRET`。
+> 仅用于本机开发/答辩演示；上线前必须删除或改密。`JWT_SECRET` 首次启动会自动生成随机值写入 `deploy\.env`（不会提交到 git），无需手动填写。
 
 ## 文档索引
 
