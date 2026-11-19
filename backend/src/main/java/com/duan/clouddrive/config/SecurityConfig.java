@@ -4,6 +4,7 @@ import com.duan.clouddrive.security.JwtAuthenticationFilter;
 import com.duan.clouddrive.security.RestAccessDeniedHandler;
 import com.duan.clouddrive.security.RestAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -26,6 +27,7 @@ import java.util.List;
  * 安全配置：无状态 JWT 认证。
  * 公开接口放行，其余需登录；401/403 由专用 Handler 输出统一返回体。
  */
+@Slf4j
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
@@ -76,7 +78,11 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         List<String> origins = appProperties.getCors().getAllowedOrigins();
-        if (origins == null || origins.isEmpty()) {
+        boolean wildcard = origins == null || origins.isEmpty();
+        if (wildcard) {
+            // 未配置来源时允许任意来源，但禁止携带凭证：Authorization 头仍可用，
+            // 避免「通配来源 + allowCredentials」被任意站点借 Cookie 发起跨站请求。
+            log.warn("app.cors.allowed-origins 未配置，CORS 放行任意来源且已禁用凭证传输");
             configuration.setAllowedOriginPatterns(List.of("*"));
         } else {
             configuration.setAllowedOriginPatterns(origins);
@@ -84,7 +90,7 @@ public class SecurityConfig {
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setExposedHeaders(List.of("Content-Disposition"));
-        configuration.setAllowCredentials(true);
+        configuration.setAllowCredentials(!wildcard);
         configuration.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
