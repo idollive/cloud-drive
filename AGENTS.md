@@ -52,6 +52,10 @@ cd frontend && npm run build
 cd deploy && docker compose up -d --build
 # 或在仓库根：powershell -ExecutionPolicy Bypass -File scripts/start-all.ps1
 
+# 先停本机 dev 后端(8080)/Vite(5173)，再起容器（-DryRun 只看不杀）
+scripts\stop-dev.bat
+powershell -ExecutionPolicy Bypass -File scripts/start-all.ps1 -StopDev
+
 # 健康检查
 curl -s http://127.0.0.1:8081/api/v1/health
 ```

@@ -3,6 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 -NoBuild
 #   powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 -TimeoutSeconds 600
+#   powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 -StopDev   # stop dev backend/Vite first
 #
 # This script does more than "docker compose up -d":
 #   1. creates deploy\.env from deploy\.env.example when it is missing;
@@ -15,6 +16,7 @@
 
 param(
     [switch]$NoBuild,
+    [switch]$StopDev,
     [int]$TimeoutSeconds = 420
 )
 
@@ -22,6 +24,15 @@ $ErrorActionPreference = 'Stop'
 
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
+
+if ($StopDev) {
+    Write-Host '=== Stopping local dev processes (-StopDev) ===' -ForegroundColor Cyan
+    & (Join-Path $PSScriptRoot 'stop-dev.ps1')
+    if ($LASTEXITCODE -ne 0) {
+        throw 'stop-dev.ps1 reports busy ports; free them and retry.'
+    }
+    Write-Host ''
+}
 
 $EnvFile = Join-Path $Root 'deploy\.env'
 $EnvExample = Join-Path $Root 'deploy\.env.example'
