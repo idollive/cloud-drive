@@ -35,6 +35,8 @@ public class AppProperties {
     @Data
     public static class Storage {
         private String endpoint;
+        /** 客户端可达的 S3 地址（反代/容器网络下与 endpoint 不同），为空则沿用 endpoint */
+        private String publicEndpoint;
         private String accessKey;
         private String secretKey;
         private String bucket = "cloud-drive";

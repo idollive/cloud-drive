@@ -29,11 +29,19 @@ public class StorageConfig {
                 .build();
     }
 
+    /**
+     * 签名 URL 必须按客户端可达地址签名（SigV4 把 Host 纳入签名），容器内 endpoint
+     * 常为 http://seaweedfs:8333，浏览器不可达，因此配置 public-endpoint 时用它签名。
+     */
     @Bean(destroyMethod = "close")
     public S3Presigner s3Presigner(AppProperties properties) {
         AppProperties.Storage storage = properties.getStorage();
+        String endpoint = storage.getPublicEndpoint();
+        if (endpoint == null || endpoint.isBlank()) {
+            endpoint = storage.getEndpoint();
+        }
         return S3Presigner.builder()
-                .endpointOverride(URI.create(storage.getEndpoint()))
+                .endpointOverride(URI.create(endpoint))
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(storage.getAccessKey(), storage.getSecretKey())))
                 .region(Region.of(storage.getRegion()))
