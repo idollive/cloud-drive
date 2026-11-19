@@ -16,6 +16,10 @@ export function moveFile(id, folderId) {
   return request.put('/files/' + id + '/move', { folderId })
 }
 
+export function copyFile(id, folderId) {
+  return request.post('/files/' + id + '/copy', { folderId })
+}
+
 export function deleteFile(id) {
   return request.delete('/files/' + id)
 }

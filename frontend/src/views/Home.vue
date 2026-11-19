@@ -242,6 +242,7 @@
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="move">移动</el-dropdown-item>
+                      <el-dropdown-item v-if="row.type === 'file'" command="copy">复制</el-dropdown-item>
                       <el-dropdown-item command="share">分享</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="tags">标签</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="versions">版本</el-dropdown-item>
@@ -279,6 +280,13 @@
       @success="handleUploadSuccess"
     />
     <MoveDialog v-model="moveVisible" :type="moveTarget.type" :item="moveTarget.item" @success="refreshAll" />
+    <MoveDialog
+      v-model="copyVisible"
+      mode="copy"
+      type="file"
+      :item="copyTarget.item"
+      @success="refreshAll"
+    />
     <RecycleDrawer v-model="recycleVisible" @success="refreshAll" />
     <ShareCreateDialog v-model="shareVisible" :preset="sharePreset" @success="refreshAll" />
     <VersionDialog v-model="versionVisible" :file="versionFile" @success="refreshAll" />
@@ -340,6 +348,8 @@ const overwriteFile = ref(null)
 const recycleVisible = ref(false)
 const moveVisible = ref(false)
 const moveTarget = ref({ type: 'file', item: null })
+const copyVisible = ref(false)
+const copyTarget = ref({ item: null })
 
 const shareVisible = ref(false)
 const sharePreset = ref(null)
@@ -671,6 +681,11 @@ function openMove(row) {
   moveVisible.value = true
 }
 
+function openCopy(row) {
+  copyTarget.value = { item: { id: row.id, name: row.name } }
+  copyVisible.value = true
+}
+
 function openShare(row) {
   sharePreset.value = {
     targetType: row.type === 'folder' ? 2 : 1,
@@ -719,6 +734,8 @@ async function deleteRow(row) {
 async function handleRowCommand(command, row) {
   if (command === 'move') {
     openMove(row)
+  } else if (command === 'copy') {
+    openCopy(row)
   } else if (command === 'share') {
     openShare(row)
   } else if (command === 'tags') {

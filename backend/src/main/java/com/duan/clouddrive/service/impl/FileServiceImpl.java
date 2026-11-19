@@ -15,6 +15,7 @@ import com.duan.clouddrive.mapper.FileTagMapper;
 import com.duan.clouddrive.mapper.FileTagRelMapper;
 import com.duan.clouddrive.mapper.FileVersionMapper;
 import com.duan.clouddrive.mapper.FolderMapper;
+import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.FileService;
 import com.duan.clouddrive.service.StorageService;
@@ -23,6 +24,7 @@ import com.duan.clouddrive.vo.FileVO;
 import com.duan.clouddrive.vo.TagVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
@@ -43,6 +45,7 @@ public class FileServiceImpl implements FileService {
     private final FileVersionMapper fileVersionMapper;
     private final FileTagMapper fileTagMapper;
     private final FileTagRelMapper fileTagRelMapper;
+    private final SysUserMapper sysUserMapper;
 
     @Override
     public PageResult<FileVO> list(Long folderId, String keyword, int page, int size, String sort, String order) {
@@ -112,6 +115,62 @@ public class FileServiceImpl implements FileService {
         fileInfoMapper.updateById(file);
         operationLogService.record(userId, "file", "move", "file", id, "移动到文件夹:" + target);
         return FileVO.from(file);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public FileVO copy(Long id, Long folderId) {
+        Long userId = SecurityUtils.currentUserId();
+        FileInfo source = requireFile(userId, id);
+        long target = folderId == null ? 0L : folderId;
+        checkFolder(userId, target);
+        String name = uniqueCopyName(userId, target, source.getName());
+        FileInfo file = new FileInfo();
+        file.setUserId(userId);
+        file.setFolderId(target);
+        file.setName(name);
+        file.setExt(extOf(name));
+        file.setSize(source.getSize());
+        file.setSha256(source.getSha256());
+        file.setObjectKey(source.getObjectKey());
+        file.setMimeType(source.getMimeType());
+        file.setCurrentVersion(1);
+        file.setCreateTime(LocalDateTime.now());
+        file.setUpdateTime(LocalDateTime.now());
+        fileInfoMapper.insert(file);
+        // 副本是独立逻辑文件，与秒传一致按完整大小占用配额；不足则整笔回滚。
+        long size = source.getSize() == null ? 0L : source.getSize();
+        if (size > 0 && sysUserMapper.increaseUsedBytesWithinQuota(userId, size) == 0) {
+            throw new BusinessException(ResultCode.QUOTA_EXCEEDED);
+        }
+        FileVersion version = new FileVersion();
+        version.setFileId(file.getId());
+        version.setVersionNo(1);
+        version.setObjectKey(file.getObjectKey());
+        version.setSize(file.getSize());
+        version.setSha256(file.getSha256());
+        version.setRemark("复制自文件 " + id);
+        version.setCreateTime(LocalDateTime.now());
+        fileVersionMapper.insert(version);
+        operationLogService.record(userId, "file", "copy", "file", file.getId(), "复制文件:" + name);
+        return FileVO.from(file);
+    }
+
+    /** 生成不与目标目录既有文件冲突的副本名：a.txt -> a - 副本.txt -> a - 副本(2).txt。 */
+    private String uniqueCopyName(Long userId, long folderId, String sourceName) {
+        int dot = sourceName.lastIndexOf('.');
+        String base = dot > 0 ? sourceName.substring(0, dot) : sourceName;
+        String ext = dot > 0 ? sourceName.substring(dot) : "";
+        String candidate = base + " - 副本" + ext;
+        int seq = 2;
+        while (fileInfoMapper.selectCount(Wrappers.<FileInfo>lambdaQuery()
+                .eq(FileInfo::getUserId, userId)
+                .eq(FileInfo::getFolderId, folderId)
+                .eq(FileInfo::getName, candidate)) > 0) {
+            candidate = base + " - 副本(" + seq + ")" + ext;
+            seq++;
+        }
+        return candidate;
     }
 
     @Override

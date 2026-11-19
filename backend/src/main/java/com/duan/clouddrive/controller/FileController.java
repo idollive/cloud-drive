@@ -1,8 +1,11 @@
 package com.duan.clouddrive.controller;
 
+import com.duan.clouddrive.common.BusinessException;
 import com.duan.clouddrive.common.PageResult;
 import com.duan.clouddrive.common.Result;
+import com.duan.clouddrive.common.ResultCode;
 import com.duan.clouddrive.config.AppProperties;
+import com.duan.clouddrive.dto.FileMoveRequest;
 import com.duan.clouddrive.dto.MoveFolderRequest;
 import com.duan.clouddrive.dto.RenameRequest;
 import com.duan.clouddrive.service.FileService;
@@ -14,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,10 +61,24 @@ public class FileController {
         return Result.success(fileService.rename(id, request.getName()));
     }
 
+    @Operation(summary = "复制文件到目标文件夹")
+    @PostMapping("/{id}/copy")
+    public Result<FileVO> copy(@PathVariable Long id, @RequestBody FileMoveRequest request) {
+        return Result.success(fileService.copy(id, requireTarget(request)));
+    }
+
     @Operation(summary = "移动文件")
     @PutMapping("/{id}/move")
-    public Result<FileVO> move(@PathVariable Long id, @Valid @RequestBody MoveFolderRequest request) {
-        return Result.success(fileService.move(id, request.getParentId()));
+    public Result<FileVO> move(@PathVariable Long id, @RequestBody FileMoveRequest request) {
+        return Result.success(fileService.move(id, requireTarget(request)));
+    }
+
+    private Long requireTarget(FileMoveRequest request) {
+        Long target = request == null ? null : request.resolveTarget();
+        if (target == null) {
+            throw new BusinessException(ResultCode.PARAM_ERROR);
+        }
+        return target;
     }
 
     @Operation(summary = "下载文件（302 到 5 分钟签名 URL）")

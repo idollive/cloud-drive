@@ -14,6 +14,9 @@ public interface FileService {
 
     FileVO move(Long id, Long folderId);
 
+    /** 复制文件到目标文件夹，共享同一对象实体（内容寻址）。 */
+    FileVO copy(Long id, Long folderId);
+
     /** 逻辑删除文件，进入回收站。 */
     void delete(Long id);
 

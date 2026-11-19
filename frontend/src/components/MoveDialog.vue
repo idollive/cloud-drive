@@ -1,5 +1,10 @@
 <template>
-  <el-dialog :model-value="modelValue" title="移动到" width="420px" @update:model-value="emit('update:modelValue', $event)">
+  <el-dialog
+    :model-value="modelValue"
+    :title="mode === 'copy' ? '复制到' : '移动到'"
+    width="420px"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
     <el-tree
       ref="treeRef"
       :data="treeData"
@@ -13,7 +18,7 @@
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">取消</el-button>
       <el-button type="primary" :loading="submitting" :disabled="targetId === null" @click="confirm">
-        移动到这里
+        {{ mode === 'copy' ? '复制到这里' : '移动到这里' }}
       </el-button>
     </template>
   </el-dialog>
@@ -23,11 +28,12 @@
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { getFolderTree, moveFolder } from '../api/folder'
-import { moveFile } from '../api/file'
+import { copyFile, moveFile } from '../api/file'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   type: { type: String, default: 'file' },
+  mode: { type: String, default: 'move' },
   item: { type: Object, default: null }
 })
 const emit = defineEmits(['update:modelValue', 'success'])
@@ -81,12 +87,14 @@ async function confirm() {
   if (targetId.value === null || !props.item) return
   submitting.value = true
   try {
-    if (props.type === 'folder') {
+    if (props.mode === 'copy') {
+      await copyFile(props.item.id, targetId.value)
+    } else if (props.type === 'folder') {
       await moveFolder(props.item.id, targetId.value)
     } else {
       await moveFile(props.item.id, targetId.value)
     }
-    ElMessage.success('移动成功')
+    ElMessage.success(props.mode === 'copy' ? '复制成功' : '移动成功')
     emit('update:modelValue', false)
     emit('success')
   } finally {
