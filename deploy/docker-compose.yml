@@ -2,7 +2,8 @@
 # 首次使用：
 #   copy deploy\.env.example deploy\.env
 #   修改 deploy\.env 中的密码（可选）
-# 全栈启动（前端 80 / 后端 8080 / SeaweedFS S3 8333·Filer 8888）：
+# 全栈启动（前端 8090 / 后端 8081 / SeaweedFS S3 8333·Filer 8888）：
+# 8080 与 80 留给本机 dev 后端与系统服务，compose 默认错开，避免 start-all 与 dev 抢端口
 #   docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
 # 只启动中间件（后端/前端在宿主机跑）：
 #   docker compose -f deploy/docker-compose.yml up -d mysql redis seaweedfs seaweedfs-init
@@ -141,14 +142,14 @@ services:
       S3_REGION: us-east-1
       JWT_SECRET: ${JWT_SECRET:-cloud-drive-prod-secret-key-change-me-2026-32bytes}
       # 浏览器同源访问 Nginx 时仍会带 Origin，需与外部端口一致；改 FRONTEND_HOST_PORT 自动同步
-      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:${FRONTEND_HOST_PORT:-80},http://127.0.0.1:${FRONTEND_HOST_PORT:-80}}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:${FRONTEND_HOST_PORT:-8090},http://127.0.0.1:${FRONTEND_HOST_PORT:-8090}}
       TRUST_FORWARDED_HEADERS: ${TRUST_FORWARDED_HEADERS:-true}
       # 分享链接 = 前缀 + 分享码；默认跟随外部前端端口，避免非 80 端口部署时链接打不开
-      SHARE_PUBLIC_BASE_URL: ${SHARE_PUBLIC_BASE_URL:-http://localhost:${FRONTEND_HOST_PORT:-80}/s/}
+      SHARE_PUBLIC_BASE_URL: ${SHARE_PUBLIC_BASE_URL:-http://localhost:${FRONTEND_HOST_PORT:-8090}/s/}
       SHARE_REFERER_WHITELIST: ${SHARE_REFERER_WHITELIST:-}
       TZ: Asia/Shanghai
     ports:
-      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8081}:8080"
     depends_on:
       mysql:
         condition: service_healthy
@@ -165,7 +166,7 @@ services:
     container_name: cloud-drive-frontend
     restart: unless-stopped
     ports:
-      - "${FRONTEND_HOST_PORT:-80}:80"
+      - "${FRONTEND_HOST_PORT:-8090}:80"
     depends_on:
       - backend
     networks:
