@@ -17,8 +17,8 @@ Spring Boot 3.2 + Vue 3 + MySQL 8 + Redis 7 + SeaweedFS（S3）+ Nginx + Docker 
 | JDK | `C:/Program Files/Java/jdk-17`（默认 `java` 是 25，必须显式用 17） |
 | Maven | 未独立安装，用 IntelliJ 自带：见下方 `.tmp/mvn17.bat` 重建说明 |
 | Docker | Docker Desktop 必须已启动；docker 命令在沙箱下需要提权（danger-full-access） |
-| 端口 | dev：后端 8080、Vite 5173；compose：后端 8081、前端 8090（`BACKEND_HOST_PORT`/`FRONTEND_HOST_PORT`） |
-| 8080 冲突 | 8080 通常是本机 dev 后端（`java -jar target/cloud-drive-0.1.0.jar --spring.profiles.active=dev`），compose 默认已避开；不要盲 kill，先核对命令行 |
+| 端口 | dev：后端 8080、Vite 5173；compose：后端 8080、前端 8090（`BACKEND_HOST_PORT`/`FRONTEND_HOST_PORT`） |
+| 8080 冲突 | 8080 既可能是本机 dev 后端，也可能是 compose 后端；二者不能同时运行。不要盲 kill，先用 `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>"` 核对命令行 |
 | 容器名 | `cloud-drive-mysql`（宿主 3307）、`cloud-drive-redis`（6379）、`cloud-drive-seaweedfs`（8333/8888） |
 | 数据库 | 库 `cloud_drive`，账号 `cloud/cloud123456`；schema 与 seed 在 `deploy/` |
 | 应用账号 | 种子内置 `admin/Admin@123456`、`test/test123456`；`demo/Demo@123456`、`demo2/Demo@123456` 由 `scripts/seed-demo.mjs` 可选创建 |
@@ -48,7 +48,7 @@ cd backend && MSYS_NO_PATHCONV=1 cmd.exe /c "..\.tmp\mvn17.bat -o package"
 # 前端构建（依赖由 pnpm-lock.yaml 锁定；当前基线：vite build 成功）
 cd frontend && pnpm build
 
-# 全栈启动（compose 默认已是 8081/8090，无需再给环境变量）
+# 全栈启动（compose 默认已是 8080/8090，无需再给环境变量）
 cd deploy && docker compose up -d --build
 # 或在仓库根：powershell -ExecutionPolicy Bypass -File scripts/start-all.ps1
 
@@ -57,14 +57,14 @@ scripts\stop-dev.bat
 powershell -ExecutionPolicy Bypass -File scripts/start-all.ps1 -StopDev
 
 # 健康检查
-curl -s http://127.0.0.1:8081/api/v1/health
+curl -s http://127.0.0.1:8080/api/v1/health
 ```
 
 已知构建坑：后端进程运行中会锁住 `backend/target/cloud-drive-0.1.0.jar`，`spring-boot:repackage` 报 `Unable to rename ... to ...jar.original`。先停后端，或在隔离副本目录构建。
 
 ## 4. 禁区（硬约束）
 
-1. **不盲杀端口占用进程**：8080 多半是我们自己的 dev 后端，先 `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>"` 核对命令行再处理；**禁止 kill 8080**。
+1. **不盲杀端口占用进程**：8080 既可能是本机 dev 后端，也可能是 compose 后端；先用 `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>"` 核对命令行再处理；**禁止盲目 kill 8080**。
 2. **不提交** `.env`、`backend/target/`、`frontend/node_modules/`、`frontend/dist/`、日志、`.tmp/`、IDE 配置。
 3. **不擅自改已冻结契约**：docs/02 表结构、docs/03 接口与错误码；确需改时同步文档并在提交信息里说明。
 4. **不为变绿而改测试**：测试变红先定位根因；禁止删除/跳过用例、放宽断言来「通过」。

@@ -5,7 +5,7 @@ import { dirname, resolve } from 'node:path'
 import { promisify } from 'node:util'
 
 const exec = promisify(execFile)
-const BASE = (process.env.BASE || 'http://127.0.0.1:8081/api/v1').replace(/\/$/, '')
+const BASE = (process.env.BASE || 'http://127.0.0.1:8080/api/v1').replace(/\/$/, '')
 const RESULTS_FILE = resolve(process.env.RESULTS_FILE || '.tmp/security/security-results.json')
 const PASSWORD = 'Sec@123456'
 const REDIS_PASSWORD = process.env.REDIS_PASSWORD || 'clouddrive123'

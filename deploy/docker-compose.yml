@@ -2,8 +2,8 @@
 # 首次使用：
 #   copy deploy\.env.example deploy\.env
 #   修改 deploy\.env 中的密码（可选）
-# 全栈启动（前端 8090 / 后端 8081 / SeaweedFS S3 8333·Filer 8888）：
-# 8080 与 80 留给本机 dev 后端与系统服务，compose 默认错开，避免 start-all 与 dev 抢端口
+# 全栈启动（前端 8090 / 后端 8080 / SeaweedFS S3 8333·Filer 8888）：
+# 当前运行与 .env.example 统一使用后端 8080；本地 dev 后端同样使用 8080，二者不可同时运行
 #   docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
 # 只启动中间件（后端/前端在宿主机跑）：
 #   docker compose -f deploy/docker-compose.yml up -d mysql redis seaweedfs seaweedfs-init
@@ -159,7 +159,7 @@ services:
       SHARE_REFERER_WHITELIST: ${SHARE_REFERER_WHITELIST:-}
       TZ: Asia/Shanghai
     ports:
-      - "127.0.0.1:${BACKEND_HOST_PORT:-8081}:8080"
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
     depends_on:
       mysql:
         condition: service_healthy

@@ -143,7 +143,7 @@ if ($null -eq $jwt -or $placeholders -contains $jwt -or $jwt.Length -lt 32) {
     Write-Host 'Generated a random one in deploy\.env; previously issued login tokens are invalid now.' -ForegroundColor Yellow
 }
 
-$backendPort = 8081
+$backendPort = 8080
 $frontendPort = 8090
 $filerPort = 8888
 $value = Get-EnvValue $envLines 'BACKEND_HOST_PORT'

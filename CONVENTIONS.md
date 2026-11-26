@@ -177,7 +177,7 @@ cloud-drive/
 
 ## 8. 环境与配置
 
-- 本地开发端口：后端 8080、前端 5173、MySQL 3307（本机 3306 被已装 MySQL84 服务占用）、Redis 6379、对象存储 8333（Filer 控制台 8888）。
+- 本地开发端口：后端 8080、前端 5173、MySQL 3307（本机 3306 被已装 MySQL84 服务占用）、Redis 6379、对象存储 8333（Filer 控制台 8888）。compose 使用后端 8080、前端 8090；compose 后端与本地 dev 后端不能同时占用 8080。
 - 配置分环境：`application.yml`（公共）+ `application-dev.yml`（本地）+ `application-prod.yml`（部署）。
 - 敏感配置（数据库密码、JWT 密钥、S3 密钥）通过环境变量注入，模板见 `deploy/.env.example`（根目录 `.env.example` 为同内容参考副本，实际部署只用 `deploy/.env`）。
 - JWT 密钥开发环境可用固定值，生产环境必须更换且长度 ≥ 32 字节。

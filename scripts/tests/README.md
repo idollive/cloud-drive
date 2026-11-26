@@ -18,7 +18,7 @@
 
 ## 执行
 
-PowerShell（默认后端端口 8081）：
+PowerShell（默认后端端口 8080）：
 
 ```powershell
 node scripts/tests/security-tests.mjs
@@ -42,7 +42,7 @@ SEC SUMMARY {"total":49,"pass":49,"fail":0}
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
-| `BASE` | `http://127.0.0.1:8081/api/v1` | 后端 API 基址 |
+| `BASE` | `http://127.0.0.1:8080/api/v1` | 后端 API 基址 |
 | `RESULTS_FILE` | `.tmp/security/security-results.json` | JSON 结果路径 |
 | `REDIS_PASSWORD` | 项目开发默认值 | Redis 恢复探活 |
 | `MYSQL_PASSWORD` | 项目开发默认值 | 构造/检查回收站到期记录 |

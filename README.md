@@ -66,11 +66,11 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 | 用途 | 地址 |
 | --- | --- |
 | 前端 | <http://localhost:8090/> |
-| 后端健康检查 | <http://localhost:8081/api/v1/health> |
-| 接口文档 Knife4j | <http://localhost:8081/doc.html> |
+| 后端健康检查 | <http://localhost:8080/api/v1/health> |
+| 接口文档 Knife4j | <http://localhost:8080/doc.html> |
 | SeaweedFS Filer | <http://localhost:8888> |
 
-> 上表是 `deploy\.env` 的默认端口。若修改过 `BACKEND_HOST_PORT` 或 `FRONTEND_HOST_PORT`，请以实际配置为准。本地开发模式则是前端 Vite `http://localhost:5173/`、后端 `http://localhost:8080/`。
+> 上表是当前 `deploy\.env` 与模板使用的端口。若修改过 `BACKEND_HOST_PORT` 或 `FRONTEND_HOST_PORT`，请以实际配置为准。本地开发模式为前端 Vite `http://localhost:5173/`、后端 `http://localhost:8080/`；本地 dev 后端与 compose 后端都使用 8080，不能同时运行，启动容器前先执行 `scripts\stop-dev.bat` 或使用 `scripts\start-all.bat -StopDev`。
 
 只启动中间件：`scripts\start-middleware.bat`；停止全栈：`scripts\stop-all.bat`；只停中间件：`scripts\stop-middleware.bat`。
 
