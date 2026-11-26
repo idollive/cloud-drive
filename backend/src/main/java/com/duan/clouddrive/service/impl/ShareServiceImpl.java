@@ -22,6 +22,7 @@ import com.duan.clouddrive.mapper.ShareAccessLogMapper;
 import com.duan.clouddrive.mapper.ShareLinkMapper;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.security.SecurityUtils;
+import com.duan.clouddrive.security.RedisFailurePolicy;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.ShareService;
 import com.duan.clouddrive.service.StorageService;
@@ -129,6 +130,7 @@ public class ShareServiceImpl implements ShareService {
     private final PasswordEncoder passwordEncoder;
     private final AppProperties appProperties;
     private final SysConfigService sysConfigService;
+    private final RedisFailurePolicy redisFailurePolicy;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -617,7 +619,7 @@ public class ShareServiceImpl implements ShareService {
             redisTemplate.opsForValue().set(RedisKeys.SHARE_TICKET + token, value, Duration.ofSeconds(ttlSeconds));
             return token;
         } catch (RuntimeException e) {
-            log.warn("分享票据写入 Redis 失败，降级为签名票据: {}", e.getMessage());
+            redisFailurePolicy.handle("share-ticket-write", e, null);
             return signTicket(link, ttlSeconds);
         }
     }
@@ -641,7 +643,7 @@ public class ShareServiceImpl implements ShareService {
             ticketValue = redisTemplate.opsForValue().get(RedisKeys.SHARE_TICKET + token);
         } catch (RuntimeException e) {
             redisAvailable = false;
-            log.warn("分享票据查询失败，尝试签名票据降级校验: {}", e.getMessage());
+            redisFailurePolicy.handle("share-ticket-read", e, null);
         }
         if (ticketValue != null) {
             Long ticketShareId = parseTicketShareId(ticketValue);
@@ -733,8 +735,7 @@ public class ShareServiceImpl implements ShareService {
         try {
             return Boolean.TRUE.equals(redisTemplate.hasKey(RedisKeys.SHARE_VERIFY_LOCK + shareCode + ":" + ip));
         } catch (RuntimeException e) {
-            log.warn("提取码锁定状态查询失败，降级放行: {}", e.getMessage());
-            return false;
+            return redisFailurePolicy.handle("share-verify-lock-read", e, false);
         }
     }
 
@@ -747,8 +748,7 @@ public class ShareServiceImpl implements ShareService {
             }
             return count == null ? 0L : count;
         } catch (RuntimeException e) {
-            log.warn("提取码失败计数失败，降级放行: {}", e.getMessage());
-            return 0L;
+            return redisFailurePolicy.handle("share-verify-fail-increment", e, 0L);
         }
     }
 
@@ -758,7 +758,7 @@ public class ShareServiceImpl implements ShareService {
             redisTemplate.opsForValue().set(key, "1",
                     Duration.ofMinutes(Math.max(appProperties.getShare().getLockMinutes(), 1)));
         } catch (RuntimeException e) {
-            log.warn("提取码锁定写入失败: {}", e.getMessage());
+            redisFailurePolicy.handle("share-verify-lock-write", e, null);
         }
     }
 
@@ -766,7 +766,7 @@ public class ShareServiceImpl implements ShareService {
         try {
             redisTemplate.delete(RedisKeys.SHARE_VERIFY_FAIL + shareCode + ":" + ip);
         } catch (RuntimeException e) {
-            log.warn("清理提取码失败计数失败: {}", e.getMessage());
+            redisFailurePolicy.handle("share-verify-fail-clear", e, null);
         }
     }
 
@@ -783,7 +783,7 @@ public class ShareServiceImpl implements ShareService {
         } catch (BusinessException e) {
             throw e;
         } catch (RuntimeException e) {
-            log.warn("公开接口限流计数失败，降级放行: {}", e.getMessage());
+            redisFailurePolicy.handle("share-rate-" + action, e, null);
         }
     }
 

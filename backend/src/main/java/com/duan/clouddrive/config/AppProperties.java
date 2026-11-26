@@ -77,6 +77,8 @@ public class AppProperties {
     public static class Security {
         /** 是否信任反向代理传入的 X-Forwarded-For / X-Real-IP（默认关闭，防止客户端伪造 IP 绕过限流） */
         private boolean trustForwardedHeaders = false;
+        /** Redis 黑名单、计数和票据校验异常时是否拒绝请求（生产默认开启） */
+        private boolean redisFailClosed = false;
     }
 
     @Data

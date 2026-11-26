@@ -144,6 +144,7 @@ services:
       # 浏览器同源访问 Nginx 时仍会带 Origin，需与外部端口一致；改 FRONTEND_HOST_PORT 自动同步
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:${FRONTEND_HOST_PORT:-8090},http://127.0.0.1:${FRONTEND_HOST_PORT:-8090}}
       TRUST_FORWARDED_HEADERS: ${TRUST_FORWARDED_HEADERS:-true}
+      REDIS_FAIL_CLOSED: ${REDIS_FAIL_CLOSED:-true}
       # 分享链接 = 前缀 + 分享码；默认跟随外部前端端口，避免非 80 端口部署时链接打不开
       SHARE_PUBLIC_BASE_URL: ${SHARE_PUBLIC_BASE_URL:-http://localhost:${FRONTEND_HOST_PORT:-8090}/s/}
       SHARE_REFERER_WHITELIST: ${SHARE_REFERER_WHITELIST:-}

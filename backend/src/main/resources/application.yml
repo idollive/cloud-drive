@@ -70,6 +70,8 @@ app:
   security:
     # 仅在可信反向代理之后（且反代会覆盖 X-Forwarded-For）时开启，否则客户端可伪造 IP 绕过限流（TD2）
     trust-forwarded-headers: ${TRUST_FORWARDED_HEADERS:false}
+    # Redis 安全依赖异常时是否拒绝请求；dev 默认 false，prod 覆盖为 true
+    redis-fail-closed: ${REDIS_FAIL_CLOSED:false}
   share:
     ticket-ttl-minutes: ${SHARE_TICKET_TTL_MINUTES:30}
     verify-window-minutes: ${SHARE_VERIFY_WINDOW_MINUTES:1}

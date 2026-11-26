@@ -36,6 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider tokenProvider;
     private final StringRedisTemplate redisTemplate;
     private final TokenVersionService tokenVersionService;
+    private final RedisFailurePolicy redisFailurePolicy;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -84,10 +85,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         try {
             return Boolean.TRUE.equals(redisTemplate.hasKey(RedisKeys.TOKEN_BLACKLIST + jti));
-        } catch (Exception e) {
-            // Redis 不可用时降级为放行已签名 Token，避免整个认证链路不可用
-            log.warn("Redis 黑名单检查失败: {}", e.getMessage());
-            return false;
+        } catch (RuntimeException e) {
+            return redisFailurePolicy.handle("jwt-blacklist-read", e, false);
         }
     }
 }

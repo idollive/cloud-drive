@@ -3,6 +3,7 @@ package com.duan.clouddrive.service.impl;
 import com.duan.clouddrive.common.RedisKeys;
 import com.duan.clouddrive.mapper.TokenVersionMapper;
 import com.duan.clouddrive.service.TokenVersionService;
+import com.duan.clouddrive.security.RedisFailurePolicy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -25,6 +26,7 @@ public class TokenVersionServiceImpl implements TokenVersionService {
 
     private final TokenVersionMapper tokenVersionMapper;
     private final StringRedisTemplate redisTemplate;
+    private final RedisFailurePolicy redisFailurePolicy;
 
     @Override
     public int currentVersion(Long userId) {
@@ -35,8 +37,8 @@ public class TokenVersionServiceImpl implements TokenVersionService {
             if (parsed != null) {
                 return parsed;
             }
-        } catch (Exception e) {
-            log.warn("认证代次缓存读取失败: {}", e.getMessage());
+        } catch (RuntimeException e) {
+            redisFailurePolicy.handle("token-version-read", e, null);
         }
         Integer version = tokenVersionMapper.selectVersion(userId);
         if (version == null) {
@@ -51,8 +53,8 @@ public class TokenVersionServiceImpl implements TokenVersionService {
                     return fresh;
                 }
             }
-        } catch (Exception e) {
-            log.warn("认证代次缓存写入失败: {}", e.getMessage());
+        } catch (RuntimeException e) {
+            redisFailurePolicy.handle("token-version-write", e, null);
         }
         return version;
     }
@@ -68,12 +70,12 @@ public class TokenVersionServiceImpl implements TokenVersionService {
             } else {
                 redisTemplate.delete(key);
             }
-        } catch (Exception e) {
-            log.warn("认证代次缓存更新失败，改为删除缓存: {}", e.getMessage());
+        } catch (RuntimeException e) {
+            redisFailurePolicy.handle("token-version-bump-cache", e, null);
             try {
                 redisTemplate.delete(key);
-            } catch (Exception ignored) {
-                // 缓存不可用时由 TTL 兜底，最长 CACHE_TTL 后恢复
+            } catch (RuntimeException deleteError) {
+                redisFailurePolicy.handle("token-version-cache-clear", deleteError, null);
             }
         }
     }

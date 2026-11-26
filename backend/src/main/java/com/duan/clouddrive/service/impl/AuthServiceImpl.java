@@ -10,6 +10,7 @@ import com.duan.clouddrive.dto.RegisterRequest;
 import com.duan.clouddrive.entity.SysUser;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.security.JwtTokenProvider;
+import com.duan.clouddrive.security.RedisFailurePolicy;
 import com.duan.clouddrive.service.AuthService;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.SysConfigService;
@@ -42,6 +43,7 @@ public class AuthServiceImpl implements AuthService {
     private final AppProperties appProperties;
     private final OperationLogService operationLogService;
     private final SysConfigService sysConfigService;
+    private final RedisFailurePolicy redisFailurePolicy;
 
     @Override
     public UserVO register(RegisterRequest request) {
@@ -91,8 +93,7 @@ public class AuthServiceImpl implements AuthService {
         try {
             redisTemplate.delete(failKey);
         } catch (RuntimeException e) {
-            // 阶段 C 审查修复：Redis 异常不应让正确密码登录直接 500
-            log.warn("清理登录失败计数失败: {}", e.getMessage());
+            redisFailurePolicy.handle("login-fail-clear", e, null);
         }
         SysUser update = new SysUser();
         update.setId(user.getId());
@@ -115,7 +116,11 @@ public class AuthServiceImpl implements AuthService {
             String jti = claims.getId();
             long remaining = (claims.getExpiration().getTime() - System.currentTimeMillis()) / 1000;
             if (jti != null && remaining > 0) {
-                redisTemplate.opsForValue().set(RedisKeys.TOKEN_BLACKLIST + jti, "1", Duration.ofSeconds(remaining));
+                try {
+                    redisTemplate.opsForValue().set(RedisKeys.TOKEN_BLACKLIST + jti, "1", Duration.ofSeconds(remaining));
+                } catch (RuntimeException e) {
+                    redisFailurePolicy.handle("jwt-blacklist-write", e, null);
+                }
             }
             Long userId = null;
             try {
@@ -130,7 +135,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private int currentFailCount(String failKey) {
-        String value = redisTemplate.opsForValue().get(failKey);
+        String value;
+        try {
+            value = redisTemplate.opsForValue().get(failKey);
+        } catch (RuntimeException e) {
+            return redisFailurePolicy.handle("login-fail-read", e, 0);
+        }
         if (value == null) {
             return 0;
         }
@@ -142,10 +152,14 @@ public class AuthServiceImpl implements AuthService {
     }
 
     private long incrementFail(String failKey) {
-        Long count = redisTemplate.opsForValue().increment(failKey);
-        if (count != null && count == 1L) {
-            redisTemplate.expire(failKey, LOGIN_FAIL_TTL);
+        try {
+            Long count = redisTemplate.opsForValue().increment(failKey);
+            if (count != null && count == 1L) {
+                redisTemplate.expire(failKey, LOGIN_FAIL_TTL);
+            }
+            return count == null ? 0L : count;
+        } catch (RuntimeException e) {
+            return redisFailurePolicy.handle("login-fail-increment", e, 0L);
         }
-        return count == null ? 0L : count;
     }
 }
