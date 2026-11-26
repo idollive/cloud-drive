@@ -21,7 +21,7 @@ Spring Boot 3.2 + Vue 3 + MySQL 8 + Redis 7 + SeaweedFS（S3）+ Nginx + Docker 
 | 8080 冲突 | 8080 通常是本机 dev 后端（`java -jar target/cloud-drive-0.1.0.jar --spring.profiles.active=dev`），compose 默认已避开；不要盲 kill，先核对命令行 |
 | 容器名 | `cloud-drive-mysql`（宿主 3307）、`cloud-drive-redis`（6379）、`cloud-drive-seaweedfs`（8333/8888） |
 | 数据库 | 库 `cloud_drive`，账号 `cloud/cloud123456`；schema 与 seed 在 `deploy/` |
-| 应用账号 | `admin/Admin@123456`、`demo/Demo@123456`、`test/test123456` |
+| 应用账号 | 种子内置 `admin/Admin@123456`、`test/test123456`；`demo/Demo@123456`、`demo2/Demo@123456` 由 `scripts/seed-demo.mjs` 可选创建 |
 
 `.tmp/mvn17.bat` 重建（含本机绝对路径，未入库；`.tmp/` 被清空时按下面重建，不要提交此脚本）：
 
@@ -42,11 +42,11 @@ cd backend && MSYS_NO_PATHCONV=1 cmd.exe /c "..\.tmp\mvn17.bat -o test"
 ## 3. 常用命令（验收就靠这几条）
 
 ```bash
-# 后端全量单测 + 打包（当前基线：Tests run: 50, Failures: 0, Errors: 0）
+# 后端全量单测 + 打包（当前基线：Tests run: 74, Failures: 0, Errors: 0）
 cd backend && MSYS_NO_PATHCONV=1 cmd.exe /c "..\.tmp\mvn17.bat -o package"
 
-# 前端构建（当前基线：vite build 成功）
-cd frontend && npm run build
+# 前端构建（依赖由 pnpm-lock.yaml 锁定；当前基线：vite build 成功）
+cd frontend && pnpm build
 
 # 全栈启动（compose 默认已是 8081/8090，无需再给环境变量）
 cd deploy && docker compose up -d --build

@@ -65,10 +65,12 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 
 | 用途 | 地址 |
 | --- | --- |
-| 前端 | <http://localhost/> |
-| 后端健康检查 | <http://localhost:8080/api/v1/health> |
-| 接口文档 Knife4j | <http://localhost:8080/doc.html> |
+| 前端 | <http://localhost:8090/> |
+| 后端健康检查 | <http://localhost:8081/api/v1/health> |
+| 接口文档 Knife4j | <http://localhost:8081/doc.html> |
 | SeaweedFS Filer | <http://localhost:8888> |
+
+> 上表是 `deploy\.env` 的默认端口。若修改过 `BACKEND_HOST_PORT` 或 `FRONTEND_HOST_PORT`，请以实际配置为准。本地开发模式则是前端 Vite `http://localhost:5173/`、后端 `http://localhost:8080/`。
 
 只启动中间件：`scripts\start-middleware.bat`；停止全栈：`scripts\stop-all.bat`；只停中间件：`scripts\stop-middleware.bat`。
 
@@ -79,7 +81,7 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 | 管理员 | admin | Admin@123456 |
 | 普通用户 | test | test123456 |
 
-> 仅用于本机开发/答辩演示；上线前必须删除或改密。`JWT_SECRET` 首次启动会自动生成随机值写入 `deploy\.env`（不会提交到 git），无需手动填写。
+> 仅用于本机开发/答辩演示；上线前必须删除或改密。`JWT_SECRET` 首次启动会自动生成随机值写入 `deploy\.env`（不会提交到 git），无需手动填写。需要演示数据时运行 `python scripts\gen-demo-assets.py` 与 `node scripts\seed-demo.mjs`，会另外创建 `demo` / `demo2` 账号（密码 `Demo@123456`）。
 
 ## 文档索引
 
@@ -93,6 +95,8 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 | [docs/05-环境搭建.md](docs/05-环境搭建.md) | 环境总览、Docker 中间件、账号密码、常见问题 |
 | [docs/06-Docker环境与一键部署手册.md](docs/06-Docker环境与一键部署手册.md) | Docker Desktop/WSL2 安装、一键部署、验收与排错 |
 | [docs/07-概要设计说明书.md](docs/07-概要设计说明书.md) | 总体架构、模块划分、关键流程、数据与接口规范、阶段 A 自检（M2 交付物） |
+| [docs/08-测试报告.md](docs/08-测试报告.md) | 功能、性能、安全、部署测试与阶段 E 验收记录 |
+| [docs/09-代码审查报告.md](docs/09-代码审查报告.md) | 代码审查问题、修复状态与后续顺序 |
 
 ## 当前进度
 
@@ -107,6 +111,8 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 - [x] 分享模块（阶段 C：三种权限、提取码、有效期、访问统计与限流、游客上传投递、我的分享）
 - [x] 回收站 / 版本 / 标签 / 检索（阶段 B 回收站；阶段 C 版本覆盖上传与回滚、标签与高级检索）
 - [x] 系统管理与部署联调（阶段 C：用户/配额/日志/统计/配置管理；Docker Compose 一键部署与迁移脚本）
+- [x] 阶段 D：功能、性能、安全测试与 compose 部署演练（50 个后端测试、89 项端到端、29 项安全检查）
+- [x] 阶段 E：安全与稳定性收口（Redis 故障策略、流式投递、对象 GC、回收站清理、上传白名单；最终 74 个后端测试、89 项端到端、49 项安全检查）
 
 ## 说明
 
