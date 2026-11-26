@@ -7,6 +7,7 @@ import com.duan.clouddrive.service.StorageService;
 import com.duan.clouddrive.service.StorageObjectInfo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
@@ -50,7 +51,7 @@ public class StorageServiceImpl implements StorageService {
                     .contentLength(size)
                     .build();
             s3Client.putObject(request, RequestBody.fromInputStream(stream, size));
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new BusinessException(ResultCode.STORAGE_ERROR);
         }
     }
@@ -59,7 +60,7 @@ public class StorageServiceImpl implements StorageService {
     public InputStream getObject(String key) {
         try {
             return s3Client.getObject(GetObjectRequest.builder().bucket(bucket()).key(key).build());
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new BusinessException(ResultCode.STORAGE_ERROR);
         }
     }
@@ -71,8 +72,8 @@ public class StorageServiceImpl implements StorageService {
             return true;
         } catch (NoSuchKeyException e) {
             return false;
-        } catch (S3Exception e) {
-            if (e.statusCode() == 404) {
+        } catch (SdkException e) {
+            if (e instanceof S3Exception s3 && s3.statusCode() == 404) {
                 return false;
             }
             throw new BusinessException(ResultCode.STORAGE_ERROR);
@@ -87,7 +88,7 @@ public class StorageServiceImpl implements StorageService {
                     .flatMap(response -> response.contents().stream())
                     .map(object -> new StorageObjectInfo(object.key(), object.lastModified()))
                     .toList();
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new BusinessException(ResultCode.STORAGE_ERROR);
         }
     }
@@ -147,7 +148,7 @@ public class StorageServiceImpl implements StorageService {
     public void delete(String key) {
         try {
             s3Client.deleteObject(builder -> builder.bucket(bucket()).key(key));
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new BusinessException(ResultCode.STORAGE_ERROR);
         }
     }
@@ -165,7 +166,7 @@ public class StorageServiceImpl implements StorageService {
                     .bucket(bucket())
                     .delete(Delete.builder().objects(objects).build())
                     .build());
-        } catch (S3Exception e) {
+        } catch (SdkException e) {
             throw new BusinessException(ResultCode.STORAGE_ERROR);
         }
     }
