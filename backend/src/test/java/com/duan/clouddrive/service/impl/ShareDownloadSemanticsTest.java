@@ -56,7 +56,7 @@ class ShareDownloadSemanticsTest {
         service = new ShareServiceImpl(shareLinkMapper, mock(ShareAccessLogMapper.class),
                 mock(FileVersionMapper.class), fileInfoMapper, mock(FolderMapper.class), mock(SysUserMapper.class),
                 storageService, mock(OperationLogService.class), redisTemplate, mock(PasswordEncoder.class),
-                properties, mock(SysConfigService.class), new RedisFailurePolicy(properties));
+                properties, mock(SysConfigService.class), new RedisFailurePolicy(properties), mock(UploadPolicy.class));
 
         ShareLink link = new ShareLink();
         link.setId(1L);

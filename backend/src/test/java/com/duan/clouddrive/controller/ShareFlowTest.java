@@ -395,6 +395,15 @@ class ShareFlowTest {
                 .andReturn());
         assertThat(denied.path("code").asInt()).isEqualTo(40005);
 
+        // E6：游客投递服务端拒绝可执行扩展名（不能只靠前端 accept）
+        for (String forbiddenName : List.of("evil.sh", "evil.exe")) {
+            MockMultipartFile forbidden = new MockMultipartFile("file", forbiddenName, "application/octet-stream",
+                    "echo blocked".getBytes(StandardCharsets.UTF_8));
+            JsonNode rejected = readJson(mockMvc.perform(multipart("/api/v1/s/" + code + "/upload").file(forbidden))
+                    .andReturn());
+            assertThat(rejected.path("code").asInt()).isEqualTo(10001);
+        }
+
         // 取消分享后：公开访问 40003，详情 status=0
         mockMvc.perform(delete("/api/v1/shares/" + shareId)
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token()))

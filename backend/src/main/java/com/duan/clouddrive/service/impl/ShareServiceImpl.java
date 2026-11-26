@@ -132,6 +132,7 @@ public class ShareServiceImpl implements ShareService {
     private final AppProperties appProperties;
     private final SysConfigService sysConfigService;
     private final RedisFailurePolicy redisFailurePolicy;
+    private final UploadPolicy uploadPolicy;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -398,6 +399,7 @@ public class ShareServiceImpl implements ShareService {
             throw new BusinessException(ResultCode.FILE_TOO_LARGE);
         }
         String name = resolveUploadName(file.getOriginalFilename());
+        uploadPolicy.validate(name, file.getContentType());
         String sha256;
         try (InputStream source = file.getInputStream()) {
             sha256 = sha256Hex(source);

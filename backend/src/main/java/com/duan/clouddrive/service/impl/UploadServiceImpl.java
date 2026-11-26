@@ -68,11 +68,13 @@ public class UploadServiceImpl implements UploadService {
     private final OperationLogService operationLogService;
     private final AppProperties appProperties;
     private final StorageGcService storageGcService;
+    private final UploadPolicy uploadPolicy;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public UploadCheckVO check(UploadCheckRequest request) {
         Long userId = SecurityUtils.currentUserId();
+        uploadPolicy.validate(request.getName(), null);
         String sha = request.getSha256().toLowerCase();
         long folderId = request.getFolderId() == null ? 0L : request.getFolderId();
         checkFolder(userId, folderId);
@@ -108,6 +110,7 @@ public class UploadServiceImpl implements UploadService {
     @Override
     public UploadInitVO init(UploadInitRequest request) {
         Long userId = SecurityUtils.currentUserId();
+        uploadPolicy.validate(request.getFileName(), null);
         SysUser user = requireUser(userId);
         // 阶段 C 审查修复：管理端 sys_config.max_file_size 真正生效
         if (request.getFileSize() > sysConfigService.maxFileSize()) {

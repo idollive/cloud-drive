@@ -64,6 +64,19 @@ public class AppProperties {
     public static class Upload {
         /** 上传会话有效期（小时） */
         private int expireHours = 24;
+        /** 服务端允许的扩展名（小写、不带点） */
+        private List<String> allowedExtensions = new ArrayList<>(List.of(
+                "doc", "docx", "xls", "xlsx", "ppt", "pptx", "pdf", "txt", "md", "csv", "zip",
+                "png", "jpg", "jpeg", "gif", "webp", "mp4", "mp3"));
+        /** 服务端允许的声明/推断 MIME 类型 */
+        private List<String> allowedMimeTypes = new ArrayList<>(List.of(
+                "application/octet-stream", "text/plain", "text/markdown", "text/csv", "application/csv",
+                "application/pdf", "application/zip", "application/x-zip-compressed", "application/msword",
+                "application/vnd.ms-excel", "application/vnd.ms-powerpoint",
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                "image/png", "image/jpeg", "image/gif", "image/webp", "video/mp4", "audio/mpeg"));
     }
 
     @Data

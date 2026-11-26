@@ -74,7 +74,7 @@ class GuestUploadStreamTest {
         AppProperties properties = new AppProperties();
         service = new ShareServiceImpl(shareLinkMapper, shareAccessLogMapper, fileVersionMapper, fileInfoMapper,
                 folderMapper, sysUserMapper, storageService, operationLogService, redisTemplate, passwordEncoder,
-                properties, sysConfigService, new RedisFailurePolicy(properties));
+                properties, sysConfigService, new RedisFailurePolicy(properties), mock(UploadPolicy.class));
 
         ShareLink link = new ShareLink();
         link.setId(1L);

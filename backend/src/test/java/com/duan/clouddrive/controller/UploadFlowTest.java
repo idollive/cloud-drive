@@ -138,7 +138,7 @@ class UploadFlowTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
-                                "fileName", "big-" + System.currentTimeMillis() + ".bin",
+                                "fileName", "big-" + System.currentTimeMillis() + ".zip",
                                 "fileSize", content.length,
                                 "sha256", sha,
                                 "chunkSize", CHUNK))))
@@ -245,7 +245,7 @@ class UploadFlowTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of(
-                                "fileName", "huge.bin",
+                                "fileName", "huge.zip",
                                 "fileSize", 3147483648L,
                                 "sha256", "a".repeat(64)))))
                 .andExpect(jsonPath("$.code").value(30003));
@@ -264,13 +264,29 @@ class UploadFlowTest {
                             .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(Map.of(
-                                    "fileName", "over.bin",
+                                    "fileName", "over.zip",
                                     "fileSize", 1024,
                                     "sha256", "b".repeat(64)))))
                     .andExpect(jsonPath("$.code").value(30002));
         } finally {
             user.setQuotaBytes(origin);
             sysUserMapper.updateById(user);
+        }
+    }
+
+    @Test
+    @DisplayName("上传类型白名单：分片初始化拒绝 .sh 与 .exe")
+    void rejectsExecutableExtensions() throws Exception {
+        String token = login();
+        for (String name : List.of("evil.sh", "evil.exe")) {
+            mockMvc.perform(post("/api/v1/files/upload/init")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "fileName", name,
+                                    "fileSize", 1024,
+                                    "sha256", "c".repeat(64)))))
+                    .andExpect(jsonPath("$.code").value(10001));
         }
     }
 }

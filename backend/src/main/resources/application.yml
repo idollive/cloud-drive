@@ -12,8 +12,8 @@ spring:
     active: dev
   servlet:
     multipart:
-      max-file-size: 10MB
-      max-request-size: 20MB
+      max-file-size: ${MAX_FILE_SIZE:2147483648}
+      max-request-size: ${MAX_FILE_SIZE:2147483648}
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
@@ -64,6 +64,8 @@ app:
     max-file-size: ${MAX_FILE_SIZE:2147483648}
   upload:
     expire-hours: ${UPLOAD_EXPIRE_HOURS:24}
+    allowed-extensions: ${UPLOAD_ALLOWED_EXTENSIONS:doc,docx,xls,xlsx,ppt,pptx,pdf,txt,md,csv,zip,png,jpg,jpeg,gif,webp,mp4,mp3}
+    allowed-mime-types: ${UPLOAD_ALLOWED_MIME_TYPES:application/octet-stream,text/plain,text/markdown,text/csv,application/csv,application/pdf,application/zip,application/x-zip-compressed,application/msword,application/vnd.ms-excel,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/png,image/jpeg,image/gif,image/webp,video/mp4,audio/mpeg}
   chunk:
     size: ${CHUNK_SIZE:5242880}
     concurrency: ${CHUNK_CONCURRENCY:3}
