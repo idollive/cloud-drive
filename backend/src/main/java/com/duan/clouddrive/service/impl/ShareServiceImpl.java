@@ -44,10 +44,11 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
+import java.security.DigestInputStream;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -390,14 +391,13 @@ public class ShareServiceImpl implements ShareService {
             throw new BusinessException(ResultCode.FILE_TOO_LARGE);
         }
         String name = resolveUploadName(file.getOriginalFilename());
-        byte[] bytes;
-        try {
-            bytes = file.getBytes();
+        String sha256;
+        try (InputStream source = file.getInputStream()) {
+            sha256 = sha256Hex(source);
         } catch (IOException e) {
-            log.warn("读取游客上传文件失败: {}", e.getMessage());
+            log.warn("流式读取游客上传文件摘要失败: {}", e.getMessage());
             throw new BusinessException(ResultCode.SYSTEM_ERROR, "读取上传文件失败");
         }
-        String sha256 = sha256Hex(bytes);
         String objectKey = objectKeyOf(sha256);
         // 与 UploadServiceImpl 一致：同目录同名不允许（即便内容相同也按同名处理）
         ensureNameAvailable(link.getUserId(), link.getTargetId(), name);
@@ -414,7 +414,21 @@ public class ShareServiceImpl implements ShareService {
         }
 
         String contentType = StringUtils.hasText(file.getContentType()) ? file.getContentType() : mimeOf(name);
-        storageService.putObject(objectKey, new ByteArrayInputStream(bytes), size, contentType);
+        String tempKey = "tmp/guest/" + java.util.UUID.randomUUID();
+        try {
+            if (!storageService.exists(objectKey)) {
+                // multipart 流不整读入 JVM：先写临时对象，再流式复制到内容寻址正式键。
+                try (InputStream source = file.getInputStream()) {
+                    storageService.putObject(tempKey, source, size, contentType);
+                }
+                storageService.copyObject(tempKey, objectKey, size, contentType);
+            }
+        } catch (IOException e) {
+            log.warn("流式写入游客上传文件失败: {}", e.getMessage());
+            throw new BusinessException(ResultCode.SYSTEM_ERROR, "读取上传文件失败");
+        } finally {
+            safeDeleteTempObject(tempKey);
+        }
 
         FileInfo info = new FileInfo();
         info.setUserId(ownerId);
@@ -915,11 +929,27 @@ public class ShareServiceImpl implements ShareService {
         }
     }
 
-    private static String sha256Hex(byte[] bytes) {
+    private static String sha256Hex(InputStream source) throws IOException {
         try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (Exception e) {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            try (DigestInputStream input = new DigestInputStream(source, digest)) {
+                byte[] buffer = new byte[8192];
+                while (input.read(buffer) >= 0) {
+                    // 只使用固定 8KB 缓冲区，避免游客投递整文件进入 JVM 堆。
+                }
+                return HexFormat.of().formatHex(digest.digest());
+            }
+        } catch (java.security.NoSuchAlgorithmException e) {
             throw new BusinessException(ResultCode.SYSTEM_ERROR, "计算文件哈希失败");
+        }
+    }
+
+    private void safeDeleteTempObject(String key) {
+        try {
+            storageService.delete(key);
+        } catch (RuntimeException e) {
+            // 清理失败只保留给每日 GC，不能覆盖投递主流程结果。
+            log.warn("游客投递临时对象清理失败，等待 GC 补偿: key={}, cause={}", key, e.getMessage());
         }
     }
 
