@@ -20,6 +20,9 @@ public interface FolderMapper extends BaseMapper<Folder> {
     @Select("SELECT * FROM folder WHERE user_id = #{userId} AND is_deleted = 1 ORDER BY deleted_time DESC")
     List<Folder> selectAllDeleted(@Param("userId") Long userId);
 
+    @Select("SELECT * FROM folder WHERE is_deleted = 1 AND deleted_time IS NOT NULL AND deleted_time < #{cutoff} ORDER BY depth ASC")
+    List<Folder> selectExpired(@Param("cutoff") java.time.LocalDateTime cutoff);
+
     @Select("SELECT COUNT(*) FROM folder WHERE user_id = #{userId} AND is_deleted = 1")
     long countDeleted(@Param("userId") Long userId);
 

@@ -16,4 +16,10 @@ public interface RecycleService {
 
     /** 清空回收站。 */
     void empty();
+
+    /** 每日调度入口，是否执行由 app.recycle.cleanup-enabled 决定。 */
+    void scheduledCleanup();
+
+    /** 立即清理超过保留期的回收站记录，返回清理项数。 */
+    int cleanupExpired();
 }

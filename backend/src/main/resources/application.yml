@@ -67,6 +67,10 @@ app:
   chunk:
     size: ${CHUNK_SIZE:5242880}
     concurrency: ${CHUNK_CONCURRENCY:3}
+  recycle:
+    retention-days: ${RECYCLE_RETENTION_DAYS:30}
+    cleanup-enabled: ${RECYCLE_CLEANUP_ENABLED:true}
+    cleanup-cron: ${RECYCLE_CLEANUP_CRON:0 0 4 * * *}
   cors:
     # 允许的前端来源（逗号分隔）；生产必须显式配置，留空表示允许任意来源
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}

@@ -23,6 +23,7 @@ public class AppProperties {
     private Cors cors = new Cors();
     private Security security = new Security();
     private Share share = new Share();
+    private Recycle recycle = new Recycle();
 
     @Data
     public static class Jwt {
@@ -85,6 +86,16 @@ public class AppProperties {
         private boolean trustForwardedHeaders = false;
         /** Redis 黑名单、计数和票据校验异常时是否拒绝请求（生产默认开启） */
         private boolean redisFailClosed = false;
+    }
+
+    @Data
+    public static class Recycle {
+        /** 回收站保留天数 */
+        private int retentionDays = 30;
+        /** 是否开启每日自动清理（生产默认关闭，人工确认后开启） */
+        private boolean cleanupEnabled = true;
+        /** 每日清理时间，默认 04:00 */
+        private String cleanupCron = "0 0 4 * * *";
     }
 
     @Data

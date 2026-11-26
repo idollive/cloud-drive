@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.duan.clouddrive.common.BusinessException;
 import com.duan.clouddrive.common.PageResult;
 import com.duan.clouddrive.common.ResultCode;
+import com.duan.clouddrive.config.AppProperties;
 import com.duan.clouddrive.dto.RestoreRequest;
 import com.duan.clouddrive.entity.FileInfo;
 import com.duan.clouddrive.entity.Folder;
@@ -12,6 +13,7 @@ import com.duan.clouddrive.mapper.FileInfoMapper;
 import com.duan.clouddrive.mapper.FolderMapper;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.mapper.FileVersionMapper;
+import com.duan.clouddrive.mapper.FileTagRelMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.RecycleService;
@@ -19,9 +21,11 @@ import com.duan.clouddrive.service.StorageGcService;
 import com.duan.clouddrive.vo.RecycleItemVO;
 import com.duan.clouddrive.vo.RecycleRowVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -36,7 +40,9 @@ public class RecycleServiceImpl implements RecycleService {
     private final SysUserMapper sysUserMapper;
     private final OperationLogService operationLogService;
     private final FileVersionMapper fileVersionMapper;
+    private final FileTagRelMapper fileTagRelMapper;
     private final StorageGcService storageGcService;
+    private final AppProperties appProperties;
 
     @Override
     public PageResult<RecycleItemVO> list(int page, int size) {
@@ -106,6 +112,47 @@ public class RecycleServiceImpl implements RecycleService {
         }
     }
 
+    @Override
+    @Scheduled(cron = "${app.recycle.cleanup-cron:0 0 4 * * *}")
+    @Transactional(rollbackFor = Exception.class)
+    public void scheduledCleanup() {
+        if (appProperties.getRecycle().isCleanupEnabled()) {
+            cleanupExpired();
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int cleanupExpired() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(Math.max(appProperties.getRecycle().getRetentionDays(), 1));
+        int cleaned = 0;
+        // 先处理目录；父目录已连带清理子项时，后续候选按不存在跳过，避免重复扣配额。
+        for (Folder folder : folderMapper.selectExpired(cutoff)) {
+            try {
+                purgeFolder(folder.getUserId(), folder.getId());
+                cleaned++;
+                operationLogService.record(folder.getUserId(), "recycle", "auto_purge", "folder", folder.getId(),
+                        "回收站保留期到期自动清理");
+            } catch (BusinessException e) {
+                if (e.getResultCode() != ResultCode.FOLDER_NOT_FOUND) {
+                    throw e;
+                }
+            }
+        }
+        for (FileInfo candidate : fileInfoMapper.selectExpired(cutoff)) {
+            FileInfo current = fileInfoMapper.selectAnyById(candidate.getId(), candidate.getUserId());
+            if (current == null || current.getIsDeleted() == null || current.getIsDeleted() == 0
+                    || current.getDeletedTime() == null || !current.getDeletedTime().isBefore(cutoff)) {
+                continue;
+            }
+            purgeFileRecord(current.getUserId(), current);
+            cleaned++;
+            operationLogService.record(current.getUserId(), "recycle", "auto_purge", "file", current.getId(),
+                    "回收站保留期到期自动清理");
+        }
+        return cleaned;
+    }
+
     private void restoreFile(Long userId, Long id) {
         FileInfo file = fileInfoMapper.selectAnyById(id, userId);
         if (file == null || file.getIsDeleted() == null || file.getIsDeleted() == 0) {
@@ -170,8 +217,9 @@ public class RecycleServiceImpl implements RecycleService {
     }
 
     private void purgeFileRecord(Long userId, FileInfo file) {
-        // 先删除版本快照，再删文件行；对象由统一 GC 在事务提交后按全引用判断。
+        // 先删除版本快照与标签关联，再删文件行；对象由统一 GC 在事务提交后按全引用判断。
         fileVersionMapper.deleteByFileId(file.getId());
+        fileTagRelMapper.deleteByFileId(file.getId());
         fileInfoMapper.physicalDelete(file.getId(), userId);
         if (file.getSize() != null && file.getSize() > 0) {
             sysUserMapper.decreaseUsedBytes(userId, file.getSize());

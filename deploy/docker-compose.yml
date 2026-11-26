@@ -143,6 +143,9 @@ services:
       STORAGE_GC_ENABLED: ${STORAGE_GC_ENABLED:-false}
       STORAGE_GC_CRON: ${STORAGE_GC_CRON:-0 0 3 * * *}
       STORAGE_GC_GRACE_DAYS: ${STORAGE_GC_GRACE_DAYS:-7}
+      RECYCLE_CLEANUP_ENABLED: ${RECYCLE_CLEANUP_ENABLED:-false}
+      RECYCLE_RETENTION_DAYS: ${RECYCLE_RETENTION_DAYS:-30}
+      RECYCLE_CLEANUP_CRON: ${RECYCLE_CLEANUP_CRON:-0 0 4 * * *}
       JWT_SECRET: ${JWT_SECRET:-cloud-drive-prod-secret-key-change-me-2026-32bytes}
       # 浏览器同源访问 Nginx 时仍会带 Origin，需与外部端口一致；改 FRONTEND_HOST_PORT 自动同步
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:${FRONTEND_HOST_PORT:-8090},http://127.0.0.1:${FRONTEND_HOST_PORT:-8090}}

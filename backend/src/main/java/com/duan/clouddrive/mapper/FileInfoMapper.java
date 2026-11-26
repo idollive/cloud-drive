@@ -30,6 +30,9 @@ public interface FileInfoMapper extends BaseMapper<FileInfo> {
     @Select("SELECT * FROM file_info WHERE user_id = #{userId} AND is_deleted = 1 ORDER BY deleted_time DESC")
     List<FileInfo> selectAllDeleted(@Param("userId") Long userId);
 
+    @Select("SELECT * FROM file_info WHERE is_deleted = 1 AND deleted_time IS NOT NULL AND deleted_time < #{cutoff}")
+    List<FileInfo> selectExpired(@Param("cutoff") java.time.LocalDateTime cutoff);
+
     @Select("SELECT COUNT(*) FROM file_info WHERE user_id = #{userId} AND is_deleted = 1")
     long countDeleted(@Param("userId") Long userId);
 
