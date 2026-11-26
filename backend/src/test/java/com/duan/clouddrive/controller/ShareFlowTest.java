@@ -225,7 +225,12 @@ class ShareFlowTest {
         JsonNode meta = getJson(null, "/api/v1/s/" + code);
         assertThat(meta.path("code").asInt()).isZero();
         assertThat(meta.path("data").path("needExtractCode").asBoolean()).isTrue();
-        assertThat(meta.path("data").path("fileName").asText()).isEqualTo(file.getName());
+        // E5：验码前只暴露 needExtractCode 与分享者昵称，不泄露目标元数据
+        assertThat(meta.path("data").path("fileName").isMissingNode()).isTrue();
+        assertThat(meta.path("data").path("fileSize").isMissingNode()).isTrue();
+        assertThat(meta.path("data").path("expireTime").isMissingNode()).isTrue();
+        assertThat(meta.path("data").path("targetType").isMissingNode()).isTrue();
+        assertThat(meta.path("data").path("permission").isMissingNode()).isTrue();
         assertThat(meta.path("data").path("ownerNickname").asText()).isNotBlank();
 
         String verifyUrl = "/api/v1/s/" + code + "/verify";
@@ -247,6 +252,20 @@ class ShareFlowTest {
         String ticket = verified.path("data").path("accessToken").asText();
         assertThat(ticket).isNotBlank();
         assertThat(verified.path("data").path("expiresIn").asInt()).isEqualTo(1800);
+
+        // Header 验票后返回完整元数据；Header + JSON 返回签名 URL，旧 query 仍兼容 302
+        MvcResult fullMetaResult = mockMvc.perform(get("/api/v1/s/" + code)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ticket))
+                .andExpect(status().isOk()).andReturn();
+        assertThat(readJson(fullMetaResult).path("data").path("fileName").asText()).isEqualTo(file.getName());
+        MvcResult jsonPreviewResult = mockMvc.perform(get("/api/v1/s/" + code + "/preview")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + ticket)
+                        .header(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE))
+                .andExpect(status().isOk()).andReturn();
+        JsonNode jsonPreview = readJson(jsonPreviewResult);
+        assertThat(jsonPreview.path("code").asInt()).isZero();
+        assertThat(jsonPreview.path("data").path("url").asText()).startsWith("http");
+        assertThat(jsonPreview.path("data").path("expireSeconds").asInt()).isEqualTo(300);
 
         // 票据校验：缺票据/错票据 40002，正确票据可预览
         assertThat(getJson(null, "/api/v1/s/" + code + "/preview").path("code").asInt()).isEqualTo(40002);

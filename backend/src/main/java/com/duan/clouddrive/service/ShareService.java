@@ -28,8 +28,8 @@ public interface ShareService {
     /** 取消分享（status=0）。 */
     void cancel(Long id);
 
-    /** 公开分享元数据（无需登录）。 */
-    SharePublicVO publicMeta(String code);
+    /** 公开分享元数据；有提取码时，验票前仅返回最小信息。 */
+    SharePublicVO publicMeta(String code, String accessToken);
 
     /** 文件夹分享的下一层条目（仅文件夹分享）。 */
     List<ShareItemVO> items(String code, String accessToken);

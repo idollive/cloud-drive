@@ -32,4 +32,12 @@ public class SharePublicVO {
         vo.setExpireTime(link.getExpireTime());
         return vo;
     }
+
+    /** 提取码验证前的最小公开信息，避免泄露目标名称、大小、权限与有效期。 */
+    public static SharePublicVO restricted(String ownerNickname) {
+        SharePublicVO vo = new SharePublicVO();
+        vo.setOwnerNickname(ownerNickname);
+        vo.setNeedExtractCode(true);
+        return vo;
+    }
 }

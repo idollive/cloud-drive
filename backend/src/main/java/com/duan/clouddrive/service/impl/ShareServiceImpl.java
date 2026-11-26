@@ -252,7 +252,7 @@ public class ShareServiceImpl implements ShareService {
     }
 
     @Override
-    public SharePublicVO publicMeta(String code) {
+    public SharePublicVO publicMeta(String code, String accessToken) {
         ShareLink link = requireActiveShare(code);
         checkRate("view");
         // 访问次数 +1：直接用 SQL 自增，避免并发覆盖
@@ -268,6 +268,12 @@ public class ShareServiceImpl implements ShareService {
             nickname = StringUtils.hasText(owner.getNickname()) ? owner.getNickname() : owner.getUsername();
         }
         recordAccessLog(link.getId(), ACTION_VIEW, 1, null);
+        if (StringUtils.hasText(link.getExtractCode())) {
+            if (!StringUtils.hasText(accessToken)) {
+                return SharePublicVO.restricted(nickname);
+            }
+            validateTicket(link, accessToken);
+        }
         return SharePublicVO.from(link, target.fileName(), target.fileSize(), nickname);
     }
 
@@ -359,14 +365,15 @@ public class ShareServiceImpl implements ShareService {
         validateTicketIfNeeded(link, accessToken);
         checkReferer();
         FileInfo file = resolveShareFile(link, fileId);
-        // 先原子占用下载次数，超限返回 0
+        // 先成功生成签名 URL，再占用下载次数；签名失败不消耗额度。
+        String url = storageService.presignGetUrl(file.getObjectKey(), presignDuration(), file.getName());
         if (shareLinkMapper.increaseDownloadCountWithinLimit(link.getId()) == 0) {
             throw new BusinessException(ResultCode.DOWNLOAD_LIMIT_EXCEEDED);
         }
         recordAccessLog(link.getId(), ACTION_DOWNLOAD, 1, file.getName());
         operationLogService.record(link.getUserId(), "share", "download", "share", link.getId(),
                 "分享下载:" + file.getName());
-        return storageService.presignGetUrl(file.getObjectKey(), presignDuration(), file.getName());
+        return url;
     }
 
     @Override

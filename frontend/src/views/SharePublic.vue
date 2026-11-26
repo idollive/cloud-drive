@@ -23,7 +23,7 @@
             <el-icon v-else><Document /></el-icon>
           </div>
           <div class="file-info">
-            <div class="file-name">{{ meta.fileName || '文件夹分享' }}</div>
+            <div class="file-name">{{ displayName }}</div>
             <div class="file-meta">
               <el-tag size="small" effect="plain">{{ permissionText(meta.permission) }}</el-tag>
               <span v-if="meta.fileSize !== null && meta.fileSize !== undefined">{{ formatSize(meta.fileSize) }}</span>
@@ -124,7 +124,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Document, Download, Folder, Lock, Upload, View } from '@element-plus/icons-vue'
 import {
-  buildShareAccessUrl,
+  resolveShareAccessUrl,
   getShareItems,
   getSharePublic,
   uploadToShare,
@@ -173,8 +173,14 @@ function parseServerTime(value) {
   return Number.isNaN(time) ? null : time
 }
 
+const displayName = computed(() => {
+  if (meta.value?.needExtractCode && !accessToken.value) return '受保护分享'
+  return meta.value?.fileName || (meta.value?.targetType === 2 ? '文件夹分享' : '文件分享')
+})
+
 /** FR-04-05：剩余有效期（永久 / 已过期 / 剩余 X 天 Y 小时 / 剩余 Y 小时 Z 分钟 / 剩余 Z 分钟） */
 const expireText = computed(() => {
+  if (meta.value?.needExtractCode && !accessToken.value) return '提取码验证后显示'
   const raw = meta.value?.expireTime
   if (!raw) return '永久有效'
   const target = parseServerTime(raw)
@@ -236,7 +242,7 @@ async function loadMeta() {
   loading.value = true
   loadError.value = null
   try {
-    const res = await getSharePublic(code, { silent: true })
+    const res = await getSharePublic(code, accessToken.value || null, { silent: true })
     meta.value = res.data || null
     verifyTip.value = ''
     if (!meta.value) {
@@ -248,6 +254,12 @@ async function loadMeta() {
       await afterAccessReady()
     }
   } catch (error) {
+    if (error?.code === 40002 && accessToken.value) {
+      // 本地票据已失效：清除后回到最小元数据与提取码输入态
+      clearTicket()
+      await loadMeta()
+      return
+    }
     loadError.value = resolveError(error)
   } finally {
     loading.value = false
@@ -280,7 +292,7 @@ async function verify() {
     const res = await verifyExtractCode(code, { extractCode: value }, { silent: true })
     saveTicket(res.data?.accessToken, res.data?.expiresIn)
     ElMessage.success('提取码验证成功')
-    await afterAccessReady()
+    await loadMeta()
   } catch (error) {
     const message = SHARE_ERROR_MESSAGES[error?.code] || error?.message || '验证失败，请稍后重试'
     verifyTip.value = message
@@ -293,11 +305,7 @@ async function verify() {
 async function loadItems() {
   itemsLoading.value = true
   try {
-    const res = await getShareItems(
-      code,
-      accessToken.value ? { accessToken: accessToken.value } : {},
-      { silent: true }
-    )
+    const res = await getShareItems(code, accessToken.value || null, { silent: true })
     items.value = res.data || []
   } catch (error) {
     const message = SHARE_ERROR_MESSAGES[error?.code] || error?.message || '加载文件夹内容失败'
@@ -314,12 +322,18 @@ async function loadItems() {
   }
 }
 
-function openAccess(action, fileId) {
-  const url = buildShareAccessUrl(code, action, {
-    accessToken: accessToken.value || undefined,
-    fileId: fileId === undefined ? undefined : fileId
-  })
-  window.open(url, '_blank', 'noopener')
+async function openAccess(action, fileId) {
+  try {
+    const url = await resolveShareAccessUrl(code, action, {
+      accessToken: accessToken.value || null,
+      fileId: fileId === undefined ? undefined : fileId
+    }, { silent: true })
+    if (!url) throw new Error('未获取到文件访问地址')
+    window.open(url, '_blank', 'noopener')
+  } catch (error) {
+    const message = SHARE_ERROR_MESSAGES[error?.code] || error?.message || '文件访问失败，请稍后重试'
+    ElMessage.error(message)
+  }
 }
 
 function openPreview(fileId) {

@@ -18,7 +18,8 @@ export function isRequestCancelled(error) {
 
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem('cloud_drive_token')
-  if (token) {
+  const isPublicShare = String(config.url || '').startsWith('/s/')
+  if (token && !isPublicShare && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
