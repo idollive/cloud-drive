@@ -18,6 +18,9 @@ mybatis-plus:
     log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
 
 app:
+  storage:
+    # 生产首次开启前必须确认宽限期与备份策略
+    gc-enabled: ${STORAGE_GC_ENABLED:false}
   security:
     # 生产环境无法确认 Redis 黑名单/限流状态时默认拒绝，可显式配置临时降级
     redis-fail-closed: ${REDIS_FAIL_CLOSED:true}

@@ -13,6 +13,7 @@ import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.FileVersionService;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.StorageService;
+import com.duan.clouddrive.service.StorageGcService;
 import com.duan.clouddrive.vo.FileVO;
 import com.duan.clouddrive.vo.FileVersionVO;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,7 @@ public class FileVersionServiceImpl implements FileVersionService {
     private final SysUserMapper sysUserMapper;
     private final StorageService storageService;
     private final OperationLogService operationLogService;
+    private final StorageGcService storageGcService;
 
     /** 版本下载签名 URL 有效期与全局配置保持一致（docs/03 §10）。 */
     private Duration presignDuration() {
@@ -121,8 +123,9 @@ public class FileVersionServiceImpl implements FileVersionService {
             throw new BusinessException(ResultCode.VERSION_NOT_DELETABLE);
         }
         FileVersion version = requireVersion(fileId, versionNo);
-        // 只删除版本记录，不删除存储对象：内容寻址下多个版本可能共享同一 objectKey（已知 GC 债）
+        // 删除版本行后按 file_info + file_version + 活跃分片的全引用判断回收对象。
         fileVersionMapper.deleteById(version.getId());
+        storageGcService.deleteIfUnreferenced(version.getObjectKey());
         operationLogService.record(userId, "file", "version_delete", "file", fileId,
                 "删除文件版本:" + file.getName() + " v" + versionNo);
     }
@@ -187,11 +190,13 @@ public class FileVersionServiceImpl implements FileVersionService {
         if (versions.size() <= MAX_VERSION_ROWS) {
             return;
         }
-        List<Long> expiredIds = versions.subList(MAX_VERSION_ROWS, versions.size()).stream()
+        List<FileVersion> expired = versions.subList(MAX_VERSION_ROWS, versions.size());
+        List<Long> expiredIds = expired.stream()
                 .map(FileVersion::getId)
                 .collect(Collectors.toList());
         fileVersionMapper.deleteByIds(expiredIds);
-        log.info("清理文件 {} 的 {} 条过期版本记录（不删除存储对象）", fileId, expiredIds.size());
+        expired.stream().map(FileVersion::getObjectKey).forEach(storageGcService::deleteIfUnreferenced);
+        log.info("清理文件 {} 的 {} 条过期版本记录并按引用回收对象", fileId, expiredIds.size());
     }
 
     /** 按大小差值调整用户已用配额：变大走条件更新（不足报 30002），变小直接扣减。 */

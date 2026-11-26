@@ -4,6 +4,7 @@ import com.duan.clouddrive.common.BusinessException;
 import com.duan.clouddrive.common.ResultCode;
 import com.duan.clouddrive.config.AppProperties;
 import com.duan.clouddrive.service.StorageService;
+import com.duan.clouddrive.service.StorageObjectInfo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -74,6 +75,19 @@ public class StorageServiceImpl implements StorageService {
             if (e.statusCode() == 404) {
                 return false;
             }
+            throw new BusinessException(ResultCode.STORAGE_ERROR);
+        }
+    }
+
+    @Override
+    public List<StorageObjectInfo> listObjects() {
+        try {
+            return s3Client.listObjectsV2Paginator(builder -> builder.bucket(bucket()))
+                    .stream()
+                    .flatMap(response -> response.contents().stream())
+                    .map(object -> new StorageObjectInfo(object.key(), object.lastModified()))
+                    .toList();
+        } catch (S3Exception e) {
             throw new BusinessException(ResultCode.STORAGE_ERROR);
         }
     }

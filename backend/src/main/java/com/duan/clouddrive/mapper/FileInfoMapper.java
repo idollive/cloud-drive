@@ -19,6 +19,10 @@ public interface FileInfoMapper extends BaseMapper<FileInfo> {
     @Select("SELECT COUNT(*) FROM file_info WHERE object_key = #{objectKey}")
     long countAnyByObjectKey(@Param("objectKey") String objectKey);
 
+    /** GC 全量引用快照：回收站中的文件仍占用对象，必须纳入。 */
+    @Select("SELECT DISTINCT object_key FROM file_info")
+    List<String> selectAllObjectKeys();
+
     /** 忽略逻辑删除，取单条（回收站恢复用）。 */
     @Select("SELECT * FROM file_info WHERE id = #{id} AND user_id = #{userId}")
     FileInfo selectAnyById(@Param("id") Long id, @Param("userId") Long userId);

@@ -11,10 +11,11 @@ import com.duan.clouddrive.entity.Folder;
 import com.duan.clouddrive.mapper.FileInfoMapper;
 import com.duan.clouddrive.mapper.FolderMapper;
 import com.duan.clouddrive.mapper.SysUserMapper;
+import com.duan.clouddrive.mapper.FileVersionMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.RecycleService;
-import com.duan.clouddrive.service.StorageService;
+import com.duan.clouddrive.service.StorageGcService;
 import com.duan.clouddrive.vo.RecycleItemVO;
 import com.duan.clouddrive.vo.RecycleRowVO;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +35,8 @@ public class RecycleServiceImpl implements RecycleService {
     private final FolderMapper folderMapper;
     private final SysUserMapper sysUserMapper;
     private final OperationLogService operationLogService;
-    private final StorageService storageService;
+    private final FileVersionMapper fileVersionMapper;
+    private final StorageGcService storageGcService;
 
     @Override
     public PageResult<RecycleItemVO> list(int page, int size) {
@@ -168,13 +170,13 @@ public class RecycleServiceImpl implements RecycleService {
     }
 
     private void purgeFileRecord(Long userId, FileInfo file) {
+        // 先删除版本快照，再删文件行；对象由统一 GC 在事务提交后按全引用判断。
+        fileVersionMapper.deleteByFileId(file.getId());
         fileInfoMapper.physicalDelete(file.getId(), userId);
         if (file.getSize() != null && file.getSize() > 0) {
             sysUserMapper.decreaseUsedBytes(userId, file.getSize());
         }
-        if (file.getObjectKey() != null && fileInfoMapper.countAnyByObjectKey(file.getObjectKey()) == 0) {
-            storageService.delete(file.getObjectKey());
-        }
+        storageGcService.deleteIfUnreferenced(file.getObjectKey());
     }
 
     private void purgeFolder(Long userId, Long id) {

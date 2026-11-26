@@ -13,6 +13,9 @@ public interface StorageService {
 
     boolean exists(String key);
 
+    /** 分页列举桶内对象，供每日 GC 做引用差集对账。 */
+    List<StorageObjectInfo> listObjects();
+
     /** 生成带 Content-Disposition 文件名的下载签名 URL。 */
     String presignGetUrl(String key, Duration ttl, String fileName);
 

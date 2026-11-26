@@ -21,6 +21,7 @@ import com.duan.clouddrive.mapper.UploadTaskMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.StorageService;
+import com.duan.clouddrive.service.StorageGcService;
 import com.duan.clouddrive.service.SysConfigService;
 import com.duan.clouddrive.service.UploadService;
 import com.duan.clouddrive.vo.FileVO;
@@ -66,6 +67,7 @@ public class UploadServiceImpl implements UploadService {
     private final StorageService storageService;
     private final OperationLogService operationLogService;
     private final AppProperties appProperties;
+    private final StorageGcService storageGcService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -361,10 +363,10 @@ public class UploadServiceImpl implements UploadService {
         if (versions.size() <= MAX_VERSION_ROWS) {
             return;
         }
-        List<Long> expiredIds = versions.subList(MAX_VERSION_ROWS, versions.size()).stream()
-                .map(FileVersion::getId)
-                .toList();
+        List<FileVersion> expired = versions.subList(MAX_VERSION_ROWS, versions.size());
+        List<Long> expiredIds = expired.stream().map(FileVersion::getId).toList();
         fileVersionMapper.deleteByIds(expiredIds);
+        expired.stream().map(FileVersion::getObjectKey).forEach(storageGcService::deleteIfUnreferenced);
     }
 
     /** 按大小差值调整用户已用配额：变大走条件更新（不足报 30002），变小直接扣减。 */

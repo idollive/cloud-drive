@@ -43,6 +43,12 @@ public class AppProperties {
         private String region = "us-east-1";
         /** 下载签名 URL 有效期（秒） */
         private int presignSeconds = 300;
+        /** 是否开启每日孤儿对象 GC（生产默认关闭，人工确认后备份开启） */
+        private boolean gcEnabled = true;
+        /** 每日 GC 时间，默认 03:00 */
+        private String gcCron = "0 0 3 * * *";
+        /** 无引用对象保留宽限期（天），避免误删刚完成上传但元数据未落库的对象 */
+        private int gcGraceDays = 7;
     }
 
     @Data
