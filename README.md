@@ -1,8 +1,11 @@
 # 个人云盘文件存储与分享系统
 
+<!-- CI 徽章：公开到 GitHub 后把 OWNER/REPO 替换为实际仓库地址 -->
+[![CI](https://github.com/OWNER/cloud-drive/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/cloud-drive/actions/workflows/ci.yml)
+
 > 本科毕业设计（软件工程 · 山西大学）—— 个人云盘文件存储与分享系统设计与实现
 > 学生：段焱集（202302811503）　指导教师：待补充
-> 当前阶段：阶段 F 前端设计与体验升级已实现（2026-11-30，`docs/12`：F0 36 条审计、token、组件层、五页面重构、状态与响应式）；验收收口待人工通读截图、Lighthouse 与真实后端回归；下一阶段 G 工程化
+> 当前阶段：阶段 G 工程化与可观测性（2026-11-30：CI、traceId、性能复测脚本、上线检查表）；阶段 H 可选增强同步落地
 > AI agent 入口：[AGENTS.md](AGENTS.md)（环境事实与禁区）+ [docs/agents/](docs/agents/README.md)（任务卡）；人类开发契约见 [CONVENTIONS.md](CONVENTIONS.md)
 
 一个面向个人用户的云盘系统，支持文件分片上传、断点续传、秒传（哈希去重）、文件夹管理、外链分享（提取码 / 有效期 / 权限控制）、回收站与版本管理、标签分类与全文检索、存储配额与系统管理。
@@ -115,7 +118,9 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 - [x] 系统管理与部署联调（阶段 C：用户/配额/日志/统计/配置管理；Docker Compose 一键部署与迁移脚本）
 - [x] 阶段 D：功能、性能、安全测试与 compose 部署演练（50 个后端测试、89 项端到端、29 项安全检查）
 - [x] 阶段 E：安全与稳定性收口（Redis 故障策略、流式投递、对象 GC、回收站清理、上传白名单；最终 74 个后端测试、89 项端到端、49 项安全检查）
-- [x] 阶段 F：前端设计与体验升级实现（F0 审计、设计 token、基础组件层、五页面重构、状态/响应式/可访问性、UI-01 代码修复；`docs/12`，验收收口待人工通读与回归）
+- [x] 阶段 F：前端设计与体验升级（token、组件层、五页面重构、空/错/加载三态、响应式与可访问性；Lighthouse 与真实后端 40004 回归待补）
+- [x] 阶段 G：工程化与可观测性（CI + 独立测试中间件、traceId、性能复测脚本、docs/11 上线检查表；后端 78 个测试）
+- [x] 阶段 H：可选增强（文件夹 ZIP 打包、批量下载/移动/删除、在线预览扩展、暗色模式；WebDAV 仅设计）
 
 ## 说明
 

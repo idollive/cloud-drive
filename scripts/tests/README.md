@@ -3,7 +3,26 @@
 ## 脚本
 
 - `security-tests.mjs`：阶段 D 的认证、越权、分享、上传与 CORS 基线，以及阶段 E 的 Redis/S3 故障、Header 票据、最小元数据、20MB 流式投递、GC 和回收站自动清理。
-- 当前共 **49 个检查点**。结果默认写入 `.tmp/security/security-results.json`，可用 `RESULTS_FILE` 覆盖。
+- `perf.mjs`：阶段 G3 性能复测。输出文件列表 / 关键词检索 / 10 并发列表的 p50/p95/p99，以及 10 并发小文件上传成功率；造数会自动删除。
+- 安全脚本当前共 **49 个检查点**。结果默认写入 `.tmp/security/security-results.json`，可用 `RESULTS_FILE` 覆盖。
+
+## 性能复测（G3）
+
+```powershell
+# 默认 http://127.0.0.1:8080，登录 test/test123456
+node scripts/tests/perf.mjs
+
+# 自定义账号、地址与样本量
+$env:BASE = "http://127.0.0.1:8080"
+$env:USERNAME = "你注册的账号"
+$env:PASSWORD = "对应密码"
+$env:ITER = "200"
+$env:CONC = "10"
+node scripts/tests/perf.mjs
+Remove-Item Env:BASE, Env:USERNAME, Env:PASSWORD, Env:ITER, Env:CONC
+```
+
+结论口径：绝对目标 P95 < 500ms；阶段 D 基线为列表 6.15ms，G3 要求同拓扑不劣化 20%。
 
 ## 前置条件
 

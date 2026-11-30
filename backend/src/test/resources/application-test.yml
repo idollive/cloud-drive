@@ -1,0 +1,40 @@
+# 阶段 G1：CI / 独立测试环境的后端配置。
+# 通过 SPRING_PROFILES_ACTIVE=test 激活；中间件由 deploy/docker-compose.test.yml
+# 或 GitHub Actions service containers 提供，端口与 dev 隔离，不依赖本机 3307/6379/8333。
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3407}/${MYSQL_DATABASE:cloud_drive}?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USERNAME:cloud}
+    password: ${MYSQL_PASSWORD:cloud123456}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6380}
+      password: ${REDIS_PASSWORD:clouddrive123}
+      timeout: 3s
+  sql:
+    init:
+      # schema / seed 已由容器 entrypoint 或 CI 初始化步骤执行，应用不再重复建表
+      mode: never
+
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+app:
+  storage:
+    endpoint: ${S3_ENDPOINT:http://127.0.0.1:9333}
+    public-endpoint: ${S3_PUBLIC_ENDPOINT:http://127.0.0.1:9333}
+    access-key: ${S3_ACCESS_KEY:clouddrive}
+    secret-key: ${S3_SECRET_KEY:clouddrive123}
+    bucket: ${S3_BUCKET:cloud-drive}
+    gc-enabled: false
+  recycle:
+    cleanup-enabled: false
+  security:
+    redis-fail-closed: false

@@ -1,0 +1,107 @@
+# 阶段 G1：独立测试中间件。
+# 与开发/部署编排端口隔离，可重复执行：测试脚本会在结束后 down -v 清理。
+#   docker compose -f deploy/docker-compose.test.yml up -d --build
+# 端口：MySQL 3407 / Redis 6380 / SeaweedFS S3 9333（Filer 9888）
+name: cloud-drive-test
+
+services:
+  mysql-test:
+    image: mysql:8.0
+    container_name: cloud-drive-test-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: cloud123456
+      MYSQL_DATABASE: cloud_drive
+      MYSQL_USER: cloud
+      MYSQL_PASSWORD: cloud123456
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+    ports:
+      - "3407:3306"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - mysql-test-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ucloud -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks:
+      - cloud-drive-test-net
+
+  redis-test:
+    image: redis:7-alpine
+    container_name: cloud-drive-test-redis
+    command: ["redis-server", "--requirepass", "clouddrive123"]
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a clouddrive123 ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - cloud-drive-test-net
+
+  seaweedfs-test:
+    build:
+      context: ./seaweedfs
+    image: cloud-drive-seaweedfs:dev
+    container_name: cloud-drive-test-seaweedfs
+    environment:
+      S3_ACCESS_KEY: clouddrive
+      S3_SECRET_KEY: clouddrive123
+      TZ: Asia/Shanghai
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        mkdir -p /etc/seaweedfs /data
+        cat > /etc/seaweedfs/s3.json <<EOF
+        {"identities":[{"name":"admin","credentials":[{"accessKey":"$${S3_ACCESS_KEY}","secretKey":"$${S3_SECRET_KEY}"}],"actions":["Admin","Read","Write"]}]}
+        EOF
+        exec weed server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+    ports:
+      - "9333:8333"
+      - "9888:8888"
+    volumes:
+      - seaweedfs-test-data:/data
+    networks:
+      - cloud-drive-test-net
+
+  seaweedfs-init-test:
+    image: amazon/aws-cli:latest
+    container_name: cloud-drive-test-seaweedfs-init
+    depends_on:
+      - seaweedfs-test
+    environment:
+      AWS_ACCESS_KEY_ID: clouddrive
+      AWS_SECRET_ACCESS_KEY: clouddrive123
+      AWS_DEFAULT_REGION: us-east-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        for i in $$(seq 1 60); do
+          if aws --endpoint-url http://seaweedfs-test:8333 s3api head-bucket --bucket cloud-drive; then
+            echo "[test-init] bucket cloud-drive ready"
+            exit 0
+          fi
+          aws --endpoint-url http://seaweedfs-test:8333 s3 mb s3://cloud-drive || true
+          sleep 2
+        done
+        echo "[test-init] ERROR: bucket not ready" >&2
+        exit 1
+    networks:
+      - cloud-drive-test-net
+
+volumes:
+  mysql-test-data:
+  seaweedfs-test-data:
+
+networks:
+  cloud-drive-test-net:
+    driver: bridge

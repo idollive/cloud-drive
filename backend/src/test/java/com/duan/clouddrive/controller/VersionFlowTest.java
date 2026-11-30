@@ -254,7 +254,8 @@ class VersionFlowTest {
         newUserToken();
         byte[] v1 = randomBytes(1024, 7);
         String sha1 = sha256(v1);
-        String fileName = "version-" + System.currentTimeMillis() + ".bin";
+        // 扩展名需落在 E6 上传白名单内（.bin 会被 UploadPolicy 拒绝），版本逻辑与扩展名无关
+        String fileName = "version-" + System.currentTimeMillis() + ".zip";
         long fileId = uploadAndMerge(v1, sha1, fileName, null);
 
         // 1. 首次访问版本列表：懒初始化出 v1，且标记为当前版本
@@ -271,7 +272,7 @@ class VersionFlowTest {
         // 2. 覆盖上传：保留文件 ID 与名称，内容更新为 v2
         byte[] v2 = randomBytes(2048, 11);
         String sha2 = sha256(v2);
-        long overwrittenId = uploadAndMerge(v2, sha2, "overwrite.bin", fileId);
+        long overwrittenId = uploadAndMerge(v2, sha2, "overwrite.zip", fileId);
         assertThat(overwrittenId).isEqualTo(fileId);
         mockMvc.perform(get("/api/v1/files/" + fileId).header(AUTH, "Bearer " + token))
                 .andExpect(jsonPath("$.code").value(0))
