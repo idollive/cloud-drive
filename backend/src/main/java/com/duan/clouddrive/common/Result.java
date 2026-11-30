@@ -19,6 +19,15 @@ public class Result<T> {
     @Schema(description = "业务数据")
     private T data;
 
+    /** 请求追踪 ID，仅在请求线程内生成；便于与日志、X-Request-Id 对照。 */
+    @Schema(description = "请求追踪 ID")
+    private String traceId;
+
+    public Result<T> withTraceId(String traceId) {
+        this.traceId = traceId;
+        return this;
+    }
+
     public static <T> Result<T> success() {
         return success(null);
     }

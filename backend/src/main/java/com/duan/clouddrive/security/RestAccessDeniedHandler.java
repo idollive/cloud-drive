@@ -2,6 +2,7 @@ package com.duan.clouddrive.security;
 
 import com.duan.clouddrive.common.Result;
 import com.duan.clouddrive.common.ResultCode;
+import com.duan.clouddrive.common.TraceIdFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -29,6 +30,7 @@ public class RestAccessDeniedHandler implements AccessDeniedHandler {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), Result.fail(ResultCode.FORBIDDEN));
+        objectMapper.writeValue(response.getOutputStream(),
+                Result.fail(ResultCode.FORBIDDEN).withTraceId(TraceIdFilter.currentTraceId()));
     }
 }
