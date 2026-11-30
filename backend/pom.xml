@@ -16,6 +16,11 @@
     <version>1.0.0</version>
     <name>cloud-drive</name>
     <description>个人云盘文件存储与分享系统</description>
+    <developers>
+        <developer>
+            <name>vesperlight</name>
+        </developer>
+    </developers>
 
     <properties>
         <java.version>17</java.version>

@@ -2,6 +2,7 @@
   "name": "cloud-drive-frontend",
   "version": "1.0.0",
   "private": true,
+  "author": "vesperlight",
   "type": "module",
   "scripts": {
     "dev": "vite",
