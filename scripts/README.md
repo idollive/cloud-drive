@@ -1,6 +1,6 @@
 # scripts 脚本索引
 
-> 面向本地开发、CI 与 GitHub 发布。Windows 下同时提供 `.bat`（双击/CMD）与 `.ps1`（PowerShell，支持参数）；`.bat` 是 `.ps1` 的薄包装，实际逻辑在 `.ps1`。
+> 面向本地开发、CI 与 GitCode 发布。Windows 下同时提供 `.bat`（双击/CMD）与 `.ps1`（PowerShell，支持参数）；`.bat` 是 `.ps1` 的薄包装，实际逻辑在 `.ps1`。
 
 ## 目录结构
 
@@ -44,7 +44,7 @@ scripts/
 | `tests/security-tests.mjs` | 认证、越权、分享、上传、Redis/S3 故障、GC、回收站回归；默认 49 个检查点 |
 | `tests/perf.mjs` | 列表/检索/并发列表 P50/P95/P99 与并发上传；默认账号 `test/test123456` |
 
-GitHub Actions 在 `.github/workflows/ci.yml`，使用 MySQL/Redis service + MinIO，不依赖本目录脚本。
+GitCode Action 建议配置在 `.gitcode/workflows/ci.yml`；当前仓库保留 `.github/workflows/ci.yml` 作为 GitHub Actions 兼容参考，J3 迁移。CI 使用 MySQL/Redis service + MinIO，不依赖本目录脚本。
 
 ## 演示数据
 
@@ -56,6 +56,6 @@ node scripts/seed-demo.mjs
 
 ## 托管与发布说明
 
-- 生产/服务器发布使用 `deploy/docker-compose.yml`；本仓库没有 `scripts/start-all.sh`，Linux 服务器直接使用 `docker compose`（见 docs/10）。
+- 生产/服务器发布使用生产版 `deploy/docker-compose.prod.yml`（K1 产出；本地 dev 用 `deploy/docker-compose.yml`）；代码托管使用 GitCode，镜像推 SWR，部署通过智能体连接器「华为云插件」操作华为 Flexus ECS。本仓库没有 `scripts/start-all.sh`，Linux 服务器直接使用 `docker compose`（见 docs/10）。
 - 备份/回滚脚本属于阶段 K，见 `docs/10`、`docs/11`；当前未提供。
 - 提交前请确保 `.env`、`target/`、`node_modules/`、`.tmp/` 不入库。

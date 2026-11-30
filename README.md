@@ -1,11 +1,11 @@
 # 个人云盘文件存储与分享系统
 
-<!-- CI 徽章：公开到 GitHub 后把 OWNER/REPO 替换为实际仓库地址 -->
-[![CI](https://github.com/OWNER/cloud-drive/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/cloud-drive/actions/workflows/ci.yml)
+<!-- CI 徽章：公开到 GitCode 后把 OWNER/REPO 替换为实际仓库地址；流水线状态见 GitCode Action -->
+[![GitCode](https://img.shields.io/badge/GitCode-cloud--drive-1677ff)](https://gitcode.com/OWNER/cloud-drive)
 
 > 本科毕业设计（软件工程 · 山西大学）—— 个人云盘文件存储与分享系统设计与实现
 > 学生：段焱集（202302811503）　指导教师：待补充
-> 当前阶段：阶段 G 工程化与可观测性（2026-11-30：CI、traceId、性能复测脚本、上线检查表）；阶段 H 可选增强同步落地
+> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强完成；代码托管计划 GitCode，生产部署通过智能体连接器「华为云插件」操作华为 Flexus ECS
 > AI agent 入口：[AGENTS.md](AGENTS.md)（环境事实与禁区）+ [docs/agents/](docs/agents/README.md)（任务卡）；人类开发契约见 [CONVENTIONS.md](CONVENTIONS.md)
 
 一个面向个人用户的云盘系统，支持文件分片上传、断点续传、秒传（哈希去重）、文件夹管理、外链分享（提取码 / 有效期 / 权限控制）、回收站与版本管理、标签分类与全文检索、存储配额与系统管理。
@@ -19,7 +19,8 @@
 | 数据库 | MySQL 8.0 |
 | 缓存 | Redis 7 |
 | 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS） |
-| 部署 | Nginx + Docker Compose |
+| 部署 | Nginx + Docker Compose；生产目标华为 Flexus ECS（通过「华为云插件」操作） |
+| 代码托管 | GitCode（GitCode Action） |
 | 文档 | Knife4j（OpenAPI 3） |
 
 ## 目录结构
