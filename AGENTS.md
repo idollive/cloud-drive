@@ -58,9 +58,12 @@ powershell -ExecutionPolicy Bypass -File scripts/start-all.ps1 -StopDev
 
 # 健康检查
 curl -s http://127.0.0.1:8080/api/v1/health
+
+# 仓库卫生（gitleaks 全历史 + 敏感文件/大对象/体积）
+powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 ```
 
-已知构建坑：后端进程运行中会锁住 `backend/target/cloud-drive-0.1.0.jar`，`spring-boot:repackage` 报 `Unable to rename ... to ...jar.original`。先停后端，或在隔离副本目录构建。
+已知构建坑：后端进程运行中会锁住 `backend/target/cloud-drive-1.0.0.jar`，`spring-boot:repackage` 报 `Unable to rename ... to ...jar.original`。先停后端，或在隔离副本目录构建。
 
 ## 4. 禁区（硬约束）
 

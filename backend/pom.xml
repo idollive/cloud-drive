@@ -13,7 +13,7 @@
 
     <groupId>com.duan</groupId>
     <artifactId>cloud-drive</artifactId>
-    <version>0.1.0</version>
+    <version>1.0.0</version>
     <name>cloud-drive</name>
     <description>个人云盘文件存储与分享系统</description>
 

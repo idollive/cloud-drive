@@ -19,6 +19,8 @@ scripts/
 ├─ stop-dev.bat/.ps1         按命令行停本机 dev 后端/Vite，避免 8080 冲突
 ├─ build-backend.bat/.ps1    本机 JDK17 + Maven 构建后端 jar
 ├─ test-backend.ps1/.sh      独立测试中间件 + 后端测试（CI/本地）
+├─ security/                 仓库安全扫描
+│  └─ scan-repo.ps1          gitleaks 全历史 + 敏感文件/大对象/仓库体积
 └─ seed-demo.mjs             幂等创建 demo/demo2 账号、目录、文件、标签、分享
 ```
 
@@ -44,7 +46,9 @@ scripts/
 | `tests/security-tests.mjs` | 认证、越权、分享、上传、Redis/S3 故障、GC、回收站回归；默认 49 个检查点 |
 | `tests/perf.mjs` | 列表/检索/并发列表 P50/P95/P99 与并发上传；默认账号 `test/test123456` |
 
-GitCode Action 建议配置在 `.gitcode/workflows/ci.yml`；当前仓库保留 `.github/workflows/ci.yml` 作为 GitHub Actions 兼容参考，J3 迁移。CI 使用 MySQL/Redis service + MinIO，不依赖本目录脚本。
+GitCode Action 配置在 `.gitcode/workflows/ci.yml`：push `main`/`dev` 与 PR 触发，后端直接复用 `deploy/docker-compose.test.yml`（MySQL 3407 / Redis 6380 / S3 9333），前端 `pnpm install --frozen-lockfile && pnpm build`；Maven 与 pnpm store 使用 `cache` 插件。`.github/workflows/ci.yml` 仅保留为 GitHub Actions 兼容参考，GitCode 不读取。
+
+仓库卫生检查：`powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1`（gitleaks 官方镜像扫描全部历史；0 泄露、无 >5MB 对象、仓库 <20MB 时退出码 0）。
 
 ## 演示数据
 

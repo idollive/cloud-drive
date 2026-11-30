@@ -26,7 +26,7 @@ public class HealthController {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("status", "UP");
         data.put("application", "cloud-drive");
-        data.put("version", "0.1.0");
+        data.put("version", "1.0.0");
         data.put("time", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
         return Result.success(data);
     }

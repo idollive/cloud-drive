@@ -1,0 +1,17 @@
+# gitleaks 配置（阶段 J1）
+# 默认规则全部启用；仅对「文档中的截断 JWT 示例」做精确白名单。
+# 该示例出现在历史提交 d988a58 的 docs/03-接口设计.md 中，当前正文已替换为 <JWT_TOKEN>。
+# 白名单同时限定文件路径与正则，避免放行同文件中的真实密钥。
+title = "cloud-drive"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "文档中的截断 JWT 占位示例，不是可用凭证"
+paths = [
+  '''docs/03-.*\.md''',
+]
+regexes = [
+  '''eyJhbGciOiJIUzI1NiJ9\.\.\."''',
+]

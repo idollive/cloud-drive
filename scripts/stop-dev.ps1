@@ -4,7 +4,7 @@
 #   powershell -ExecutionPolicy Bypass -File scripts\stop-dev.ps1 -DryRun    # only list them
 #
 # What counts as "dev":
-#   - java.exe running  -jar target/cloud-drive-0.1.0.jar  (dev backend, port 8080)
+#   - java.exe running  -jar target/cloud-drive-*.jar  (dev backend, port 8080)
 #   - node.exe running  node_modules/vite/bin/vite.js       (dev frontend, port 5173)
 # The Vite match requires the node_modules\vite path, so unrelated Node programs
 # (for example a tool installed under %USERPROFILE%\.vite-plus\) are not touched.
