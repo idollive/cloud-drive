@@ -1,4 +1,4 @@
-# 本地发布质量门禁（不依赖任何远端 CI）
+﻿# 本地发布质量门禁（不依赖任何远端 CI）
 # 依次执行：后端 78 个测试 → 前端生产构建 → 仓库密钥/敏感文件/体积扫描。
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File scripts\release-check.ps1
