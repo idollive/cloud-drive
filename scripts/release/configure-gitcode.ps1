@@ -34,8 +34,8 @@ $url = if ($Protocol -eq 'ssh') {
     "https://gitcode.com/${Owner}/${Repo}.git"
 }
 
-$existing = git -C $root remote get-url origin 2>$null
-if ($LASTEXITCODE -eq 0) {
+$remotes = @(git -C $root remote)
+if ($remotes -contains 'origin') {
     git -C $root remote set-url origin $url
     Write-Host "[configure-gitcode] origin 已改为 $url"
 } else {

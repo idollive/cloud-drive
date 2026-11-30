@@ -3,8 +3,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Java 17](https://img.shields.io/badge/Java-17-007396)](backend/pom.xml)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883)](frontend/package.json)
-[![GitCode](https://img.shields.io/badge/GitCode-cloud--drive-1677ff)](https://gitcode.com/GITCODE_OWNER/cloud-drive)
-[![CI](https://img.shields.io/badge/CI-GitCode%20Action-1677ff)](https://gitcode.com/GITCODE_OWNER/cloud-drive/blob/main/.gitcode/workflows/ci.yml)
+[![GitCode](https://img.shields.io/badge/GitCode-cloud--drive-1677ff)](https://gitcode.com/2301_81944263/cloud-drive)
+[![CI](https://img.shields.io/badge/CI-GitCode%20Action-1677ff)](https://gitcode.com/2301_81944263/cloud-drive/blob/main/.gitcode/workflows/ci.yml)
 
 > 本科毕业设计（软件工程 · 山西大学）—— 个人云盘文件存储与分享系统设计与实现
 > 学生：段焱集（202302811503）　指导教师：待补充
@@ -45,7 +45,7 @@
 ### 方式一：Windows 一键启动（推荐）
 
 ```powershell
-git clone https://gitcode.com/GITCODE_OWNER/cloud-drive.git
+git clone https://gitcode.com/2301_81944263/cloud-drive.git
 cd cloud-drive
 scripts\start-all.bat
 ```
@@ -55,7 +55,7 @@ scripts\start-all.bat
 ### 方式二：任意平台 Docker Compose
 
 ```bash
-git clone https://gitcode.com/GITCODE_OWNER/cloud-drive.git
+git clone https://gitcode.com/2301_81944263/cloud-drive.git
 cd cloud-drive
 cp deploy/.env.example deploy/.env && docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
 ```

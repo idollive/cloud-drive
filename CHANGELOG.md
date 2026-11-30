@@ -50,4 +50,4 @@
 4. 验证 `GET /api/v1/health`、登录、上传、分享下载与回收站还原。
 5. 回滚：切回上一镜像 tag 并恢复备份。
 
-[1.0.0]: https://gitcode.com/GITCODE_OWNER/cloud-drive/releases/tag/v1.0.0
+[1.0.0]: https://gitcode.com/2301_81944263/cloud-drive/releases/tag/v1.0.0
