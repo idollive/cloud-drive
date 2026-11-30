@@ -9,12 +9,6 @@ on:
     branches: [main, dev]
   pull_request:
     branches: [main, dev]
-  workflow_dispatch:
-    inputs:
-      reason:
-        description: manual trigger
-        required: false
-        default: manual
 
 permissions:
   repository: read
@@ -22,7 +16,9 @@ permissions:
 jobs:
   backend:
     name: 后端测试
-    runs-on: [ubuntu-latest, x64, small]
+    # 需要 Docker 引擎；GitCode 托管 Runner 只有 CLI，没有 daemon。
+    # 在 GitCode 项目设置 -> Runners 注册 Linux 主机 Runner，并添加标签 cloud-drive-ci。
+    runs-on: [self-hosted, cloud-drive-ci]
     steps:
       - name: 检出代码
         uses: checkout
