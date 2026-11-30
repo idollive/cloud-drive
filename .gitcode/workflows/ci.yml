@@ -132,12 +132,16 @@ jobs:
           restore-keys: |
             pnpm-${{ runner.os }}-
 
-      - name: 安装 pnpm
-        run: npm install -g pnpm@9
+      - name: 启用 pnpm 9
+        run: |
+          corepack enable
+          corepack prepare pnpm@9.15.0 --activate
+          pnpm --version
 
       - name: 安装依赖
         run: |
           cd frontend
+          pnpm --version
           pnpm install --frozen-lockfile
 
       - name: 生产构建
