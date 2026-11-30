@@ -39,6 +39,23 @@ jobs:
           restore-keys: |
             maven-${{ runner.os }}-
 
+      - name: 检查 Docker 与 Compose
+        run: |
+          docker version
+          if ! docker info >/dev/null 2>&1; then
+            echo "无法连接 Docker 引擎：请在 Runner 启用 Docker 或改用自托管 Runner"
+            exit 1
+          fi
+          if ! docker compose version >/dev/null 2>&1; then
+            echo "缺少 docker compose 插件，尝试安装..."
+            mkdir -p "$HOME/.docker/cli-plugins"
+            curl -fsSL "https://github.com/docker/compose/releases/download/v2.29.7/docker-compose-linux-x86_64" \
+              -o "$HOME/.docker/cli-plugins/docker-compose" || {
+                echo "Compose 插件下载失败：请在 Runner 预装 docker compose 插件"; exit 1; }
+            chmod +x "$HOME/.docker/cli-plugins/docker-compose"
+          fi
+          docker compose version
+
       - name: 启动测试中间件
         run: docker compose -f deploy/docker-compose.test.yml up -d --build
 
