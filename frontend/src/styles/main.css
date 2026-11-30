@@ -213,7 +213,7 @@ a {
   --el-table-row-hover-bg-color: var(--cd-color-primary-soft);
   --el-table-border-color: var(--cd-color-border);
   --el-table-text-color: var(--cd-color-ink-soft);
-  --el-table-header-text-color: var(--cd-color-ink-muted);
+  --el-table-header-text-color: var(--cd-color-ink-soft);
 }
 
 .el-table th.el-table__cell {

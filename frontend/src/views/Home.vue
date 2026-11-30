@@ -50,6 +50,7 @@
       <div class="tree-title">文件夹</div>
       <div class="tree-wrap">
         <el-tree
+          v-if="folderTree.length"
           :data="folderTree"
           node-key="id"
           :current-node-key="currentFolderId || undefined"
@@ -208,6 +209,7 @@
                 v-model="searchForm.tagId"
                 clearable
                 filterable
+                aria-label="按标签筛选"
                 :disabled="!tags.length"
                 :placeholder="tags.length ? '全部标签' : '暂无标签'"
                 class="f-tag"
@@ -369,7 +371,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, onUpdated, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -965,10 +967,22 @@ async function handleUserCommand(command) {
   }
 }
 
+/** Element Plus 分页的「每页条数」内部 select 无显式 label，补 aria-label 以满足 axe。 */
+function decoratePaginationLabels() {
+  document.querySelectorAll('.el-pagination__sizes .el-select__input').forEach((el) => {
+    if (!el.getAttribute('aria-label')) {
+      el.setAttribute('aria-label', '每页条数')
+    }
+  })
+}
+
 onMounted(async () => {
   await refreshAll()
   loadTags()
+  decoratePaginationLabels()
 })
+
+onUpdated(() => decoratePaginationLabels())
 </script>
 
 <style scoped>
@@ -1454,24 +1468,32 @@ onMounted(async () => {
     flex-wrap: wrap;
   }
 
-  .header-left,
-  .header-right {
-    width: 100%;
+  .header-left {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
+  /* 搜索独占一行；用户名回到标题行右侧，避免被右边缘裁切 */
   .header-right {
-    justify-content: space-between;
-    gap: var(--cd-space-2);
+    display: contents;
   }
 
   .search {
+    order: 2;
+    flex: 1 1 100%;
     width: 100%;
+    min-width: 0;
+  }
+
+  .header-right :deep(.el-dropdown) {
+    order: 1;
+    flex: 0 0 auto;
   }
 
   .user {
-    max-width: 52%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
     white-space: nowrap;
   }
 
