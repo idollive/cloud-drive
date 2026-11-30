@@ -44,6 +44,8 @@ git --version
 
 ## 3. 在 GitCode 注册 Runner
 
+> **前置判断**：如果「项目设置」左侧只有基础设置、成员管理、角色及权限、仓库设置、提交设置、仓库镜像、LFS、保护分支、保护 Tag、PR 设置、WebHook、审计日志，而**没有 Runners**，说明该个人账号/仓库尚未开通自托管 Runner 管理。此时方案 1 不可用，需联系 GitCode 开通组织/企业能力或灰度，或改用 §8 的替代方案。
+
 1. 打开仓库 →「项目设置」→「Runners」→「新增自定义 Runner」→「新增主机 Runner」。
 2. 填写：
    - 名称：`cloud-drive-ci`
@@ -109,3 +111,13 @@ git push origin dev
 1. 在 GitCode「项目设置 → Runners」删除 Runner。
 2. 后端 job 暂时改回托管 Runner 会再次失败；需要同时改回“前端 + 编译”的过渡方案，或暂停后端 CI。
 3. 删除主机上的 Runner 目录与 systemd 服务。
+## 8. 个人仓库没有 Runners 入口时的替代方案
+
+| 方案 | 做法 | 代价 |
+| --- | --- | --- |
+| 8.1 平台开通（推荐） | 向 GitCode 反馈：个人仓库无 Runners 入口、#3 后 push 不触发、`workflow_dispatch` 400；申请开通组织/企业 Runner 能力或灰度 | 等待平台处理，期间 J3 阻塞 |
+| 8.2 容器内自建中间件 | 后端 job 改 `container: ubuntu:22.04`，安装 MySQL 8 + Redis + S3 测试替身，不再依赖 Docker daemon | 每次 3–5 分钟；S3 替身与生产 SeaweedFS 不完全一致；实现复杂 |
+| 8.3 过渡拆分 | 托管 Runner 只跑前端 `pnpm build` 与后端 `mvn -DskipTests package`；78 个集成测试用 `scripts/test-backend.ps1` 在本地/答辩机执行 | CI 覆盖下降，不满足 J3 原始 DoD；只能作为过渡 |
+| 8.4 保持阻塞 | 不改 CI，保留本地 78/78 证据，等平台修复触发与 Runner 入口 | 无远端 CI 绿，不能宣称 J3 完成 |
+
+> 任何方案都不允许删除测试、跳过用例或加 `continue-on-error` 来变绿。
