@@ -1,28 +1,19 @@
 <template>
   <div class="page">
-    <header class="topbar">
-      <div class="left">
+    <AppPageHeader title="我的分享" subtitle="集中管理分享链接、权限与访问记录">
+      <template #back>
         <el-button text :icon="ArrowLeft" @click="router.push('/')">返回我的文件</el-button>
-        <span class="title">我的分享</span>
-      </div>
-      <div class="right">
-        <el-button :icon="Refresh" @click="refresh">刷新</el-button>
-        <el-button type="primary" :icon="Plus" @click="createVisible = true">创建分享</el-button>
-      </div>
-    </header>
+      </template>
+      <el-button :icon="Refresh" @click="refresh">刷新</el-button>
+      <AppButton type="primary" :icon="Plus" @click="createVisible = true">创建分享</AppButton>
+    </AppPageHeader>
 
-    <div class="content">
-      <el-card shadow="never">
-        <el-alert
-          v-if="loadError"
-          :title="loadError"
-          type="error"
-          show-icon
-          :closable="false"
-          class="load-alert"
-        />
-        <el-table v-loading="loading" :data="records" row-key="id">
-          <el-table-column label="分享码" width="150">
+    <div class="content" id="main-content" tabindex="-1">
+      <el-card shadow="never" class="shares-card">
+        <AppErrorState v-if="loadError" :message="loadError" @retry="load" />
+        <AppSkeleton v-else-if="loading && !records.length" :rows="7" />
+        <AppTable v-else wide v-loading="loading" :data="records" row-key="id">
+          <el-table-column label="分享码" width="120">
             <template #default="{ row }">
               <el-button link type="primary" @click="openShare(row)">{{ row.shareCode }}</el-button>
             </template>
@@ -41,26 +32,26 @@
           <el-table-column label="权限" width="100">
             <template #default="{ row }">{{ permissionText(row.permission) }}</template>
           </el-table-column>
-          <el-table-column label="有效期" width="170">
+          <el-table-column label="有效期" width="160">
             <template #default="{ row }">
               {{ row.expireTime ? formatTime(row.expireTime) : '永久有效' }}
             </template>
           </el-table-column>
-          <el-table-column label="访问 / 下载" width="130">
+          <el-table-column label="访问 / 下载" width="110">
             <template #default="{ row }">
               {{ row.visitCount || 0 }} / {{ row.downloadCount || 0 }}
               <span v-if="row.maxDownloads > 0" class="muted">（限 {{ row.maxDownloads }}）</span>
             </template>
           </el-table-column>
-          <el-table-column label="状态" width="90">
+          <el-table-column label="状态" width="80">
             <template #default="{ row }">
               <el-tag size="small" :type="statusOf(row).type" effect="plain">{{ statusOf(row).text }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="创建时间" width="170">
+          <el-table-column label="创建时间" width="160">
             <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="230" fixed="right">
+          <el-table-column label="操作" width="280" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" @click="copyLink(row)">复制链接</el-button>
               <el-button link type="primary" @click="showDetail(row)">详情</el-button>
@@ -69,11 +60,11 @@
             </template>
           </el-table-column>
           <template #empty>
-            <el-empty description="还没有创建分享">
-              <el-button type="primary" @click="createVisible = true">创建分享</el-button>
-            </el-empty>
+            <AppEmpty description="还没有创建分享">
+              <AppButton type="primary" @click="createVisible = true">创建分享</AppButton>
+            </AppEmpty>
           </template>
-        </el-table>
+        </AppTable>
 
         <div class="pager">
           <el-pagination
@@ -92,15 +83,8 @@
     <ShareCreateDialog v-model="createVisible" @success="refresh" />
 
     <el-drawer v-model="detailVisible" title="分享详情" size="640px" @open="loadDetail">
-      <div v-loading="detailLoading">
-        <el-alert
-          v-if="detailError"
-          :title="detailError"
-          type="error"
-          show-icon
-          :closable="false"
-          class="load-alert"
-        />
+      <div v-loading="detailLoading" class="drawer-body">
+        <AppErrorState v-if="detailError" :message="detailError" @retry="loadDetail" />
         <template v-if="detail">
           <el-descriptions :column="2" border size="small">
             <el-descriptions-item label="分享码">{{ detail.shareCode }}</el-descriptions-item>
@@ -161,6 +145,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus, Refresh } from '@element-plus/icons-vue'
 import { cancelShare, getShareDetail, listShares } from '../api/share'
 import { formatSize, formatTime } from '../utils/format'
+import { AppButton, AppEmpty, AppErrorState, AppPageHeader, AppSkeleton, AppTable } from '../components/ui'
 import ShareCreateDialog from '../components/ShareCreateDialog.vue'
 
 const router = useRouter()
@@ -344,5 +329,44 @@ load()
   margin: 18px 0 10px;
   font-size: 14px;
   font-weight: 600;
+}
+
+/* F1/F5: token-driven page shell and responsive drawer/table. */
+.page {
+  min-height: 100dvh;
+  background: var(--cd-color-bg);
+}
+
+.content {
+  width: min(var(--cd-content-max), 100%);
+  margin: 0 auto;
+  padding: var(--cd-space-5);
+}
+
+.shares-card {
+  border-radius: var(--cd-radius-lg);
+}
+
+.drawer-body {
+  min-height: 180px;
+  padding-bottom: var(--cd-space-4);
+}
+
+:deep(.el-drawer) {
+  max-width: 100vw;
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding: var(--cd-space-3);
+  }
+
+  :deep(.el-drawer) {
+    width: 100% !important;
+  }
+
+  .pager :deep(.el-pagination__sizes) {
+    display: none;
+  }
 }
 </style>

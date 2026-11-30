@@ -1,14 +1,11 @@
 <template>
   <div class="page">
-    <header class="topbar">
-      <div class="left">
+    <AppPageHeader title="系统管理" subtitle="用户、分享、日志与系统配置">
+      <template #back>
         <el-button text :icon="ArrowLeft" @click="router.push('/')">返回我的文件</el-button>
-        <span class="title">系统管理</span>
-      </div>
-      <div class="right">
-        <el-button :icon="Refresh" @click="refreshAll">刷新</el-button>
-      </div>
-    </header>
+      </template>
+      <el-button :icon="Refresh" @click="refreshAll">刷新</el-button>
+    </AppPageHeader>
 
     <el-result v-if="!isAdmin" icon="warning" title="无权访问" sub-title="仅管理员可访问系统管理">
       <template #extra>
@@ -16,7 +13,7 @@
       </template>
     </el-result>
 
-    <div v-else class="content">
+    <div v-else class="content" id="main-content" tabindex="-1">
       <el-card shadow="never">
         <el-tabs v-model="activeTab" @tab-change="onTabChange">
           <!-- 用户管理 -->
@@ -25,6 +22,7 @@
               <el-input
                 v-model="userSearch"
                 placeholder="搜索用户名 / 昵称"
+                aria-label="搜索用户名或昵称"
                 clearable
                 class="filter-input"
                 @keyup.enter="loadUsers(1)"
@@ -32,15 +30,9 @@
               />
               <el-button type="primary" @click="loadUsers(1)">查询</el-button>
             </div>
-            <el-alert
-              v-if="usersError"
-              :title="usersError"
-              type="error"
-              show-icon
-              :closable="false"
-              class="load-alert"
-            />
-            <el-table v-loading="usersLoading" :data="users" size="small">
+            <AppErrorState v-if="usersError" :message="usersError" @retry="loadUsers()" />
+            <AppSkeleton v-else-if="usersLoading && !users.length" :rows="6" />
+            <AppTable v-else wide v-loading="usersLoading" :data="users" size="small">
               <el-table-column prop="id" label="ID" width="70" />
               <el-table-column prop="username" label="用户名" width="140" show-overflow-tooltip />
               <el-table-column prop="nickname" label="昵称" width="140" show-overflow-tooltip />
@@ -82,7 +74,7 @@
               <template #empty>
                 <el-empty description="暂无用户" :image-size="60" />
               </template>
-            </el-table>
+            </AppTable>
             <div class="pager">
               <el-pagination
                 v-model:current-page="usersPage"
@@ -102,27 +94,29 @@
               <el-input
                 v-model="shareKeyword"
                 placeholder="搜索分享码"
+                aria-label="搜索分享码"
                 clearable
                 class="filter-input"
                 @keyup.enter="loadShares(1)"
                 @clear="loadShares(1)"
               />
-              <el-select v-model="shareStatus" clearable placeholder="状态" class="status-select" @change="loadShares(1)">
+              <el-select
+                v-model="shareStatus"
+                clearable
+                placeholder="状态"
+                aria-label="分享状态"
+                class="status-select"
+                @change="loadShares(1)"
+              >
                 <el-option label="有效" :value="1" />
                 <el-option label="已取消" :value="0" />
                 <el-option label="已过期" :value="2" />
               </el-select>
               <el-button type="primary" @click="loadShares(1)">查询</el-button>
             </div>
-            <el-alert
-              v-if="sharesError"
-              :title="sharesError"
-              type="error"
-              show-icon
-              :closable="false"
-              class="load-alert"
-            />
-            <el-table v-loading="sharesLoading" :data="shares" size="small">
+            <AppErrorState v-if="sharesError" :message="sharesError" @retry="loadShares()" />
+            <AppSkeleton v-else-if="sharesLoading && !shares.length" :rows="6" />
+            <AppTable v-else wide v-loading="sharesLoading" :data="shares" size="small">
               <el-table-column prop="id" label="ID" width="70" />
               <el-table-column prop="shareCode" label="分享码" width="130" />
               <el-table-column prop="username" label="分享者" width="130" show-overflow-tooltip>
@@ -160,7 +154,7 @@
               <template #empty>
                 <el-empty description="暂无分享" :image-size="60" />
               </template>
-            </el-table>
+            </AppTable>
             <div class="pager">
               <el-pagination
                 v-model:current-page="sharesPage"
@@ -177,8 +171,23 @@
           <!-- 操作日志 -->
           <el-tab-pane label="操作日志" name="logs">
             <div class="filter-row wrap">
-              <el-input-number v-model="logUserId" :min="1" :controls="false" placeholder="用户 ID" class="id-input" />
-              <el-select v-model="logModule" clearable filterable allow-create placeholder="模块" class="status-select">
+              <el-input-number
+                v-model="logUserId"
+                :min="1"
+                :controls="false"
+                placeholder="用户 ID"
+                aria-label="用户 ID"
+                class="id-input"
+              />
+              <el-select
+                v-model="logModule"
+                clearable
+                filterable
+                allow-create
+                placeholder="模块"
+                aria-label="日志模块"
+                class="status-select"
+              >
                 <el-option v-for="item in moduleOptions" :key="item" :label="item" :value="item" />
               </el-select>
               <el-date-picker
@@ -188,20 +197,15 @@
                 start-placeholder="开始时间"
                 end-placeholder="结束时间"
                 value-format="YYYY-MM-DD HH:mm:ss"
+                aria-label="日志时间范围"
                 class="time-range"
               />
               <el-button type="primary" @click="loadLogs(1)">查询</el-button>
               <el-button @click="resetLogFilter">重置</el-button>
             </div>
-            <el-alert
-              v-if="logsError"
-              :title="logsError"
-              type="error"
-              show-icon
-              :closable="false"
-              class="load-alert"
-            />
-            <el-table v-loading="logsLoading" :data="logs" size="small">
+            <AppErrorState v-if="logsError" :message="logsError" @retry="loadLogs()" />
+            <AppSkeleton v-else-if="logsLoading && !logs.length" :rows="6" />
+            <AppTable v-else wide v-loading="logsLoading" :data="logs" size="small">
               <el-table-column prop="id" label="ID" width="70" />
               <el-table-column prop="username" label="用户" width="120" show-overflow-tooltip>
                 <template #default="{ row }">{{ row.username || ('#' + row.userId) }}</template>
@@ -221,7 +225,7 @@
               <template #empty>
                 <el-empty description="暂无日志" :image-size="60" />
               </template>
-            </el-table>
+            </AppTable>
             <div class="pager">
               <el-pagination
                 v-model:current-page="logsPage"
@@ -237,15 +241,8 @@
 
           <!-- 数据统计 -->
           <el-tab-pane label="数据统计" name="stats">
-            <el-alert
-              v-if="statsError"
-              :title="statsError"
-              type="error"
-              show-icon
-              :closable="false"
-              class="load-alert"
-            />
-            <div v-loading="statsLoading" class="stat-grid">
+            <AppErrorState v-if="statsError" :message="statsError" @retry="loadStats()" />
+            <div v-else v-loading="statsLoading" class="stat-grid">
               <el-card v-for="item in statItems" :key="item.key" shadow="hover" class="stat-card">
                 <div class="stat-label">{{ item.label }}</div>
                 <div class="stat-value">{{ item.value }}</div>
@@ -257,22 +254,29 @@
           <el-tab-pane label="系统配置" name="configs">
             <div class="filter-row">
               <el-button :icon="Refresh" @click="loadConfigs">刷新</el-button>
-              <el-button type="primary" :loading="configsSaving" @click="saveConfigs">保存修改</el-button>
-              <span class="muted">仅更新已存在的配置项，未知 key 会被忽略</span>
+              <el-button
+                type="primary"
+                :loading="configsSaving"
+                :disabled="!configDirty || configsSaving"
+                @click="saveConfigs"
+              >
+                保存修改
+              </el-button>
+              <span v-if="configDirty" class="muted">有未保存修改</span>
+              <span v-else class="muted">仅更新已存在的配置项，未知 key 会被忽略</span>
             </div>
-            <el-alert
-              v-if="configsError"
-              :title="configsError"
-              type="error"
-              show-icon
-              :closable="false"
-              class="load-alert"
-            />
-            <el-table v-loading="configsLoading" :data="configs" size="small">
+            <AppErrorState v-if="configsError" :message="configsError" @retry="loadConfigs()" />
+            <AppSkeleton v-else-if="configsLoading && !configs.length" :rows="6" />
+            <AppTable v-else wide v-loading="configsLoading" :data="configs" size="small">
               <el-table-column prop="configKey" label="配置项" width="240" show-overflow-tooltip />
               <el-table-column label="配置值" min-width="220">
                 <template #default="{ row }">
-                  <el-input v-model="row.configValue" size="small" />
+                  <el-input
+                  v-model="row.configValue"
+                  size="small"
+                  :aria-label="'配置值：' + row.configKey"
+                  @input="configDirty = true"
+                />
                 </template>
               </el-table-column>
               <el-table-column prop="remark" label="说明" min-width="180" show-overflow-tooltip />
@@ -282,7 +286,7 @@
               <template #empty>
                 <el-empty description="暂无配置" :image-size="60" />
               </template>
-            </el-table>
+            </AppTable>
           </el-tab-pane>
         </el-tabs>
       </el-card>
@@ -309,6 +313,7 @@ import {
   updateUserStatus
 } from '../api/admin'
 import { formatSize, formatTime } from '../utils/format'
+import { AppErrorState, AppPageHeader, AppSkeleton, AppTable } from '../components/ui'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -370,6 +375,7 @@ const configs = ref([])
 const configsLoading = ref(false)
 const configsError = ref('')
 const configsSaving = ref(false)
+const configDirty = ref(false)
 
 function permissionText(permission) {
   return { PREVIEW: '仅预览', DOWNLOAD: '可下载', UPLOAD: '可上传' }[permission] || permission || '-'
@@ -528,6 +534,7 @@ async function loadConfigs() {
   try {
     const res = await listAdminConfigs()
     configs.value = res.data || []
+    configDirty.value = false
   } catch (error) {
     configs.value = []
     configsError.value = error?.message || '系统配置加载失败'
@@ -538,12 +545,16 @@ async function loadConfigs() {
 
 async function saveConfigs() {
   configsSaving.value = true
+  configsError.value = ''
   try {
     await updateAdminConfigs(
       configs.value.map((item) => ({ configKey: item.configKey, configValue: item.configValue }))
     )
+    configDirty.value = false
     ElMessage.success('配置已保存')
     await loadConfigs()
+  } catch (error) {
+    configsError.value = error?.message || '配置保存失败'
   } finally {
     configsSaving.value = false
   }
@@ -666,5 +677,81 @@ onMounted(async () => {
   font-size: 26px;
   font-weight: 600;
   color: #303133;
+}
+
+/* F1/F5: token-driven page shell, data hierarchy and mobile filters. */
+.page {
+  min-height: 100dvh;
+  background: var(--cd-color-bg);
+}
+
+.content {
+  width: min(var(--cd-content-max), 100%);
+  margin: 0 auto;
+  padding: var(--cd-space-5);
+}
+
+.stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.stat-card {
+  border-radius: var(--cd-radius-md);
+}
+
+.stat-card:first-child {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.stat-card:first-child .stat-value {
+  font-family: var(--cd-font-mono);
+  font-size: 34px;
+  letter-spacing: -0.03em;
+}
+
+.stat-value {
+  color: var(--cd-color-ink);
+}
+
+@media (max-width: 1100px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-card:first-child {
+    grid-column: span 2;
+    grid-row: span 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .content {
+    padding: var(--cd-space-3);
+  }
+
+  .filter-row {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .filter-input,
+  .status-select,
+  .id-input,
+  .time-range {
+    width: 100%;
+  }
+
+  .stat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stat-card:first-child {
+    grid-column: span 1;
+  }
+
+  .pager :deep(.el-pagination__sizes) {
+    display: none;
+  }
 }
 </style>

@@ -12,7 +12,14 @@
       <el-button text type="danger" @click="empty">清空回收站</el-button>
       <span class="tip">删除的文件可在回收站恢复，彻底删除后不可找回</span>
     </div>
-    <el-table v-loading="loading" :data="items" @selection-change="(rows) => (selected = rows)">
+    <AppErrorState v-if="loadError" :message="loadError" @retry="load" />
+    <AppSkeleton v-else-if="loading && !items.length" :rows="5" />
+    <AppTable
+      v-else
+      v-loading="loading"
+      :data="items"
+      @selection-change="(rows) => (selected = rows)"
+    >
       <el-table-column type="selection" width="44" />
       <el-table-column prop="name" label="名称" min-width="200" show-overflow-tooltip />
       <el-table-column label="类型" width="90">
@@ -28,7 +35,10 @@
       <el-table-column label="删除时间" width="170">
         <template #default="{ row }">{{ formatTime(row.deletedTime) }}</template>
       </el-table-column>
-    </el-table>
+      <template #empty>
+        <AppEmpty description="回收站为空" :image-size="56" />
+      </template>
+    </AppTable>
     <div class="pager">
       <el-pagination
         v-model:current-page="page"
@@ -46,6 +56,7 @@ import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { emptyRecycle, listRecycle, purgeRecycle, restoreRecycle } from '../api/recycle'
 import { formatSize, formatTime } from '../utils/format'
+import { AppEmpty, AppErrorState, AppSkeleton, AppTable } from './ui'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false }
@@ -55,16 +66,22 @@ const emit = defineEmits(['update:modelValue', 'success'])
 const items = ref([])
 const selected = ref([])
 const loading = ref(false)
+const loadError = ref('')
 const page = ref(1)
 const size = ref(10)
 const total = ref(0)
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
     const res = await listRecycle({ page: page.value, size: size.value })
     items.value = res.data?.records || []
     total.value = res.data?.total || 0
+  } catch (error) {
+    items.value = []
+    total.value = 0
+    loadError.value = error?.message || '回收站加载失败'
   } finally {
     loading.value = false
   }
@@ -132,5 +149,28 @@ async function empty() {
   display: flex;
   justify-content: flex-end;
   margin-top: 14px;
+}
+
+.tip {
+  color: var(--cd-color-ink-muted);
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+:deep(.el-drawer) {
+  max-width: 100vw;
+}
+
+@media (max-width: 600px) {
+  .toolbar .tip {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  :deep(.el-drawer) {
+    width: 100% !important;
+  }
 }
 </style>

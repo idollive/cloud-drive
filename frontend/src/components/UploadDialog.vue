@@ -1,8 +1,7 @@
 <template>
-  <el-dialog
+  <AppDialog
     :model-value="modelValue"
     :title="dialogTitle"
-    width="560px"
     :close-on-click-modal="false"
     @update:model-value="handleVisible"
     @closed="handleClosed"
@@ -35,8 +34,12 @@
       <div v-if="overwriteId" class="overwrite-tip">
         覆盖上传将生成新版本，原内容可在「版本」中查看
       </div>
-      <el-progress :percentage="percent" :status="progressStatus" />
+      <el-progress :percentage="percent" :status="progressStatus" aria-label="上传进度" />
       <div class="phase">{{ phaseText }}</div>
+      <div v-if="uploadError" class="upload-error" role="alert" aria-live="polite">
+        <span>{{ uploadError }}</span>
+        <el-button link type="primary" @click="start">重试</el-button>
+      </div>
       <div class="actions">
         <el-button v-if="status === 'uploading'" @click="togglePause">
           {{ paused ? '继续上传' : '暂停' }}
@@ -45,7 +48,7 @@
         <el-button v-if="status === 'done'" type="primary" @click="reset">继续上传其他文件</el-button>
       </div>
     </div>
-  </el-dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -55,6 +58,7 @@ import { formatSize } from '../utils/format'
 import { sha256Blob, sha256File } from '../utils/sha256'
 import { mergeUpload, uploadCheck, uploadChunk, uploadInit, uploadStatus } from '../api/file'
 import { isRequestCancelled } from '../api/request'
+import { AppDialog } from './ui'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -75,6 +79,7 @@ const status = ref('idle')
 const paused = ref(false)
 const percent = ref(0)
 const phaseText = ref('')
+const uploadError = ref('')
 const uploadedBytes = ref(0)
 let cancelled = false
 // TD5：每次上传任务一个 AbortController；关闭/卸载时 abort 在途分片
@@ -185,6 +190,7 @@ function onFileChange(event) {
   status.value = 'idle'
   percent.value = 0
   phaseText.value = '准备就绪'
+  uploadError.value = ''
   cancelled = false
 }
 
@@ -222,6 +228,7 @@ async function start() {
   const run = startRun()
   status.value = 'hashing'
   percent.value = 0
+  uploadError.value = ''
   phaseText.value = '正在计算 SHA-256…'
   try {
     const digest = await sha256File(file.value, (value) => {
@@ -298,7 +305,8 @@ async function start() {
       return
     }
     status.value = 'idle'
-    phaseText.value = error?.message ? '上传失败：' + error.message : '上传失败'
+    uploadError.value = error?.message ? '上传失败：' + error.message : '上传失败，请重试'
+    phaseText.value = uploadError.value
   }
 }
 
@@ -338,7 +346,8 @@ async function uploadMissing(run) {
       return
     }
     status.value = 'idle'
-    phaseText.value = error?.message ? '上传失败：' + error.message : '上传失败'
+    uploadError.value = error?.message ? '上传失败：' + error.message : '上传失败，请重试'
+    phaseText.value = uploadError.value
     return
   }
   if (paused.value) {
@@ -494,5 +503,29 @@ watch(
 .actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+}
+
+.upload-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cd-space-2);
+  margin: 4px 0 14px;
+  padding: var(--cd-space-2) var(--cd-space-3);
+  color: var(--cd-color-danger);
+  font-size: 12px;
+  background: var(--cd-color-danger-soft);
+  border: 1px solid #f3c7c2;
+  border-radius: var(--cd-radius-sm);
+}
+
+.phase {
+  color: var(--cd-color-ink-soft);
+}
+
+.overwrite-tip {
+  color: var(--cd-color-warning);
+  background: var(--cd-color-warning-soft);
 }
 </style>

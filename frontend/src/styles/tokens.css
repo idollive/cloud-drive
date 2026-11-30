@@ -1,0 +1,58 @@
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --cd-font-sans: "MiSans", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --cd-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  /* Color */
+  --cd-color-bg: #f6f7f5;
+  --cd-color-surface: #ffffff;
+  --cd-color-surface-muted: #eef2ef;
+  --cd-color-surface-strong: #e4ebe6;
+  --cd-color-ink: #17201d;
+  --cd-color-ink-soft: #44514b;
+  --cd-color-ink-muted: #65736c;
+  --cd-color-border: #dbe2dd;
+  --cd-color-border-strong: #c2ccc5;
+  --cd-color-primary: #0f766e;
+  --cd-color-primary-hover: #0b5f59;
+  --cd-color-primary-soft: #e6f2ef;
+  --cd-color-primary-ink: #08443f;
+  --cd-color-danger: #b42318;
+  --cd-color-danger-soft: #fdecea;
+  --cd-color-success: #15803d;
+  --cd-color-success-soft: #e8f5ec;
+  --cd-color-warning: #b45309;
+  --cd-color-warning-soft: #fdf3e6;
+
+  /* Spacing */
+  --cd-space-1: 4px;
+  --cd-space-2: 8px;
+  --cd-space-3: 12px;
+  --cd-space-4: 16px;
+  --cd-space-5: 24px;
+  --cd-space-6: 32px;
+  --cd-space-7: 40px;
+  --cd-space-8: 48px;
+
+  /* Radius */
+  --cd-radius-sm: 6px;
+  --cd-radius-md: 8px;
+  --cd-radius-lg: 12px;
+  --cd-radius-pill: 999px;
+
+  /* Elevation */
+  --cd-shadow-1: 0 1px 2px rgba(23, 32, 29, 0.06);
+  --cd-shadow-2: 0 10px 30px rgba(23, 32, 29, 0.08);
+  --cd-shadow-3: 0 18px 48px rgba(23, 32, 29, 0.12);
+
+  /* Motion */
+  --cd-duration-fast: 140ms;
+  --cd-duration-base: 180ms;
+  --cd-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layout */
+  --cd-sidebar-width: 248px;
+  --cd-content-max: 1340px;
+}

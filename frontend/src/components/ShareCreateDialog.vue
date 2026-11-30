@@ -1,8 +1,8 @@
 <template>
-  <el-dialog
+  <AppDialog
     :model-value="modelValue"
     title="创建分享"
-    width="580px"
+    width="min(580px, calc(100vw - 32px))"
     :close-on-click-modal="false"
     @update:model-value="emit('update:modelValue', $event)"
     @closed="reset"
@@ -102,7 +102,15 @@
       </el-form-item>
 
       <el-form-item label="提取码" prop="extractCode">
-        <el-input v-model="form.extractCode" maxlength="4" placeholder="可选，4 位数字" style="width: 180px" />
+        <el-input
+          v-model="form.extractCode"
+          maxlength="4"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          placeholder="可选，4 位数字"
+          aria-label="提取码"
+          style="width: 180px"
+        />
         <span class="hint">留空表示无需提取码</span>
       </el-form-item>
 
@@ -130,7 +138,7 @@
         <el-button type="primary" :loading="submitting" @click="submit">创建分享</el-button>
       </template>
     </template>
-  </el-dialog>
+  </AppDialog>
 </template>
 
 <script setup>
@@ -140,6 +148,7 @@ import { getFolderTree } from '../api/folder'
 import { listFiles } from '../api/file'
 import { createShare } from '../api/share'
 import { formatSize, formatTime } from '../utils/format'
+import { AppDialog } from './ui'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },

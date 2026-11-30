@@ -1,29 +1,51 @@
 <template>
-  <el-container class="home">
-    <el-aside width="250px" class="sidebar">
+  <el-container class="home" :class="{ 'is-sidebar-open': sidebarOpen }">
+    <button
+      v-if="sidebarOpen"
+      type="button"
+      class="sidebar-scrim"
+      aria-label="关闭导航"
+      @click="sidebarOpen = false"
+    />
+
+    <el-aside width="250px" class="sidebar" :class="{ 'is-open': sidebarOpen }">
+      <button type="button" class="sidebar-close" aria-label="关闭导航" @click="sidebarOpen = false">
+        <el-icon><Close /></el-icon>
+      </button>
+
       <div class="logo">
-        <span class="logo-icon">☁</span>
+        <span class="logo-icon" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 23h14a5 5 0 0 0 .6-9.96A8.5 8.5 0 0 0 9.2 12.6 5.5 5.5 0 0 0 9 23Z" />
+          </svg>
+        </span>
         <span>个人云盘</span>
       </div>
 
-      <div class="menu-block">
-        <div class="menu-item" :class="{ active: !searchMode && currentFolderId === 0 }" @click="goFolder(0)">
+      <nav class="menu-block" aria-label="主导航">
+        <button
+          type="button"
+          class="menu-item"
+          :class="{ active: !searchMode && currentFolderId === 0 }"
+          :aria-current="!searchMode && currentFolderId === 0 ? 'page' : undefined"
+          @click="goFolder(0)"
+        >
           <el-icon><HomeFilled /></el-icon>
           <span>我的文件</span>
-        </div>
-        <div class="menu-item" @click="recycleVisible = true">
+        </button>
+        <button type="button" class="menu-item" @click="recycleVisible = true">
           <el-icon><Delete /></el-icon>
           <span>回收站</span>
-        </div>
-        <div class="menu-item" @click="router.push('/shares')">
+        </button>
+        <button type="button" class="menu-item" @click="router.push('/shares')">
           <el-icon><Share /></el-icon>
           <span>我的分享</span>
-        </div>
-        <div v-if="isAdmin" class="menu-item" @click="router.push('/admin')">
+        </button>
+        <button v-if="isAdmin" type="button" class="menu-item" @click="router.push('/admin')">
           <el-icon><Setting /></el-icon>
           <span>系统管理</span>
-        </div>
-      </div>
+        </button>
+      </nav>
 
       <div class="tree-title">文件夹</div>
       <div class="tree-wrap">
@@ -48,7 +70,9 @@
                 @command="(command) => handleFolderCommand(command, data)"
                 @click.stop
               >
-                <el-icon class="more" @click.stop><MoreFilled /></el-icon>
+                <button type="button" class="more" :aria-label="'文件夹操作：' + data.name" @click.stop>
+                  <el-icon><MoreFilled /></el-icon>
+                </button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="rename">重命名</el-dropdown-item>
@@ -66,7 +90,7 @@
 
       <div class="quota">
         <div class="quota-title">存储空间</div>
-        <el-progress :percentage="quotaPercent" :stroke-width="8" :show-text="false" />
+        <el-progress :percentage="quotaPercent" :stroke-width="8" :show-text="false" aria-label="存储空间使用率" />
         <div class="quota-text">{{ formatSize(usedBytes) }} / {{ formatSize(quotaBytes) }}</div>
       </div>
     </el-aside>
@@ -74,13 +98,20 @@
     <el-container>
       <el-header class="header">
         <div class="header-left">
+          <el-button
+            class="menu-trigger cd-icon-button"
+            :icon="Menu"
+            circle
+            aria-label="打开导航"
+            @click="sidebarOpen = true"
+          />
           <el-breadcrumb separator="/">
             <template v-if="searchMode">
               <el-breadcrumb-item>检索结果</el-breadcrumb-item>
             </template>
             <template v-else>
               <el-breadcrumb-item v-for="crumb in breadcrumb" :key="crumb.id">
-                <span class="crumb" @click="goFolder(crumb.id)">{{ crumb.name }}</span>
+                <button type="button" class="crumb" @click="goFolder(crumb.id)">{{ crumb.name }}</button>
               </el-breadcrumb-item>
             </template>
           </el-breadcrumb>
@@ -89,6 +120,7 @@
           <el-input
             v-model="keyword"
             placeholder="搜索全部文件（回车检索）"
+            aria-label="搜索全部文件"
             class="search"
             clearable
             @keyup.enter="quickSearch"
@@ -99,10 +131,10 @@
             </template>
           </el-input>
           <el-dropdown @command="handleUserCommand">
-            <span class="user">
+            <button type="button" class="user">
               {{ userStore.userInfo?.nickname || '用户' }}
               <el-icon><ArrowDown /></el-icon>
-            </span>
+            </button>
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="shares">我的分享</el-dropdown-item>
@@ -113,27 +145,36 @@
         </div>
       </el-header>
 
-      <el-main class="main">
+      <el-main id="main-content" class="main" tabindex="-1">
+        <h1 class="sr-only">我的文件</h1>
         <div class="toolbar">
-          <el-button type="primary" @click="openUpload">
-            <el-icon><Upload /></el-icon>
-            <span>上传文件</span>
-          </el-button>
-          <el-button @click="createFolderDialog">
-            <el-icon><Plus /></el-icon>
-            <span>新建文件夹</span>
-          </el-button>
-          <el-button @click="toggleSearchPanel">
-            <el-icon><Search /></el-icon>
-            <span>高级检索</span>
-          </el-button>
-          <el-button @click="openTagManage">
-            <el-icon><PriceTag /></el-icon>
-            <span>标签管理</span>
-          </el-button>
-          <el-button text @click="refreshAll">
-            <el-icon><Refresh /></el-icon>
-          </el-button>
+          <div class="toolbar-group">
+            <AppButton type="primary" @click="openUpload">
+              <el-icon><Upload /></el-icon>
+              <span>上传文件</span>
+            </AppButton>
+            <AppButton @click="createFolderDialog">
+              <el-icon><Plus /></el-icon>
+              <span>新建文件夹</span>
+            </AppButton>
+          </div>
+          <div class="toolbar-group">
+            <el-button @click="toggleSearchPanel">
+              <el-icon><Search /></el-icon>
+              <span>高级检索</span>
+            </el-button>
+            <el-button @click="openTagManage">
+              <el-icon><PriceTag /></el-icon>
+              <span>标签管理</span>
+            </el-button>
+            <el-button
+              text
+              class="cd-icon-button"
+              :icon="Refresh"
+              aria-label="刷新文件列表"
+              @click="refreshAll"
+            />
+          </div>
           <span class="toolbar-tip">支持秒传、断点续传、版本回滚、标签检索与文件分享</span>
         </div>
 
@@ -190,7 +231,10 @@
         </el-card>
 
         <el-card shadow="never" class="content-card">
-          <el-table
+          <AppErrorState v-if="loadError" :message="loadError" @retry="retryLoad" />
+          <AppSkeleton v-else-if="loading && !rows.length" :rows="7" />
+          <AppTable
+            v-else
             v-loading="loading"
             :data="rows"
             row-key="key"
@@ -199,7 +243,14 @@
           >
             <el-table-column label="名称" prop="name" min-width="260" :sortable="searchMode ? false : 'custom'">
               <template #default="{ row }">
-                <span class="name-cell" :class="{ clickable: row.type === 'folder' }" @click="handleRowDblclick(row)">
+                <span
+                  class="name-cell"
+                  :class="{ clickable: row.type === 'folder' }"
+                  :tabindex="row.type === 'folder' ? 0 : undefined"
+                  :role="row.type === 'folder' ? 'link' : undefined"
+                  @click="handleRowDblclick(row)"
+                  @keydown.enter="handleRowDblclick(row)"
+                >
                   <el-icon :class="row.type === 'folder' ? 'folder-icon' : 'file-icon'">
                     <Folder v-if="row.type === 'folder'" />
                     <Document v-else />
@@ -254,9 +305,17 @@
               </template>
             </el-table-column>
             <template #empty>
-              <el-empty :description="searchMode ? '没有匹配的文件' : keyword ? '没有匹配的文件' : '此目录暂无内容'" />
+              <AppEmpty :description="searchMode ? '没有匹配的文件' : keyword ? '没有匹配的文件' : '此目录暂无内容'">
+                <template v-if="searchMode">
+                  <el-button @click="exitSearch">返回文件夹浏览</el-button>
+                </template>
+                <template v-else>
+                  <AppButton type="primary" @click="openUpload">上传文件</AppButton>
+                  <el-button @click="createFolderDialog">新建文件夹</el-button>
+                </template>
+              </AppEmpty>
             </template>
-          </el-table>
+          </AppTable>
 
           <div class="pager">
             <el-pagination
@@ -301,10 +360,12 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ArrowDown,
+  Close,
   Delete,
   Document,
   Folder,
   HomeFilled,
+  Menu,
   MoreFilled,
   Plus,
   PriceTag,
@@ -320,6 +381,7 @@ import { deleteFile, getDownloadUrl, listFiles, renameFile } from '../api/file'
 import { listTags } from '../api/tag'
 import { searchFiles } from '../api/search'
 import { formatSize, formatTime } from '../utils/format'
+import { AppButton, AppEmpty, AppErrorState, AppSkeleton, AppTable } from '../components/ui'
 import UploadDialog from '../components/UploadDialog.vue'
 import MoveDialog from '../components/MoveDialog.vue'
 import RecycleDrawer from '../components/RecycleDrawer.vue'
@@ -342,6 +404,8 @@ const sort = ref('createTime')
 const order = ref('desc')
 const keyword = ref('')
 const loading = ref(false)
+const loadError = ref('')
+const sidebarOpen = ref(false)
 
 const uploadVisible = ref(false)
 const overwriteFile = ref(null)
@@ -454,6 +518,7 @@ async function loadBreadcrumb() {
 async function loadFiles() {
   if (searchMode.value) return
   loading.value = true
+  loadError.value = ''
   try {
     const res = await listFiles({
       folderId: currentFolderId.value,
@@ -465,6 +530,8 @@ async function loadFiles() {
     })
     files.value = res.data?.records || []
     total.value = res.data?.total || 0
+  } catch (error) {
+    loadError.value = error?.message || '文件列表加载失败'
   } finally {
     loading.value = false
   }
@@ -488,11 +555,25 @@ async function syncUser() {
 }
 
 async function refreshAll() {
-  if (searchMode.value) {
-    await doSearch()
-    return
+  loadError.value = ''
+  try {
+    if (searchMode.value) {
+      await doSearch()
+      return
+    }
+    await Promise.all([loadTree(), loadBreadcrumb(), loadFiles(), syncUser()])
+  } catch (error) {
+    loadError.value = error?.message || '文件空间加载失败'
   }
-  await Promise.all([loadTree(), loadBreadcrumb(), loadFiles(), syncUser()])
+}
+
+function retryLoad() {
+  loadError.value = ''
+  if (searchMode.value) {
+    doSearch()
+  } else {
+    refreshAll()
+  }
 }
 
 function goFolder(id) {
@@ -501,6 +582,7 @@ function goFolder(id) {
   keyword.value = ''
   currentFolderId.value = id
   page.value = 1
+  sidebarOpen.value = false
   loadBreadcrumb()
   loadFiles()
 }
@@ -598,6 +680,7 @@ async function doSearch(resetPage) {
   searchMode.value = true
   searchOpen.value = true
   loading.value = true
+  loadError.value = ''
   try {
     const range = searchForm.timeRange || []
     const res = await searchFiles({
@@ -616,6 +699,8 @@ async function doSearch(resetPage) {
     })
     searchResults.value = res.data?.records || []
     searchTotal.value = res.data?.total || 0
+  } catch (error) {
+    loadError.value = error?.message || '检索失败'
   } finally {
     loading.value = false
   }
@@ -1052,5 +1137,280 @@ onMounted(async () => {
   display: flex;
   justify-content: flex-end;
   margin-top: 14px;
+}
+
+/* F1/F5: token-driven shell, keyboard reachable navigation and mobile drawer. */
+.home {
+  min-height: 100dvh;
+  background: var(--cd-color-bg);
+  overflow-x: hidden;
+}
+
+.home .el-container {
+  min-width: 0;
+}
+
+.main {
+  min-width: 0;
+}
+
+.content-card {
+  overflow: hidden;
+}
+
+.sidebar {
+  position: relative;
+  z-index: 20;
+  transition: transform var(--cd-duration-base) var(--cd-ease);
+}
+
+.sidebar-close,
+.sidebar-scrim {
+  display: none;
+}
+
+.menu-trigger {
+  display: none;
+}
+
+.logo-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--cd-color-primary);
+}
+
+.logo-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.menu-item {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  appearance: none;
+  transition: background var(--cd-duration-fast) var(--cd-ease), color var(--cd-duration-fast) var(--cd-ease);
+}
+
+.menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.more {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--cd-color-ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--cd-radius-sm);
+  cursor: pointer;
+}
+
+.more:hover,
+.more:focus-visible {
+  color: var(--cd-color-primary);
+  background: var(--cd-color-primary-soft);
+}
+
+.tree-node:focus-within .more {
+  visibility: visible;
+  opacity: 1;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: var(--cd-space-2);
+  min-width: 0;
+}
+
+.crumb,
+.user {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.crumb:hover,
+.user:hover {
+  color: var(--cd-color-primary);
+}
+
+.toolbar {
+  flex-wrap: wrap;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: var(--cd-space-2);
+  flex-wrap: wrap;
+}
+
+.toolbar-group + .toolbar-group {
+  padding-left: var(--cd-space-3);
+  border-left: 1px solid var(--cd-color-border);
+}
+
+.content-card {
+  border-radius: var(--cd-radius-lg);
+}
+
+.search-form {
+  gap: var(--cd-space-2);
+}
+
+.search-form :deep(.el-form-item) {
+  margin-right: 0;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: min(86vw, 304px) !important;
+    height: 100dvh;
+    transform: translateX(-102%);
+    box-shadow: var(--cd-shadow-3);
+  }
+
+  .sidebar.is-open {
+    transform: translateX(0);
+  }
+
+  .sidebar-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    background: rgba(23, 32, 29, 0.42);
+    border: 0;
+    cursor: pointer;
+  }
+
+  .sidebar-close {
+    position: absolute;
+    top: var(--cd-space-3);
+    right: var(--cd-space-3);
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--cd-color-ink-soft);
+    background: var(--cd-color-surface);
+    border: 1px solid var(--cd-color-border);
+    border-radius: var(--cd-radius-sm);
+    cursor: pointer;
+  }
+
+  .menu-trigger {
+    display: inline-flex;
+  }
+
+  .header {
+    height: 56px;
+    padding: 0 var(--cd-space-3);
+    gap: var(--cd-space-2);
+  }
+
+  .search {
+    width: min(220px, 42vw);
+  }
+
+  .main {
+    padding: var(--cd-space-3);
+  }
+
+  .toolbar-tip {
+    display: none;
+  }
+
+  .more {
+    visibility: visible;
+    opacity: 1;
+  }
+
+  .content-card {
+    min-height: 280px;
+  }
+}
+
+@media (max-width: 600px) {
+  .header {
+    height: auto;
+    padding: var(--cd-space-2) var(--cd-space-3);
+    flex-wrap: wrap;
+  }
+
+  .header-left,
+  .header-right {
+    width: 100%;
+  }
+
+  .header-right {
+    justify-content: space-between;
+    gap: var(--cd-space-2);
+  }
+
+  .search {
+    width: 100%;
+  }
+
+  .user {
+    max-width: 52%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .toolbar-group {
+    width: 100%;
+  }
+
+  .toolbar-group .el-button {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .toolbar-group .el-button + .el-button {
+    margin-left: 0;
+  }
+
+  .toolbar-group + .toolbar-group {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .search-form :deep(.el-form-item) {
+    width: 100%;
+  }
+
+  .f-keyword,
+  .f-type,
+  .f-time,
+  .f-tag {
+    width: 100%;
+  }
+
+  .f-size {
+    flex: 1;
+    width: auto;
+  }
 }
 </style>

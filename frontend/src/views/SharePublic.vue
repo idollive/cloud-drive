@@ -1,6 +1,6 @@
 <template>
   <div class="share-page">
-    <div class="share-card" v-loading="loading">
+    <div class="share-card" id="main-content" tabindex="-1" v-loading="loading">
       <el-result v-if="loadError" icon="warning" :title="loadError.title" :sub-title="loadError.message">
         <template #extra>
           <el-button type="primary" @click="reload">重新加载</el-button>
@@ -10,9 +10,13 @@
 
       <template v-else-if="meta">
         <div class="brand">
-          <span class="brand-logo">☁</span>
+          <span class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 23h14a5 5 0 0 0 .6-9.96A8.5 8.5 0 0 0 9.2 12.6 5.5 5.5 0 0 0 9 23Z" />
+            </svg>
+          </span>
           <div>
-            <div class="brand-title">个人云盘 · 文件分享</div>
+            <h1 class="brand-title">个人云盘 · 文件分享</h1>
             <div class="brand-sub">分享者：{{ meta.ownerNickname || '-' }}</div>
           </div>
         </div>
@@ -42,13 +46,20 @@
             <el-input
               v-model="extractCode"
               maxlength="4"
+              inputmode="numeric"
+              autocomplete="one-time-code"
               placeholder="请输入 4 位提取码"
+              aria-label="提取码"
+              aria-describedby="extract-code-tip"
+              :aria-invalid="!!verifyTip"
               class="verify-input"
               @keyup.enter="verify"
             />
             <el-button type="primary" :loading="verifying" @click="verify">验证</el-button>
           </div>
-          <div v-if="verifyTip" class="verify-tip">{{ verifyTip }}</div>
+          <div v-if="verifyTip" id="extract-code-tip" class="verify-tip" role="alert" aria-live="polite">
+            {{ verifyTip }}
+          </div>
         </div>
 
         <template v-else>
@@ -61,7 +72,9 @@
 
           <template v-else>
             <div class="section-title">文件夹内容</div>
-            <el-table v-loading="itemsLoading" :data="items" size="small" max-height="360">
+            <AppErrorState v-if="itemsError" :message="itemsError" @retry="loadItems" />
+            <div v-else class="table-scroll">
+              <el-table v-loading="itemsLoading" :data="items" size="small" max-height="360">
               <el-table-column label="名称" min-width="220" show-overflow-tooltip>
                 <template #default="{ row }">
                   <el-icon class="item-icon" :class="{ folder: row.isFolder }">
@@ -96,7 +109,8 @@
               <template #empty>
                 <el-empty description="文件夹为空" :image-size="60" />
               </template>
-            </el-table>
+              </el-table>
+            </div>
 
             <div v-if="meta.permission === 'UPLOAD'" class="upload-box">
               <div class="section-title">向该文件夹上传文件</div>
@@ -107,7 +121,7 @@
                 <span class="muted">访客投递的文件会保存到分享者的文件夹中</span>
                 <input ref="uploadInput" type="file" class="hidden-input" @change="onUploadChange" />
               </div>
-              <el-progress v-if="uploading" :percentage="uploadPercent" class="upload-progress" />
+              <el-progress v-if="uploading" :percentage="uploadPercent" aria-label="上传进度" class="upload-progress" />
             </div>
           </template>
         </template>
@@ -131,6 +145,7 @@ import {
   verifyExtractCode
 } from '../api/share'
 import { formatSize, formatTime } from '../utils/format'
+import { AppErrorState } from '../components/ui'
 
 const SHARE_ERROR_MESSAGES = {
   40001: '分享不存在或已被删除',
@@ -155,6 +170,7 @@ const verifyTip = ref('')
 const accessToken = ref('')
 const items = ref([])
 const itemsLoading = ref(false)
+const itemsError = ref('')
 const uploading = ref(false)
 const uploadPercent = ref(0)
 const uploadInput = ref(null)
@@ -304,15 +320,18 @@ async function verify() {
 
 async function loadItems() {
   itemsLoading.value = true
+  itemsError.value = ''
   try {
     const res = await getShareItems(code, accessToken.value || null, { silent: true })
     items.value = res.data || []
   } catch (error) {
     const message = SHARE_ERROR_MESSAGES[error?.code] || error?.message || '加载文件夹内容失败'
+    itemsError.value = message
     if (error?.code === 40002 && meta.value?.needExtractCode) {
       // 访问票据无效或已过期：清空本地凭证，让提取码输入框重新出现
       clearTicket()
       verifyTip.value = error?.message || SHARE_ERROR_MESSAGES[40002]
+      itemsError.value = ''
     } else {
       ElMessage.error(message)
     }
@@ -323,14 +342,29 @@ async function loadItems() {
 }
 
 async function openAccess(action, fileId) {
+  // UI-01 / F6：先同步打开空白页，避免 await 之后被浏览器拦截；
+  // 取 URL 失败（如 40004）时关闭空白页并在当前页 toast，不把 JSON 留给用户。
+  const popup = window.open('about:blank', '_blank')
+  if (popup) {
+    popup.opener = null
+    if (popup.document?.body) {
+      popup.document.title = '正在打开文件'
+      popup.document.body.textContent = '正在打开文件，请稍候…'
+    }
+  }
   try {
     const url = await resolveShareAccessUrl(code, action, {
       accessToken: accessToken.value || null,
       fileId: fileId === undefined ? undefined : fileId
     }, { silent: true })
     if (!url) throw new Error('未获取到文件访问地址')
-    window.open(url, '_blank', 'noopener')
+    if (popup) {
+      popup.location.replace(url)
+    } else {
+      window.location.assign(url)
+    }
   } catch (error) {
+    if (popup) popup.close()
     const message = SHARE_ERROR_MESSAGES[error?.code] || error?.message || '文件访问失败，请稍后重试'
     ElMessage.error(message)
   }
@@ -430,6 +464,7 @@ onBeforeUnmount(() => {
 }
 
 .brand-title {
+  margin: 0;
   font-size: 18px;
   font-weight: 600;
 }
@@ -564,5 +599,106 @@ onBeforeUnmount(() => {
   text-align: center;
   font-size: 12px;
   color: #c0c4cc;
+}
+
+/* F1/F5/F6: calm utility palette, readable metadata and mobile-first share card. */
+.share-page {
+  min-height: 100dvh;
+  background: var(--cd-color-bg);
+}
+
+.share-card {
+  border: 1px solid var(--cd-color-border);
+  border-radius: var(--cd-radius-lg);
+  box-shadow: var(--cd-shadow-2);
+}
+
+.brand-logo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--cd-color-primary);
+  background: var(--cd-color-primary-soft);
+  border-radius: var(--cd-radius-md);
+}
+
+.brand-logo svg {
+  width: 26px;
+  height: 26px;
+}
+
+.brand-sub,
+.file-meta,
+.expire-abs,
+.muted,
+.footer-tip {
+  color: var(--cd-color-ink-muted);
+}
+
+.file-meta,
+.footer-tip {
+  font-size: 12px;
+}
+
+.verify-tip {
+  color: var(--cd-color-danger);
+}
+
+.verify-row,
+.actions,
+.upload-row {
+  flex-wrap: wrap;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll .el-table {
+  min-width: 660px;
+}
+
+.upload-progress {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  .share-page {
+    padding: var(--cd-space-4) var(--cd-space-3);
+  }
+
+  .share-card {
+    padding: var(--cd-space-4);
+  }
+
+  .brand {
+    align-items: flex-start;
+  }
+
+  .brand-title {
+    font-size: 16px;
+  }
+
+  .file-card {
+    align-items: flex-start;
+  }
+
+  .verify-input {
+    width: 100%;
+  }
+
+  .verify-row .el-button {
+    width: 100%;
+  }
+
+  .actions .el-button {
+    flex: 1 1 140px;
+  }
+
+  .upload-row .el-button {
+    width: 100%;
+  }
 }
 </style>
