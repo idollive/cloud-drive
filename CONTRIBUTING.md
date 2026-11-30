@@ -1,6 +1,6 @@
 # 贡献指南（CONTRIBUTING）
 
-感谢关注本仓库。本项目是本科毕业设计，代码与文档以「可运行、可复现、可审查」为第一目标。提交前请先阅读 [CONVENTIONS.md](CONVENTIONS.md) 与 [AGENTS.md](AGENTS.md)。
+谢谢关注本仓库。本项目是个人云盘项目，代码与文档以「可运行、可复现、可审查」为第一目标。提交前请先阅读 [CONVENTIONS.md](CONVENTIONS.md) 与 [AGENTS.md](AGENTS.md)。
 
 ## 1. 分支模型
 
@@ -38,7 +38,7 @@ cd frontend
 pnpm install --frozen-lockfile
 pnpm build
 
-# 仓库卫生：gitleaks 全历史扫描 + 敏感文件/大对象检查
+# 仓库卫生：gitleaks 全历史扫描 + 敏谢文件/大对象检查
 powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 ```
 

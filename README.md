@@ -78,7 +78,7 @@ cp deploy/.env.example deploy/.env && docker compose --env-file deploy/.env -f d
 | 管理员   | admin  | Admin@123456 |
 | 普通用户 | test   | test123456   |
 
-> 仅用于本机开发/答辩演示；上线前必须删除或改密。需要演示数据时运行 `node scripts\seed-demo.mjs`，会额外创建 `demo` / `demo2` 账号（密码 `Demo@123456`）。
+> 仅用于本机开发/演示；上线前必须删除或改密。需要演示数据时运行 `node scripts\seed-demo.mjs`，会额外创建 `demo` / `demo2` 账号（密码 `Demo@123456`）。
 
 ## 目录结构
 
@@ -135,7 +135,7 @@ cloud-drive/
 
 ## 当前进度
 
-- [x] 需求与开题材料梳理；数据库表结构（12 张表）与接口契约冻结
+- [x] 需求与参考资料梳理；数据库表结构（12 张表）与接口契约冻结
 - [x] 阶段 A–C：骨架、认证、文件/文件夹、分享、回收站/版本/标签/检索、系统管理
 - [x] 阶段 D：功能、性能、安全测试与 compose 部署演练
 - [x] 阶段 E：安全与稳定性收口（74 个后端测试、89 项端到端、49 项安全检查）

@@ -18,6 +18,6 @@ public class OpenApiConfig {
                 .title("个人云盘文件存储与分享系统 API")
                 .version("v1")
                 .description("接口统一前缀 /api/v1，返回体 {code, message, data}。")
-                .contact(new Contact().name("段焱集")));
+                .contact(new Contact().name("vesperlight")));
     }
 }

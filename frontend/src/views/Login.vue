@@ -15,7 +15,7 @@
         <li>提取码、有效期与权限控制</li>
         <li>回收站、版本与标签检索</li>
       </ul>
-      <p class="brand-foot">本科毕业设计 · 软件工程</p>
+      <p class="brand-foot">个人云盘 · 文件存储与分享</p>
     </section>
 
     <section class="auth-panel" aria-label="登录与注册">

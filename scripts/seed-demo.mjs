@@ -92,7 +92,7 @@ async function main() {
   const f2 = await ensureFolder(token, '设计稿', 0, tree);
 
   const ids = {};
-  for (const [name, folder] of [['项目周报-第12周.docx', f1], ['容量规划.xlsx', f1], ['答辩材料.zip', f1], ['系统架构图.png', f2], ['接口测试结果.csv', 0], ['评审会议纪要.md', 0]]) {
+  for (const [name, folder] of [['项目周报-第12周.docx', f1], ['容量规划.xlsx', f1], ['评审材料.zip', f1], ['系统架构图.png', f2], ['接口测试结果.csv', 0], ['评审会议纪要.md', 0]]) {
     ids[name] = await ensureUpload(token, name, folder);
   }
 

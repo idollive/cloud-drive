@@ -2,7 +2,7 @@
 
 本文件对应阶段 J5，覆盖仓库直接依赖、运行时基础设施、构建/测试工具与演示素材。基准日期：2026-11-30。
 
-> 说明：本项目源码以 [MIT License](LICENSE) 授权。下列第三方组件仍受各自许可证约束；本文件不改变其许可证，也不构成法律意见。发布前如新增依赖或素材，必须在本文件登记。
+> 说明：本项目源码以 [MIT License](LICENSE) 授权。下列第三方组件仍受各自许可证约束；本文件不改变其许可证，也不构成法律意见。新增依赖或素材必须在本文件登记。
 
 ## 1. 后端直接依赖
 
@@ -70,14 +70,14 @@
 | `docs/assets/frontend/*.png` | 本项目页面，Puppeteer + Edge 本地截图 | 项目自有，随 MIT 授权 |
 | `docs/assets/frontend/lighthouse/*` | Lighthouse 本地生成 | 工具输出，随项目文档使用 |
 | `scripts/demo-assets/*` | `gen-assets.py` 生成的示例 docx/xlsx/zip/png/csv/md | 项目自有，无第三方版权内容 |
-| `docs/materials/**`（任务书、开题报告、学校模板、答辩词） | 学校/个人材料 | **不在 MIT 授权范围**，含个人信息；公开仓库前必须移除或保持仓库私有（见 §6 风险 3） |
+| `docs/materials/**`（个人参考资料与原始材料） | 个人材料 | **不在 MIT 授权范围**；仓库保持私有，如需公开须先移除该目录并重写历史（见 §6 风险 3） |
 | 字体 | 使用系统字体，无内置字体文件 | 不涉及再分发 |
 
-## 6. 需要人工确认的合规风险
+## 6. 合规风险与个人自审结论
 
-1. **MySQL Connector/J 为 GPL-2.0 + Universal FOSS Exception**。本项目通过 Maven 以运行时依赖使用官方驱动，未修改、未单独分发其源码；Universal FOSS Exception 允许在开源项目中使用。若学校/导师要求「全部依赖必须为 MIT/Apache」，需改为 MariaDB Connector/J（LGPL-2.1）或获取 Oracle 商业授权。**发布前由人工确认。**
-2. **Redis 7.4+ 改为 RSALv2/SSPLv1**。当前使用未固定补丁的 `redis:7-alpine`，可能被拉取到 7.4+。本项目仅将其作为独立缓存服务，不修改、不分发；如需完全宽松许可，将镜像固定为 `redis:7.2-alpine`（BSD-3-Clause）。**K 阶段固定镜像 digest 时一并处理。**
-3. **`docs/materials/` 含学校任务书、开题报告、答辩词等个人材料**，不属于 MIT 授权范围。若 GitCode 仓库转为公开，必须先决定：
+1. **MySQL Connector/J 为 GPL-2.0 + Universal FOSS Exception**。本项目通过 Maven 以运行时依赖使用官方驱动，未修改、未单独分发其源码；Universal FOSS Exception 允许在开源项目中使用。个人项目自审结论：接受该依赖；如未来要求全部依赖为 MIT/Apache，可改用 MariaDB Connector/J（LGPL-2.1）。
+2. **Redis 7.4+ 改为 RSALv2/SSPLv1**。当前使用未固定补丁的 `redis:7-alpine`，可能被拉取到 7.4+。本项目仅将其作为独立缓存服务，不修改、不分发。个人项目自审结论：接受该使用方式；K 阶段可固定为 `redis:7.2-alpine`（BSD-3-Clause）以完全规避该许可。
+3. **`docs/materials/` 含个人参考资料与原始材料**，不属于 MIT 授权范围。若 GitCode 仓库转为公开，必须先决定：
    - 保持仓库私有（推荐，零历史改写风险）；或
    - 备份裸仓库后用 `git filter-repo` 移除该目录并重写历史（需人工确认与备份，见 docs/13 §8）。
 4. **`chrislusf/seaweedfs:latest` 与 `redis:7-alpine` 未固定 digest**，存在供应链漂移风险；K 阶段发布流程应固定版本与 digest，并记录 SBOM/校验和。

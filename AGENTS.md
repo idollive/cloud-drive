@@ -5,7 +5,7 @@
 
 ## 1. 项目是什么
 
-本科毕业设计：个人云盘文件存储与分享系统。
+个人云盘文件存储与分享系统。
 Spring Boot 3.2 + Vue 3 + MySQL 8 + Redis 7 + SeaweedFS（S3）+ Nginx + Docker Compose。
 单人开发、文档先行；docs/01–09 是需求、库表、接口、计划、环境、部署、概要、测试、审查文档。
 
@@ -71,7 +71,7 @@ powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 2. **不提交** `.env`、`backend/target/`、`frontend/node_modules/`、`frontend/dist/`、日志、`.tmp/`、IDE 配置。
 3. **不擅自改已冻结契约**：docs/02 表结构、docs/03 接口与错误码；确需改时同步文档并在提交信息里说明。
 4. **不为变绿而改测试**：测试变红先定位根因；禁止删除/跳过用例、放宽断言来「通过」。
-5. **不拆 `ShareServiceImpl`（958 行）**：STD-01 已明确评估后不做，答辩无收益、回归成本高。
+5. **不拆 `ShareServiceImpl`（958 行）**：STD-01 已明确评估后不做，维护成本高、回归风险大。
 6. **不引入新中间件/新框架**：技术栈已定稿；新增依赖需先说明理由并获人工确认。
 7. 不在 `main` 上直接开发；工作分支 `dev`。
 
