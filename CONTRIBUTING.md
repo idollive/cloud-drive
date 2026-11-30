@@ -6,11 +6,11 @@
 
 | 分支 | 用途 | 规则 |
 | --- | --- | --- |
-| `main` | 稳定、可演示版本 | 受保护，禁止直接 push；只接受来自 `dev` 的 PR，且 CI 全绿 |
+| `main` | 稳定、可演示版本 | 受保护，禁止直接 push；只接受来自 `dev` 的 PR，且本地验证通过 |
 | `dev` | 日常集成分支 | 功能与修复先合入 `dev` |
 | `feature/<模块>-<说明>` | 功能开发 | 从 `dev` 切出，完成后 PR 回 `dev` |
 | `fix/<说明>` | 缺陷修复 | 从 `dev` 切出，完成后 PR 回 `dev` |
-| `docs/<说明>` | 纯文档变更 | 可小步合并，仍需 CI 绿 |
+| `docs/<说明>` | 纯文档变更 | 可小步合并，仍需本地验证 |
 
 一次 PR 只做一件事；不要把格式化、功能、文档混在一个 PR 里。
 
@@ -59,7 +59,7 @@ powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 
 - [ ] 目标分支是 `dev`（`main` 只接受 `dev` 的发布 PR）
 - [ ] 提交信息符合 Conventional Commits
-- [ ] 后端 `mvn test` / 前端 `pnpm build` / 仓库扫描通过
+- [ ] 后端测试 / 前端构建 / 仓库扫描通过（`scripts\release-check.ps1`）
 - [ ] 新增或修改行为有对应测试，且没有删除/跳过用例来「变绿」
 - [ ] 相关文档已同步
 - [ ] 没有提交 `.env`、证书、日志、`target/`、`node_modules/`、`.tmp/`

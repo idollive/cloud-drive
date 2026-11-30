@@ -1,6 +1,6 @@
-# 阶段 G1：CI / 独立测试环境的后端配置。
+# 阶段 G1：独立测试环境的后端配置。
 # 通过 SPRING_PROFILES_ACTIVE=test 激活；中间件由 deploy/docker-compose.test.yml
-# 或 GitHub Actions service containers 提供，端口与 dev 隔离，不依赖本机 3307/6379/8333。
+# 由 deploy/docker-compose.test.yml 提供，端口与 dev 隔离，不依赖本机 3307/6379/8333。
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -19,7 +19,7 @@ spring:
       timeout: 3s
   sql:
     init:
-      # schema / seed 已由容器 entrypoint 或 CI 初始化步骤执行，应用不再重复建表
+      # schema / seed 已由容器 entrypoint 初始化，应用不再重复建表
       mode: never
 
 mybatis-plus:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 阶段 G1：CI / Linux 下的一条命令后端测试。
+# 阶段 G1：Linux 下的一条命令后端测试。
 # 前置：Docker、Maven 可用。
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE="$ROOT/deploy/docker-compose.test.yml"

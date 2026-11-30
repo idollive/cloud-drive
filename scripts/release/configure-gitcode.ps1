@@ -1,4 +1,4 @@
-﻿# 阶段 J：把仓库地址从占位符切换为真实 GitCode 仓库，并配置 origin。
+# 阶段 J：把仓库地址从占位符切换为真实 GitCode 仓库，并配置 origin。
 # 不会 push、不会创建仓库、不会发 Release（这些是 [HUMAN] gate）。
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File scripts\release\configure-gitcode.ps1 -Owner <GitCode用户名或组织> [-Repo cloud-drive]
@@ -51,5 +51,5 @@ Write-Host '  2. 推送分支与标签：'
 Write-Host '     git push -u origin dev'
 Write-Host '     git push origin main'
 Write-Host '     git push origin v1.0.0'
-Write-Host '  3. 在 GitCode 配置分支保护（docs/13 §8），确认 CI 绿后再把仓库转公开。'
+Write-Host '  3. 在 GitCode 配置分支保护（docs/13 §7），确认 release-check 通过后再把仓库转公开。'
 Write-Host '  4. 仓库公开前先处理 docs/materials 的个人材料（docs/13 §3.4）。'

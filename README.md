@@ -4,11 +4,10 @@
 [![Java 17](https://img.shields.io/badge/Java-17-007396)](backend/pom.xml)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883)](frontend/package.json)
 [![GitCode](https://img.shields.io/badge/GitCode-cloud--drive-1677ff)](https://gitcode.com/2301_81944263/cloud-drive)
-[![CI](https://img.shields.io/badge/CI-GitCode%20Action-1677ff)](https://gitcode.com/2301_81944263/cloud-drive/blob/main/.gitcode/workflows/ci.yml)
 
 > 本科毕业设计（软件工程 · 山西大学）—— 个人云盘文件存储与分享系统设计与实现
 > 学生：段焱集（202302811503）　指导教师：待补充
-> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J6 发布工程完成；GitCode 私有仓已建并推送，CI 已开通但阻塞于托管 Runner 无 Docker 引擎；生产部署通过智能体连接器「华为云插件」操作华为 Flexus ECS
+> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J2、J4–J6 发布工程完成；GitCode 私有仓已建并推送；生产部署通过智能体连接器「华为云插件」操作华为 Flexus ECS
 > AI agent 入口：[AGENTS.md](AGENTS.md)（环境事实与禁区）+ [docs/agents/](docs/agents/README.md)（任务卡）；人类开发契约见 [CONVENTIONS.md](CONVENTIONS.md)
 
 一个面向个人用户的云盘系统：文件分片上传、断点续传、秒传（哈希去重）、文件夹管理、外链分享（提取码 / 有效期 / 权限控制）、回收站与版本管理、标签分类与全文检索、存储配额与系统管理。
@@ -37,7 +36,7 @@
 | 缓存 | Redis 7 |
 | 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS） |
 | 部署 | Nginx + Docker Compose；生产目标华为 Flexus ECS（通过「华为云插件」操作） |
-| 代码托管 | GitCode（GitCode Action） |
+| 代码托管 | GitCode |
 | 接口文档 | Knife4j（OpenAPI 3） |
 
 ## 快速开始
@@ -91,7 +90,7 @@ cloud-drive/
 ├─ deploy/        docker-compose、数据库 schema/seed、Nginx 与 SeaweedFS 配置
 ├─ docs/          需求、数据库、接口、计划、测试、上线、合规文档与截图
 ├─ scripts/       一键启停、构建、测试、演示数据与仓库安全扫描
-├─ .gitcode/      GitCode Action CI 与 Issue / PR 模板
+├─ .gitcode/      Issue / PR 模板
 ├─ CONVENTIONS.md 开发约定（必读）
 └─ AGENTS.md      AI agent 环境事实与禁区
 ```
@@ -113,11 +112,10 @@ cloud-drive/
 | [docs/10-生产上线部署指南.md](docs/10-生产上线部署指南.md) | 生产上线、安全收口、备份回滚 |
 | [docs/11-生产上线检查表.md](docs/11-生产上线检查表.md) | 上线前逐项检查清单 |
 | [docs/12-前端设计规范.md](docs/12-前端设计规范.md) | 设计 token、组件、页面结构、状态与响应式规范 |
-| [docs/13-GitCode代码托管与发布.md](docs/13-GitCode代码托管与发布.md) | 密钥扫描、CI、Release、分支保护与开源合规 |
-| [docs/14-GitCode自托管Runner.md](docs/14-GitCode自托管Runner.md) | Linux + Docker 自托管 Runner 注册与验证 |
+| [docs/13-GitCode代码托管与发布.md](docs/13-GitCode代码托管与发布.md) | 密钥扫描、Release、分支保护与开源合规 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方依赖与素材许可证清单 |
 
-## 测试与 CI
+## 本地验证
 
 | 命令 | 说明 |
 | --- | --- |
@@ -127,7 +125,7 @@ cloud-drive/
 | `node scripts\tests\security-tests.mjs` | 49 项安全检查（需运行中的服务） |
 | `node scripts\tests\perf.mjs` | 列表/检索/并发上传性能复测 |
 
-CI 定义在 [.gitcode/workflows/ci.yml](.gitcode/workflows/ci.yml)：push 到 `main`/`dev` 与 PR 时，分别执行后端测试（MySQL/Redis/SeaweedFS 测试容器）和前端 `pnpm install --frozen-lockfile && pnpm build`。GitHub Actions 兼容草案保留在 `.github/workflows/ci.yml`，仅作参考。
+提交与发布前统一运行 `scripts\release-check.ps1`，依次执行后端 78 个测试、前端生产构建与仓库密钥扫描；无需额外配置即可复现。
 
 ## 安全与隐私
 
@@ -143,9 +141,9 @@ CI 定义在 [.gitcode/workflows/ci.yml](.gitcode/workflows/ci.yml)：push 到 `
 - [x] 阶段 D：功能、性能、安全测试与 compose 部署演练
 - [x] 阶段 E：安全与稳定性收口（74 个后端测试、89 项端到端、49 项安全检查）
 - [x] 阶段 F：前端设计与体验升级（Lighthouse 100/100/98/99/98、375/768/1440 截图）
-- [x] 阶段 G：工程化与可观测性（CI、traceId、性能复测、上线检查表；78 个后端测试）
+- [x] 阶段 G：工程化与可观测性（独立测试中间件、traceId、性能复测、上线检查表；78 个后端测试）
 - [x] 阶段 H：文件夹 ZIP、批量操作、在线预览、暗色模式
-- [x] 阶段 J：仓库卫生与密钥扫描、对外文档、GitCode Action CI、v1.0.0 发布材料、开源合规、分支保护方案
+- [x] 阶段 J：仓库卫生与密钥扫描、对外文档、v1.0.0 发布材料、开源合规、分支保护方案
 
 ## 许可证
 

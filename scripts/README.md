@@ -1,6 +1,6 @@
 # scripts 脚本索引
 
-> 面向本地开发、CI 与 GitCode 发布。Windows 下同时提供 `.bat`（双击/CMD）与 `.ps1`（PowerShell，支持参数）；`.bat` 是 `.ps1` 的薄包装，实际逻辑在 `.ps1`。
+> 面向本地开发、测试与 GitCode 发布。Windows 下同时提供 `.bat`（双击/CMD）与 `.ps1`（PowerShell，支持参数）；`.bat` 是 `.ps1` 的薄包装，实际逻辑在 `.ps1`。
 
 ## 目录结构
 
@@ -18,7 +18,7 @@ scripts/
 ├─ stop-middleware.bat/.ps1  只停止中间件
 ├─ stop-dev.bat/.ps1         按命令行停本机 dev 后端/Vite，避免 8080 冲突
 ├─ build-backend.bat/.ps1    本机 JDK17 + Maven 构建后端 jar
-├─ test-backend.ps1/.sh      独立测试中间件 + 后端测试（CI/本地）
+├─ test-backend.ps1/.sh      独立测试中间件 + 后端测试（本地）
 ├─ security/                 仓库安全扫描
 │  └─ scan-repo.ps1          gitleaks 全历史 + 敏感文件/大对象/仓库体积
 └─ seed-demo.mjs             幂等创建 demo/demo2 账号、目录、文件、标签、分享
@@ -37,7 +37,7 @@ scripts/
 | 本机构建后端 | `scripts\build-backend.bat` |
 | 只看会停哪些进程 | `scripts\stop-dev.ps1 -DryRun` |
 
-## 测试与 CI
+## 测试与本地验证
 
 | 脚本 | 用途 |
 | --- | --- |
@@ -46,7 +46,7 @@ scripts/
 | `tests/security-tests.mjs` | 认证、越权、分享、上传、Redis/S3 故障、GC、回收站回归；默认 49 个检查点 |
 | `tests/perf.mjs` | 列表/检索/并发列表 P50/P95/P99 与并发上传；默认账号 `test/test123456` |
 
-GitCode Action 配置在 `.gitcode/workflows/ci.yml`：push `main`/`dev` 与 PR 触发，后端直接复用 `deploy/docker-compose.test.yml`（MySQL 3407 / Redis 6380 / S3 9333），前端 `pnpm install --frozen-lockfile && pnpm build`；Maven 与 pnpm store 使用 `cache` 插件。`.github/workflows/ci.yml` 仅保留为 GitHub Actions 兼容参考，GitCode 不读取。
+提交与发布前统一运行 `scripts\release-check.ps1`：后端 78 个测试 → 前端 `pnpm build` → 仓库密钥扫描。`test-backend.ps1` 使用 `deploy/docker-compose.test.yml`（MySQL 3407 / Redis 6380 / S3 9333），结束后自动清理。
 
 仓库卫生检查：`powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1`（gitleaks 官方镜像扫描全部历史；0 泄露、无 >5MB 对象、仓库 <20MB 时退出码 0）。
 
