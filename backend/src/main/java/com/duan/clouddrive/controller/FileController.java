@@ -5,10 +5,14 @@ import com.duan.clouddrive.common.PageResult;
 import com.duan.clouddrive.common.Result;
 import com.duan.clouddrive.common.ResultCode;
 import com.duan.clouddrive.config.AppProperties;
+import com.duan.clouddrive.dto.BatchIdsRequest;
+import com.duan.clouddrive.dto.BatchMoveRequest;
 import com.duan.clouddrive.dto.FileMoveRequest;
 import com.duan.clouddrive.dto.MoveFolderRequest;
 import com.duan.clouddrive.dto.RenameRequest;
+import com.duan.clouddrive.service.BundleService;
 import com.duan.clouddrive.service.FileService;
+import com.duan.clouddrive.vo.FilePreviewVO;
 import com.duan.clouddrive.vo.FileVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,10 +27,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import jakarta.servlet.http.HttpServletResponse;
 
+import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 @Tag(name = "文件")
@@ -36,6 +47,7 @@ import java.util.Map;
 public class FileController {
 
     private final FileService fileService;
+    private final BundleService bundleService;
     private final AppProperties appProperties;
 
     @Operation(summary = "文件列表")
@@ -101,5 +113,33 @@ public class FileController {
     public Result<Void> delete(@PathVariable Long id) {
         fileService.delete(id);
         return Result.success();
+    }
+
+    @Operation(summary = "在线预览 URL（inline 签名）")
+    @GetMapping("/{id}/preview/url")
+    public Result<FilePreviewVO> previewUrl(@PathVariable Long id) {
+        return Result.success(fileService.previewUrl(id));
+    }
+
+    @Operation(summary = "批量删除文件（入回收站）")
+    @PostMapping("/batch/delete")
+    public Result<Integer> batchDelete(@Valid @RequestBody BatchIdsRequest request) {
+        return Result.success(fileService.batchDelete(request.getFileIds()));
+    }
+
+    @Operation(summary = "批量移动文件")
+    @PutMapping("/batch/move")
+    public Result<Integer> batchMove(@Valid @RequestBody BatchMoveRequest request) {
+        return Result.success(fileService.batchMove(request.getFileIds(), request.getFolderId()));
+    }
+
+    @Operation(summary = "批量下载文件（ZIP 流式）")
+    @PostMapping("/batch/download")
+    public void batchDownload(@Valid @RequestBody BatchIdsRequest request, HttpServletResponse response) throws IOException {
+        String name = "files-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + ".zip";
+        response.setContentType("application/zip");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename(name, StandardCharsets.UTF_8).build().toString());
+        bundleService.writeFilesZip(request.getFileIds(), response.getOutputStream());
     }
 }

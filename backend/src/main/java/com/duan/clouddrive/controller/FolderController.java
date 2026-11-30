@@ -4,6 +4,7 @@ import com.duan.clouddrive.common.Result;
 import com.duan.clouddrive.dto.CreateFolderRequest;
 import com.duan.clouddrive.dto.MoveFolderRequest;
 import com.duan.clouddrive.dto.RenameRequest;
+import com.duan.clouddrive.service.BundleService;
 import com.duan.clouddrive.service.FolderService;
 import com.duan.clouddrive.vo.BreadcrumbVO;
 import com.duan.clouddrive.vo.FolderVO;
@@ -19,7 +20,12 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import jakarta.servlet.http.HttpServletResponse;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Tag(name = "文件夹")
@@ -29,6 +35,7 @@ import java.util.List;
 public class FolderController {
 
     private final FolderService folderService;
+    private final BundleService bundleService;
 
     @Operation(summary = "目录树")
     @GetMapping("/tree")
@@ -65,5 +72,15 @@ public class FolderController {
     public Result<Void> delete(@PathVariable Long id) {
         folderService.delete(id);
         return Result.success();
+    }
+
+    @Operation(summary = "文件夹打包下载（ZIP）")
+    @GetMapping("/{id}/download/zip")
+    public void downloadZip(@PathVariable Long id, HttpServletResponse response) throws IOException {
+        String name = bundleService.folderZipName(id);
+        response.setContentType("application/zip");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename(name, StandardCharsets.UTF_8).build().toString());
+        bundleService.writeFolderZip(id, response.getOutputStream());
     }
 }

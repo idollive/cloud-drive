@@ -6,8 +6,11 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 import App from './App.vue'
 import router from './router'
+import { initTheme } from './utils/theme'
 import './styles/tokens.css'
 import './styles/main.css'
+
+initTheme()
 
 const app = createApp(App)
 app.use(createPinia())

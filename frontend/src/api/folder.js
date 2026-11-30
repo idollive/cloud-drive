@@ -23,3 +23,8 @@ export function moveFolder(id, parentId) {
 export function deleteFolder(id) {
   return request.delete('/folders/' + id)
 }
+
+/** H1：文件夹打包下载（返回 Blob） */
+export function downloadFolderZip(id) {
+  return request.get('/folders/' + id + '/download/zip', { responseType: 'blob', timeout: 0 })
+}

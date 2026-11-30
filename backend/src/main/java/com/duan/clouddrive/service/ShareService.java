@@ -43,6 +43,9 @@ public interface ShareService {
     /** 下载签名 URL（受权限与下载次数限制）。 */
     String downloadUrl(String code, String accessToken, Long fileId);
 
+    /** H1：文件夹分享整体打包下载（ZIP 流式）。 */
+    void folderZip(String code, String accessToken, java.io.OutputStream outputStream);
+
     /** 游客上传到文件夹分享（仅 UPLOAD 权限）。 */
     ShareItemVO guestUpload(String code, String accessToken, MultipartFile file);
 }

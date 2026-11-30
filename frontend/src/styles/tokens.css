@@ -56,3 +56,32 @@
   --cd-sidebar-width: 248px;
   --cd-content-max: 1340px;
 }
+
+/* H4：暗色模式。HTML 上的 data-theme 由 utils/theme.js 控制并持久化。 */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --cd-color-bg: #101613;
+  --cd-color-surface: #171f1b;
+  --cd-color-surface-muted: #1f2a24;
+  --cd-color-surface-strong: #26332c;
+  --cd-color-ink: #f2f6f3;
+  --cd-color-ink-soft: #c7d3cc;
+  --cd-color-ink-muted: #9aa8a0;
+  --cd-color-border: #2c3a32;
+  --cd-color-border-strong: #3a4b41;
+  --cd-color-primary: #2dd4bf;
+  --cd-color-primary-hover: #5eead4;
+  --cd-color-primary-soft: #173b35;
+  --cd-color-primary-ink: #ccfbf1;
+  --cd-color-danger: #f87171;
+  --cd-color-danger-soft: #3a1d1d;
+  --cd-color-success: #4ade80;
+  --cd-color-success-soft: #16321f;
+  --cd-color-warning: #fbbf24;
+  --cd-color-warning-soft: #3a2c12;
+
+  --cd-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --cd-shadow-2: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --cd-shadow-3: 0 18px 48px rgba(0, 0, 0, 0.55);
+}

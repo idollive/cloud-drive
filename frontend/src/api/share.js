@@ -85,3 +85,12 @@ export function buildShareAccessUrl(code, action, { accessToken, fileId } = {}) 
 export function buildShareLink(code) {
   return window.location.origin + '/s/' + encodeURIComponent(code)
 }
+
+/** H1：公开文件夹分享打包下载（返回 Blob，携带分享票据 Header） */
+export function downloadShareZip(code, accessToken) {
+  return request.get('/s/' + encodeURIComponent(code) + '/download/zip', {
+    responseType: 'blob',
+    timeout: 0,
+    headers: ticketHeaders(accessToken)
+  })
+}

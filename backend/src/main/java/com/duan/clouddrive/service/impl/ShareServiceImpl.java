@@ -27,6 +27,8 @@ import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.ShareService;
 import com.duan.clouddrive.service.StorageService;
 import com.duan.clouddrive.service.SysConfigService;
+import com.duan.clouddrive.service.ZipItem;
+import com.duan.clouddrive.service.ZipSupport;
 import com.duan.clouddrive.util.RequestUtils;
 import com.duan.clouddrive.vo.ShareDetailVO;
 import com.duan.clouddrive.vo.ShareItemVO;
@@ -46,6 +48,7 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.URLConnection;
 import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
@@ -375,6 +378,42 @@ public class ShareServiceImpl implements ShareService {
         operationLogService.record(link.getUserId(), "share", "download", "share", link.getId(),
                 "分享下载:" + file.getName());
         return url;
+    }
+
+    @Override
+    public void folderZip(String code, String accessToken, OutputStream outputStream) {
+        ShareLink link = requireActiveShare(code);
+        checkRate("zip");
+        // 仅文件夹分享且非 UPLOAD 投递箱允许打包下载
+        if (!isFolderTarget(link) || PERMISSION_UPLOAD.equals(link.getPermission())) {
+            throw new BusinessException(ResultCode.SHARE_PERMISSION_DENIED);
+        }
+        validateTicketIfNeeded(link, accessToken);
+        checkReferer();
+        Folder root = folderMapper.selectById(link.getTargetId());
+        if (root == null || !link.getUserId().equals(root.getUserId())) {
+            throw new BusinessException(ResultCode.SHARE_NOT_FOUND);
+        }
+        List<Folder> folders = folderMapper.selectAnyByPathPrefix(link.getUserId(), root.getPath());
+        Map<Long, String> relative = ZipSupport.relativePaths(root, folders);
+        List<FileInfo> files = fileInfoMapper.selectList(Wrappers.<FileInfo>lambdaQuery()
+                .eq(FileInfo::getUserId, link.getUserId())
+                .in(FileInfo::getFolderId, relative.keySet()));
+        List<ZipItem> items = new ArrayList<>(files.size());
+        for (FileInfo file : files) {
+            String sub = relative.getOrDefault(file.getFolderId(), "");
+            String path = sub.isEmpty()
+                    ? root.getName() + "/" + file.getName()
+                    : root.getName() + "/" + sub + "/" + file.getName();
+            items.add(new ZipItem(path, file.getObjectKey()));
+        }
+        if (shareLinkMapper.increaseDownloadCountWithinLimit(link.getId()) == 0) {
+            throw new BusinessException(ResultCode.DOWNLOAD_LIMIT_EXCEEDED);
+        }
+        recordAccessLog(link.getId(), ACTION_DOWNLOAD, 1, "folder:" + root.getName());
+        operationLogService.record(link.getUserId(), "share", "zip", "share", link.getId(),
+                "分享文件夹打包下载:" + root.getName());
+        ZipSupport.write(items, storageService, outputStream);
     }
 
     @Override

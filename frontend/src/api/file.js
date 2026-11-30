@@ -28,6 +28,26 @@ export function getDownloadUrl(id) {
   return request.get('/files/' + id + '/download/url')
 }
 
+/** H3：inline 预览签名 URL（图片/PDF/视频/音频/文本） */
+export function getPreviewUrl(id) {
+  return request.get('/files/' + id + '/preview/url')
+}
+
+/** H2：批量删除（入回收站） */
+export function batchDelete(fileIds) {
+  return request.post('/files/batch/delete', { fileIds })
+}
+
+/** H2：批量移动 */
+export function batchMove(fileIds, folderId) {
+  return request.put('/files/batch/move', { fileIds, folderId })
+}
+
+/** H2：批量下载 ZIP（返回 Blob） */
+export function batchDownload(fileIds) {
+  return request.post('/files/batch/download', { fileIds }, { responseType: 'blob', timeout: 0 })
+}
+
 /** config 可传 { signal }，用于 TD5 上传取消 */
 export function uploadCheck(data, config = {}) {
   return request.post('/files/upload/check', data, config)

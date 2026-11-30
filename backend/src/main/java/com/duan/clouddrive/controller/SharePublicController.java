@@ -16,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.ContentDisposition;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,8 +27,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import jakarta.servlet.http.HttpServletResponse;
 
+import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /** 公开分享访问接口（无需登录，SecurityConfig 已放行 /api/v1/s/**）。 */
@@ -86,6 +90,18 @@ public class SharePublicController {
                                       @RequestParam(required = false) Long fileId) {
         String url = shareService.downloadUrl(code, resolveTicket(authorization, accessToken), fileId);
         return accessResponse(url, accept);
+    }
+
+    @Operation(summary = "文件夹分享打包下载（ZIP）")
+    @GetMapping("/{code}/download/zip")
+    public void downloadZip(@PathVariable String code,
+                            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+                            @RequestParam(required = false) String accessToken,
+                            HttpServletResponse response) throws IOException {
+        response.setContentType("application/zip");
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                .filename("share-" + code + ".zip", StandardCharsets.UTF_8).build().toString());
+        shareService.folderZip(code, resolveTicket(authorization, accessToken), response.getOutputStream());
     }
 
     @Operation(summary = "游客上传（仅 UPLOAD 权限）")

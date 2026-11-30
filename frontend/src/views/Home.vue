@@ -78,6 +78,7 @@
                     <el-dropdown-item command="rename">重命名</el-dropdown-item>
                     <el-dropdown-item command="move">移动</el-dropdown-item>
                     <el-dropdown-item command="share">分享</el-dropdown-item>
+                    <el-dropdown-item command="zip">打包下载</el-dropdown-item>
                     <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
@@ -231,16 +232,26 @@
         </el-card>
 
         <el-card shadow="never" class="content-card">
+          <div v-if="selectedFiles.length" class="batch-bar" role="region" aria-label="批量操作">
+            <span class="batch-count">已选 {{ selectedFiles.length }} 个文件</span>
+            <AppButton size="small" :loading="batchWorking" @click="batchDownloadSelected">下载 ZIP</AppButton>
+            <el-button size="small" :disabled="batchWorking" @click="batchMoveVisible = true">移动</el-button>
+            <el-button size="small" type="danger" plain :disabled="batchWorking" @click="batchDeleteSelected">删除</el-button>
+            <el-button size="small" text @click="clearSelection">取消选择</el-button>
+          </div>
           <AppErrorState v-if="loadError" :message="loadError" @retry="retryLoad" />
           <AppSkeleton v-else-if="loading && !rows.length" :rows="7" />
           <AppTable
+            ref="fileTable"
             v-else
             v-loading="loading"
             :data="rows"
             row-key="key"
             @sort-change="handleSort"
             @row-dblclick="handleRowDblclick"
+            @selection-change="handleSelectionChange"
           >
+            <el-table-column type="selection" width="44" :selectable="(row) => row.type === 'file'" />
             <el-table-column label="名称" prop="name" min-width="260" :sortable="searchMode ? false : 'custom'">
               <template #default="{ row }">
                 <span
@@ -295,6 +306,7 @@
                       <el-dropdown-item command="move">移动</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="copy">复制</el-dropdown-item>
                       <el-dropdown-item command="share">分享</el-dropdown-item>
+                      <el-dropdown-item v-if="canPreview(row)" command="preview">在线预览</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="tags">标签</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="versions">版本</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="overwrite">上传新版本</el-dropdown-item>
@@ -351,6 +363,8 @@
     <VersionDialog v-model="versionVisible" :file="versionFile" @success="refreshAll" />
     <TagManageDialog v-model="tagManageVisible" @changed="loadTags" />
     <FileTagDialog v-model="fileTagVisible" :file="fileTagFile" @success="onFileTagsChanged" />
+    <PreviewDialog v-model="previewVisible" :file="previewFile" />
+    <BatchMoveDialog v-model="batchMoveVisible" :items="selectedFiles" @success="afterBatch" />
   </el-container>
 </template>
 
@@ -376,11 +390,12 @@ import {
   Upload
 } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
-import { getBreadcrumb, createFolder, deleteFolder, getFolderTree, renameFolder } from '../api/folder'
-import { deleteFile, getDownloadUrl, listFiles, renameFile } from '../api/file'
+import { getBreadcrumb, createFolder, deleteFolder, downloadFolderZip, getFolderTree, renameFolder } from '../api/folder'
+import { batchDelete, batchDownload, deleteFile, getDownloadUrl, listFiles, renameFile } from '../api/file'
 import { listTags } from '../api/tag'
 import { searchFiles } from '../api/search'
 import { formatSize, formatTime } from '../utils/format'
+import { ensureBlob, saveBlob } from '../utils/download'
 import { AppButton, AppEmpty, AppErrorState, AppSkeleton, AppTable } from '../components/ui'
 import UploadDialog from '../components/UploadDialog.vue'
 import MoveDialog from '../components/MoveDialog.vue'
@@ -389,6 +404,8 @@ import ShareCreateDialog from '../components/ShareCreateDialog.vue'
 import VersionDialog from '../components/VersionDialog.vue'
 import TagManageDialog from '../components/TagManageDialog.vue'
 import FileTagDialog from '../components/FileTagDialog.vue'
+import PreviewDialog from '../components/PreviewDialog.vue'
+import BatchMoveDialog from '../components/BatchMoveDialog.vue'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -422,6 +439,13 @@ const versionFile = ref(null)
 const tagManageVisible = ref(false)
 const fileTagVisible = ref(false)
 const fileTagFile = ref(null)
+
+const fileTable = ref(null)
+const selectedFiles = ref([])
+const batchWorking = ref(false)
+const batchMoveVisible = ref(false)
+const previewVisible = ref(false)
+const previewFile = ref(null)
 
 // 高级检索
 const searchOpen = ref(false)
@@ -823,6 +847,8 @@ async function handleRowCommand(command, row) {
     openCopy(row)
   } else if (command === 'share') {
     openShare(row)
+  } else if (command === 'preview') {
+    openPreview(row)
   } else if (command === 'tags') {
     openFileTags(row)
   } else if (command === 'versions') {
@@ -841,6 +867,8 @@ async function handleFolderCommand(command, data) {
     openMove({ type: 'folder', id: data.id, name: data.name })
   } else if (command === 'share') {
     openShare({ type: 'folder', id: data.id, name: data.name })
+  } else if (command === 'zip') {
+    await downloadFolder(data)
   } else if (command === 'delete') {
     await deleteRow({ type: 'folder', id: data.id, name: data.name })
   }
@@ -857,6 +885,74 @@ async function download(row) {
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
+}
+
+const PREVIEWABLE = /\.(png|jpe?g|gif|webp|pdf|mp4|mp3|txt|md|csv)$/i
+
+function canPreview(row) {
+  return row?.type === 'file' && PREVIEWABLE.test(row.name || '')
+}
+
+function openPreview(row) {
+  previewFile.value = { id: row.id, name: row.name }
+  previewVisible.value = true
+}
+
+async function downloadFolder(data) {
+  try {
+    const blob = await ensureBlob(await downloadFolderZip(data.id))
+    saveBlob(blob, (data.name || 'folder') + '.zip')
+    ElMessage.success('打包下载已开始')
+  } catch (error) {
+    ElMessage.error(error?.message || '打包下载失败')
+  }
+}
+
+function handleSelectionChange(rows) {
+  selectedFiles.value = (rows || []).filter((row) => row.type === 'file')
+}
+
+function clearSelection() {
+  selectedFiles.value = []
+  fileTable.value?.clearSelection?.()
+}
+
+async function afterBatch() {
+  clearSelection()
+  await refreshAll()
+}
+
+async function batchDownloadSelected() {
+  const ids = selectedFiles.value.map((item) => item.id)
+  if (!ids.length) return
+  batchWorking.value = true
+  try {
+    const blob = await ensureBlob(await batchDownload(ids))
+    saveBlob(blob, `files-${Date.now()}.zip`)
+    ElMessage.success('打包下载已开始')
+  } catch (error) {
+    ElMessage.error(error?.message || '批量下载失败')
+  } finally {
+    batchWorking.value = false
+  }
+}
+
+async function batchDeleteSelected() {
+  const ids = selectedFiles.value.map((item) => item.id)
+  if (!ids.length) return
+  try {
+    await ElMessageBox.confirm(`确定将 ${ids.length} 个文件移入回收站？`, '批量删除', { type: 'warning' })
+  } catch {
+    return
+  }
+  batchWorking.value = true
+  try {
+    await batchDelete(ids)
+    ElMessage.success(`已删除 ${ids.length} 个文件`)
+    await afterBatch()
+  } finally {
+    batchWorking.value = false
+  }
 }
 
 async function handleUserCommand(command) {

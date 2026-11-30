@@ -148,6 +148,31 @@ a {
   padding: 0;
 }
 
+/* H2：批量操作条 */
+.batch-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cd-space-2);
+  padding: var(--cd-space-2) var(--cd-space-3);
+  margin-bottom: var(--cd-space-3);
+  background: var(--cd-color-primary-soft);
+  border: 1px solid var(--cd-color-border);
+  border-radius: var(--cd-radius-md);
+}
+
+.batch-count {
+  margin-right: auto;
+  color: var(--cd-color-ink-soft);
+  font-size: 13px;
+}
+
+.zip-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--cd-space-2);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -203,6 +228,32 @@ a {
   --el-button-text-color: #ffffff;
   --el-button-hover-text-color: #ffffff;
   --el-button-active-text-color: #ffffff;
+}
+
+/* H4：暗色模式下主色是亮青，按钮文字改用深色以保证对比度。 */
+[data-theme="dark"] {
+  --el-color-primary-light-3: #14b8a6;
+  --el-color-primary-light-5: #0f766e;
+  --el-color-primary-light-7: #115e56;
+  --el-color-primary-light-8: #134e48;
+  --el-color-primary-light-9: #173b35;
+  --el-color-primary-dark-2: #5eead4;
+}
+
+[data-theme="dark"] .el-button--primary {
+  --el-button-text-color: #06201c;
+  --el-button-hover-text-color: #06201c;
+  --el-button-active-text-color: #06201c;
+}
+
+[data-theme="dark"] .sidebar {
+  background: var(--cd-color-surface) !important;
+  border-right-color: var(--cd-color-border) !important;
+}
+
+[data-theme="dark"] .content-card,
+[data-theme="dark"] .search-card {
+  background: var(--cd-color-surface) !important;
 }
 
 .el-tabs__item {

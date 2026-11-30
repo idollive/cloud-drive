@@ -1,7 +1,10 @@
 package com.duan.clouddrive.service;
 
 import com.duan.clouddrive.common.PageResult;
+import com.duan.clouddrive.vo.FilePreviewVO;
 import com.duan.clouddrive.vo.FileVO;
+
+import java.util.List;
 
 public interface FileService {
 
@@ -22,4 +25,13 @@ public interface FileService {
 
     /** 生成 5 分钟有效的下载签名 URL。 */
     String downloadUrl(Long id);
+
+    /** H3：生成 inline 预览签名 URL 与可预览标记。 */
+    FilePreviewVO previewUrl(Long id);
+
+    /** H2：批量删除（入回收站），返回处理条数。 */
+    int batchDelete(List<Long> fileIds);
+
+    /** H2：批量移动到目标文件夹，返回处理条数。 */
+    int batchMove(List<Long> fileIds, Long folderId);
 }

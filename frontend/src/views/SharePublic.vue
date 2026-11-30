@@ -72,6 +72,9 @@
 
           <template v-else>
             <div class="section-title">文件夹内容</div>
+            <div v-if="meta.permission === 'DOWNLOAD'" class="zip-row">
+              <el-button :icon="Download" :loading="zipLoading" @click="downloadZip">打包下载整个文件夹</el-button>
+            </div>
             <AppErrorState v-if="itemsError" :message="itemsError" @retry="loadItems" />
             <div v-else class="table-scroll">
               <el-table v-loading="itemsLoading" :data="items" size="small" max-height="360">
@@ -139,12 +142,14 @@ import { ElMessage } from 'element-plus'
 import { Document, Download, Folder, Lock, Upload, View } from '@element-plus/icons-vue'
 import {
   resolveShareAccessUrl,
+  downloadShareZip,
   getShareItems,
   getSharePublic,
   uploadToShare,
   verifyExtractCode
 } from '../api/share'
 import { formatSize, formatTime } from '../utils/format'
+import { ensureBlob, saveBlob } from '../utils/download'
 import { AppErrorState } from '../components/ui'
 
 const SHARE_ERROR_MESSAGES = {
@@ -174,6 +179,7 @@ const itemsError = ref('')
 const uploading = ref(false)
 const uploadPercent = ref(0)
 const uploadInput = ref(null)
+const zipLoading = ref(false)
 let uploadController = null
 
 const ticketKey = 'cloud_drive_share_ticket_' + code
@@ -376,6 +382,20 @@ function openPreview(fileId) {
 
 function openDownload(fileId) {
   openAccess('download', fileId)
+}
+
+async function downloadZip() {
+  zipLoading.value = true
+  try {
+    const blob = await ensureBlob(await downloadShareZip(code, accessToken.value || null))
+    saveBlob(blob, `share-${code}.zip`)
+    ElMessage.success('打包下载已开始')
+  } catch (error) {
+    const message = SHARE_ERROR_MESSAGES[error?.code] || error?.message || '打包下载失败'
+    ElMessage.error(message)
+  } finally {
+    zipLoading.value = false
+  }
 }
 
 function chooseUpload() {

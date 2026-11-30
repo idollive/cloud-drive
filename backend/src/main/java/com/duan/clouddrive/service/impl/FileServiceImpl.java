@@ -20,6 +20,7 @@ import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.FileService;
 import com.duan.clouddrive.service.StorageService;
 import com.duan.clouddrive.service.OperationLogService;
+import com.duan.clouddrive.vo.FilePreviewVO;
 import com.duan.clouddrive.vo.FileVO;
 import com.duan.clouddrive.vo.TagVO;
 import lombok.RequiredArgsConstructor;
@@ -191,6 +192,41 @@ public class FileServiceImpl implements FileService {
         Long userId = SecurityUtils.currentUserId();
         FileInfo file = requireFile(userId, id);
         return storageService.presignGetUrl(file.getObjectKey(), java.time.Duration.ofMinutes(5), file.getName());
+    }
+
+    @Override
+    public FilePreviewVO previewUrl(Long id) {
+        Long userId = SecurityUtils.currentUserId();
+        FileInfo file = requireFile(userId, id);
+        String url = storageService.presignInlineUrl(file.getObjectKey(), java.time.Duration.ofMinutes(5), file.getName());
+        return FilePreviewVO.of(url, file.getName(), file.getMimeType(), 300, previewable(file.getExt()));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int batchDelete(List<Long> fileIds) {
+        for (Long id : fileIds) {
+            delete(id);
+        }
+        return fileIds.size();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int batchMove(List<Long> fileIds, Long folderId) {
+        for (Long id : fileIds) {
+            move(id, folderId);
+        }
+        return fileIds.size();
+    }
+
+    /** 浏览器可直接内联展示的类型；其余走下载或提示不支持。 */
+    private boolean previewable(String ext) {
+        if (ext == null) {
+            return false;
+        }
+        return Set.of("png", "jpg", "jpeg", "gif", "webp", "pdf", "mp4", "mp3", "txt", "md", "csv")
+                .contains(ext.toLowerCase());
     }
 
     private FileInfo requireFile(Long userId, Long id) {
