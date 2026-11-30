@@ -5,8 +5,7 @@
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883)](frontend/package.json)
 [![GitCode](https://img.shields.io/badge/GitCode-cloud--drive-1677ff)](https://gitcode.com/2301_81944263/cloud-drive)
 
-> 本科毕业设计（软件工程 · 山西大学）—— 个人云盘文件存储与分享系统设计与实现
-> 学生：段焱集（202302811503）　指导教师：待补充
+> 个人云盘文件存储与分享系统设计与实现
 > 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J2、J4–J6 发布工程完成；GitCode 私有仓已建并推送；生产部署通过智能体连接器「华为云插件」操作华为 Flexus ECS
 > AI agent 入口：[AGENTS.md](AGENTS.md)（环境事实与禁区）+ [docs/agents/](docs/agents/README.md)（任务卡）；人类开发契约见 [CONVENTIONS.md](CONVENTIONS.md)
 
@@ -16,28 +15,28 @@
 
 ## 功能一览
 
-| 模块 | 能力 |
-| --- | --- |
-| 认证与用户 | 注册、登录、JWT、登录锁定、Token 版本失效、管理员重置密码 |
+| 模块         | 能力                                                                              |
+| ------------ | --------------------------------------------------------------------------------- |
+| 认证与用户   | 注册、登录、JWT、登录锁定、Token 版本失效、管理员重置密码                         |
 | 文件与文件夹 | 目录树、面包屑、重命名、移动、复制、分片上传、断点续传、秒传、配额、签名 URL 下载 |
-| 分享 | 公开/提取码/登录可见三种权限、有效期、下载次数限制、访问统计与限流、游客上传投递 |
-| 回收站与版本 | 软删除、还原、彻底删除、覆盖上传留版本、版本回滚、定时清理 |
-| 标签与检索 | 标签管理、按名称/类型/时间/大小组合检索 |
-| 系统管理 | 用户与配额、操作日志、存储统计、运行配置、对象存储 GC |
-| 体验增强 | 文件夹 ZIP 打包、批量下载/移动/删除、在线预览、暗色模式、响应式与无障碍 |
+| 分享         | 公开/提取码/登录可见三种权限、有效期、下载次数限制、访问统计与限流、游客上传投递  |
+| 回收站与版本 | 软删除、还原、彻底删除、覆盖上传留版本、版本回滚、定时清理                        |
+| 标签与检索   | 标签管理、按名称/类型/时间/大小组合检索                                           |
+| 系统管理     | 用户与配额、操作日志、存储统计、运行配置、对象存储 GC                             |
+| 体验增强     | 文件夹 ZIP 打包、批量下载/移动/删除、在线预览、暗色模式、响应式与无障碍           |
 
 ## 技术栈
 
-| 层 | 选型 |
-| --- | --- |
-| 前端 | Vue 3 + Vite + Element Plus + Pinia + Vue Router + Axios |
-| 后端 | Spring Boot 3.2 + Spring Security + JWT + MyBatis-Plus |
-| 数据库 | MySQL 8.0 |
-| 缓存 | Redis 7 |
-| 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS） |
-| 部署 | Nginx + Docker Compose；生产目标华为 Flexus ECS（通过「华为云插件」操作） |
-| 代码托管 | GitCode |
-| 接口文档 | Knife4j（OpenAPI 3） |
+| 层       | 选型                                                                      |
+| -------- | ------------------------------------------------------------------------- |
+| 前端     | Vue 3 + Vite + Element Plus + Pinia + Vue Router + Axios                  |
+| 后端     | Spring Boot 3.2 + Spring Security + JWT + MyBatis-Plus                    |
+| 数据库   | MySQL 8.0                                                                 |
+| 缓存     | Redis 7                                                                   |
+| 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS）               |
+| 部署     | Nginx + Docker Compose；生产目标华为 Flexus ECS（通过「华为云插件」操作） |
+| 代码托管 | GitCode                                                                   |
+| 接口文档 | Knife4j（OpenAPI 3）                                                      |
 
 ## 快速开始
 
@@ -61,12 +60,12 @@ cp deploy/.env.example deploy/.env && docker compose --env-file deploy/.env -f d
 
 > 生产环境必须替换 `deploy/.env` 中的 `JWT_SECRET`、MySQL 与 S3 密钥；不要直接使用模板默认值。完整步骤见 [docs/06](docs/06-Docker环境与一键部署手册.md)。
 
-| 用途 | 地址 |
-| --- | --- |
-| 前端 | <http://localhost:8090/> |
-| 后端健康检查 | <http://localhost:8080/api/v1/health> |
-| 接口文档 Knife4j | <http://localhost:8080/doc.html> |
-| SeaweedFS Filer | <http://localhost:8888> |
+| 用途             | 地址                                  |
+| ---------------- | ------------------------------------- |
+| 前端             | <http://localhost:8090/>              |
+| 后端健康检查     | <http://localhost:8080/api/v1/health> |
+| 接口文档 Knife4j | <http://localhost:8080/doc.html>      |
+| SeaweedFS Filer  | <http://localhost:8888>               |
 
 本地开发模式为前端 Vite `http://localhost:5173/`、后端 `http://localhost:8080/`。本地 dev 后端与 compose 后端都使用 8080，不能同时运行；启动容器前先执行 `scripts\stop-dev.bat`，或使用 `scripts\start-all.bat -StopDev`。
 
@@ -74,10 +73,10 @@ cp deploy/.env.example deploy/.env && docker compose --env-file deploy/.env -f d
 
 ### 演示账号（仅开发环境）
 
-| 角色 | 用户名 | 密码 |
-| --- | --- | --- |
-| 管理员 | admin | Admin@123456 |
-| 普通用户 | test | test123456 |
+| 角色     | 用户名 | 密码         |
+| -------- | ------ | ------------ |
+| 管理员   | admin  | Admin@123456 |
+| 普通用户 | test   | test123456   |
 
 > 仅用于本机开发/答辩演示；上线前必须删除或改密。需要演示数据时运行 `node scripts\seed-demo.mjs`，会额外创建 `demo` / `demo2` 账号（密码 `Demo@123456`）。
 
@@ -97,33 +96,33 @@ cloud-drive/
 
 ## 文档索引
 
-| 文档 | 说明 |
-| --- | --- |
-| [CONVENTIONS.md](CONVENTIONS.md) | 开发约定：结构、命名、接口、数据库、Git、代码规范 |
-| [docs/01-需求规格说明.md](docs/01-需求规格说明.md) | 功能需求、非功能需求、验收标准 |
-| [docs/02-数据库设计.md](docs/02-数据库设计.md) | E-R 说明、表结构、索引与设计理由 |
-| [docs/03-接口设计.md](docs/03-接口设计.md) | REST 接口清单与出入参 |
-| [docs/04-开发计划.md](docs/04-开发计划.md) | 里程碑、任务拆分、风险与当前执行指针 |
-| [docs/05-环境搭建.md](docs/05-环境搭建.md) | 环境总览、Docker 中间件、账号密码、常见问题 |
-| [docs/06-Docker环境与一键部署手册.md](docs/06-Docker环境与一键部署手册.md) | Docker Desktop/WSL2 安装、一键部署、验收与排错 |
-| [docs/07-概要设计说明书.md](docs/07-概要设计说明书.md) | 总体架构、模块划分、关键流程、数据与接口规范 |
-| [docs/08-测试报告.md](docs/08-测试报告.md) | 功能、性能、安全、部署测试与阶段 E–H 验收记录 |
-| [docs/09-代码审查报告.md](docs/09-代码审查报告.md) | 代码审查问题、修复状态与后续顺序 |
-| [docs/10-生产上线部署指南.md](docs/10-生产上线部署指南.md) | 生产上线、安全收口、备份回滚 |
-| [docs/11-生产上线检查表.md](docs/11-生产上线检查表.md) | 上线前逐项检查清单 |
-| [docs/12-前端设计规范.md](docs/12-前端设计规范.md) | 设计 token、组件、页面结构、状态与响应式规范 |
-| [docs/13-GitCode代码托管与发布.md](docs/13-GitCode代码托管与发布.md) | 密钥扫描、Release、分支保护与开源合规 |
-| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方依赖与素材许可证清单 |
+| 文档                                                                       | 说明                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------- |
+| [CONVENTIONS.md](CONVENTIONS.md)                                           | 开发约定：结构、命名、接口、数据库、Git、代码规范 |
+| [docs/01-需求规格说明.md](docs/01-需求规格说明.md)                         | 功能需求、非功能需求、验收标准                    |
+| [docs/02-数据库设计.md](docs/02-数据库设计.md)                             | E-R 说明、表结构、索引与设计理由                  |
+| [docs/03-接口设计.md](docs/03-接口设计.md)                                 | REST 接口清单与出入参                             |
+| [docs/04-开发计划.md](docs/04-开发计划.md)                                 | 里程碑、任务拆分、风险与当前执行指针              |
+| [docs/05-环境搭建.md](docs/05-环境搭建.md)                                 | 环境总览、Docker 中间件、账号密码、常见问题       |
+| [docs/06-Docker环境与一键部署手册.md](docs/06-Docker环境与一键部署手册.md) | Docker Desktop/WSL2 安装、一键部署、验收与排错    |
+| [docs/07-概要设计说明书.md](docs/07-概要设计说明书.md)                     | 总体架构、模块划分、关键流程、数据与接口规范      |
+| [docs/08-测试报告.md](docs/08-测试报告.md)                                 | 功能、性能、安全、部署测试与阶段 E–H 验收记录     |
+| [docs/09-代码审查报告.md](docs/09-代码审查报告.md)                         | 代码审查问题、修复状态与后续顺序                  |
+| [docs/10-生产上线部署指南.md](docs/10-生产上线部署指南.md)                 | 生产上线、安全收口、备份回滚                      |
+| [docs/11-生产上线检查表.md](docs/11-生产上线检查表.md)                     | 上线前逐项检查清单                                |
+| [docs/12-前端设计规范.md](docs/12-前端设计规范.md)                         | 设计 token、组件、页面结构、状态与响应式规范      |
+| [docs/13-GitCode代码托管与发布.md](docs/13-GitCode代码托管与发布.md)       | 密钥扫描、Release、分支保护与开源合规             |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                           | 第三方依赖与素材许可证清单                        |
 
 ## 本地验证
 
-| 命令 | 说明 |
-| --- | --- |
-| `powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1` | 启独立测试中间件并跑后端测试（当前 78/78） |
-| `cd frontend; pnpm build` | 前端生产构建（当前 1749 modules） |
+| 命令                                                                      | 说明                                           |
+| ------------------------------------------------------------------------- | ---------------------------------------------- |
+| `powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1`       | 启独立测试中间件并跑后端测试（当前 78/78）     |
+| `cd frontend; pnpm build`                                                 | 前端生产构建（当前 1749 modules）              |
 | `powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1` | gitleaks 全历史扫描 + 敏感文件/大对象/体积检查 |
-| `node scripts\tests\security-tests.mjs` | 49 项安全检查（需运行中的服务） |
-| `node scripts\tests\perf.mjs` | 列表/检索/并发上传性能复测 |
+| `node scripts\tests\security-tests.mjs`                                   | 49 项安全检查（需运行中的服务）                |
+| `node scripts\tests\perf.mjs`                                             | 列表/检索/并发上传性能复测                     |
 
 提交与发布前统一运行 `scripts\release-check.ps1`，依次执行后端 78 个测试、前端生产构建与仓库密钥扫描；无需额外配置即可复现。
 
