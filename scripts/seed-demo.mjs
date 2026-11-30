@@ -2,14 +2,16 @@
 /**
  * 演示数据种子脚本（幂等，可重复执行）。
  * 用法：node scripts/seed-demo.mjs
- * 环境变量：BASE（默认 http://127.0.0.1:8090/api/v1）、ASSETS（默认 .tmp/seed-assets）
- * 前置：compose 栈已启动（deploy/docker-compose.yml）；素材由 .tmp/gen-assets.py 生成。
+ * 环境变量：BASE（默认 http://127.0.0.1:8090/api/v1）、ASSETS（默认 scripts/demo-assets）
+ * 前置：compose 栈已启动（deploy/docker-compose.yml）；演示素材已内置在 scripts/demo-assets/。
  */
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8090/api/v1';
-const ASSETS = process.env.ASSETS || '.tmp/seed-assets';
+const ASSETS = process.env.ASSETS || fileURLToPath(new URL('./demo-assets', import.meta.url));
 const PASSWORD = 'Demo@123456';
 
 async function api(method, path, opts = {}) {
@@ -51,7 +53,7 @@ async function ensureUpload(token, name, folderId) {
   const list = await api('GET', '/files?folderId=' + folderId + '&page=1&size=100', { token });
   const hit = (list.data.data.records || []).find((f) => f.name === name);
   if (hit) { step.push('文件 ' + name + ' → 已存在 id=' + hit.id); return hit.id; }
-  const buf = readFileSync(ASSETS + '/' + name);
+  const buf = readFileSync(path.join(ASSETS, name));
   const hash = sha256(buf);
   const init = await api('POST', '/files/upload/init', { token, body: { fileName: name, fileSize: buf.length, sha256: hash, folderId, chunkSize: 5242880, fileId: null } });
   if (init.data.code !== 0) throw new Error('init ' + name + ': ' + JSON.stringify(init.data));

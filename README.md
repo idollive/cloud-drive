@@ -84,7 +84,7 @@ docker compose --env-file deploy\.env -f deploy\docker-compose.yml up -d --build
 | 管理员 | admin | Admin@123456 |
 | 普通用户 | test | test123456 |
 
-> 仅用于本机开发/答辩演示；上线前必须删除或改密。`JWT_SECRET` 首次启动会自动生成随机值写入 `deploy\.env`（不会提交到 git），无需手动填写。需要演示数据时运行 `python scripts\gen-demo-assets.py` 与 `node scripts\seed-demo.mjs`，会另外创建 `demo` / `demo2` 账号（密码 `Demo@123456`）。
+> 仅用于本机开发/答辩演示；上线前必须删除或改密。`JWT_SECRET` 首次启动会自动生成随机值写入 `deploy\.env`（不会提交到 git），无需手动填写。需要演示数据时运行 `node scripts\seed-demo.mjs`（素材已内置在 `scripts\demo-assets\`），会另外创建 `demo` / `demo2` 账号（密码 `Demo@123456`）。
 
 ## 文档索引
 
