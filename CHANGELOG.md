@@ -8,6 +8,7 @@
 
 - 生产服务器改为腾讯云轻量应用服务器（Ubuntu Server 24.04 LTS，2026-12-03 创建）；部署通道改为腾讯云控制台「遨驰终端」/ 手动 SSH，镜像仓库改为 TCR，端口改由轻量「防火墙」管理。
 - 2026-12-03 IP 临时模式上线：新增 `deploy/docker-compose.prod.yml`（预构建镜像、2C2G 限额、端口收口）、`scripts/backup.sh`、`restore-drill.sh`、`rollback.sh`、`healthcheck.sh`；生产关闭 springdoc/knife4j；前端 Nginx 透传 `X-Forwarded-For`；`seed.sql` 回填生产管理员哈希、test 默认禁用。验收记录见 `docs/11` §10。
+- HTTP 健康告警：`scripts/healthcheck.sh` 支持 HTTP 状态码/响应体校验、连续失败 DOWN、连续成功 RECOVERED、30 分钟重复告警冷却、状态文件；通知支持 ntfy / 企业微信 / 钉钉 / 飞书 / Slack / generic / 自定义命令；新增 `scripts/healthcheck.env.example` 与 `docs/14-HTTP健康告警使用说明.md`。
 
 ## [1.0.0] - 2026-11-30
 
