@@ -242,12 +242,94 @@
           <!-- 数据统计 -->
           <el-tab-pane label="数据统计" name="stats">
             <AppErrorState v-if="statsError" :message="statsError" @retry="loadStats()" />
-            <div v-else v-loading="statsLoading" class="stat-grid">
-              <el-card v-for="item in statItems" :key="item.key" shadow="hover" class="stat-card">
-                <div class="stat-label">{{ item.label }}</div>
-                <div class="stat-value">{{ item.value }}</div>
-              </el-card>
-            </div>
+            <AppSkeleton v-else-if="statsLoading && !stats" :rows="7" />
+            <section v-else v-loading="statsLoading" class="stats-dashboard" aria-labelledby="stats-heading">
+              <header class="stats-head">
+                <div>
+                  <h2 id="stats-heading">全站数据概览</h2>
+                  <p class="stats-sub">容量、分享与使用情况的累计快照</p>
+                </div>
+                <p v-if="statsUpdatedAt" class="stats-stamp">更新于 {{ statsUpdatedAt }}</p>
+              </header>
+
+              <div class="stats-body">
+                <section class="storage-block">
+                  <p class="block-label">文件总容量</p>
+                  <p class="storage-value">
+                    {{ statValues.fileSizeTotal == null ? '—' : formatSize(statValues.fileSizeTotal) }}
+                  </p>
+                  <div class="ladder-row">
+                    <span class="ladder-caption">容量量级</span>
+                    <div class="unit-ladder" aria-hidden="true">
+                      <span
+                        v-for="(unit, index) in unitLevels"
+                        :key="unit"
+                        class="unit-tick"
+                        :class="{ 'is-active': index === derived.magnitude }"
+                      >
+                        {{ unit }}
+                      </span>
+                    </div>
+                  </div>
+                  <p class="block-note">
+                    共 <strong>{{ formatCount(statValues.fileCount) }}</strong> 个文件 · 平均每个文件
+                    {{ derived.avgFileSize }}
+                  </p>
+                </section>
+
+                <section class="share-block" aria-labelledby="share-heading">
+                  <div class="block-row">
+                    <h3 id="share-heading" class="block-label">分享有效性</h3>
+                    <span class="block-figure">
+                      {{ formatCount(statValues.activeShareCount) }} / {{ formatCount(statValues.shareCount) }}
+                    </span>
+                  </div>
+                  <div
+                    class="split-bar"
+                    role="img"
+                    :aria-label="`有效分享 ${formatCount(statValues.activeShareCount)} 个，共 ${formatCount(statValues.shareCount)} 个，占比 ${derived.activeRate}%`"
+                  >
+                    <span class="split-fill" :style="{ width: derived.activeRate + '%' }"></span>
+                  </div>
+                  <ul class="split-legend">
+                    <li>
+                      <span class="dot dot-active" aria-hidden="true"></span>
+                      有效分享
+                      <span class="split-value">{{ formatCount(statValues.activeShareCount) }} 个 · {{ derived.activeRate }}%</span>
+                    </li>
+                    <li>
+                      <span class="dot" aria-hidden="true"></span>
+                      已失效
+                      <span class="split-value">{{ formatCount(derived.failedShareCount) }} 个 · {{ derived.failedRate }}%</span>
+                    </li>
+                  </ul>
+                  <p class="block-note">平均每个分享被下载 {{ derived.avgDownloads }} 次</p>
+                </section>
+              </div>
+
+              <dl class="stats-index">
+                <div class="index-item">
+                  <dt>用户总数</dt>
+                  <dd>{{ formatCount(statValues.userCount) }}</dd>
+                  <p class="index-note">人均 {{ derived.filesPerUser }} 个文件</p>
+                </div>
+                <div class="index-item">
+                  <dt>分享总数</dt>
+                  <dd>{{ formatCount(statValues.shareCount) }}</dd>
+                  <p class="index-note">其中有效 {{ formatCount(statValues.activeShareCount) }} 个</p>
+                </div>
+                <div class="index-item">
+                  <dt>下载总次数</dt>
+                  <dd>{{ formatCount(statValues.downloadCountTotal) }}</dd>
+                  <p class="index-note">平均每个分享 {{ derived.avgDownloads }} 次</p>
+                </div>
+                <div class="index-item">
+                  <dt>操作日志数</dt>
+                  <dd>{{ formatCount(statValues.logCount) }}</dd>
+                  <p class="index-note">人均 {{ derived.logsPerUser }} 条</p>
+                </div>
+              </dl>
+            </section>
           </el-tab-pane>
 
           <!-- 系统配置 -->
@@ -357,17 +439,53 @@ const logTimeRange = ref([])
 const stats = ref(null)
 const statsLoading = ref(false)
 const statsError = ref('')
-const statItems = computed(() => {
+const statsUpdatedAt = ref('')
+const unitLevels = ['B', 'KB', 'MB', 'GB', 'TB']
+
+const statValues = computed(() => {
   const data = stats.value || {}
-  return [
-    { key: 'userCount', label: '用户总数', value: data.userCount ?? '-' },
-    { key: 'fileCount', label: '文件总数', value: data.fileCount ?? '-' },
-    { key: 'fileSizeTotal', label: '文件总容量', value: data.fileSizeTotal !== undefined ? formatSize(data.fileSizeTotal) : '-' },
-    { key: 'shareCount', label: '分享总数', value: data.shareCount ?? '-' },
-    { key: 'activeShareCount', label: '有效分享', value: data.activeShareCount ?? '-' },
-    { key: 'downloadCountTotal', label: '下载总次数', value: data.downloadCountTotal ?? '-' },
-    { key: 'logCount', label: '操作日志数', value: data.logCount ?? '-' }
-  ]
+  return {
+    userCount: data.userCount,
+    fileCount: data.fileCount,
+    fileSizeTotal: data.fileSizeTotal,
+    shareCount: data.shareCount,
+    activeShareCount: data.activeShareCount,
+    downloadCountTotal: data.downloadCountTotal,
+    logCount: data.logCount
+  }
+})
+
+function toNumber(value) {
+  const number = Number(value)
+  return Number.isFinite(number) ? number : 0
+}
+
+function formatCount(value) {
+  if (value === null || value === undefined || value === '') return '—'
+  const number = Number(value)
+  return Number.isFinite(number) ? new Intl.NumberFormat('zh-CN').format(number) : String(value)
+}
+
+const derived = computed(() => {
+  const values = statValues.value
+  const shareCount = toNumber(values.shareCount)
+  const activeShareCount = toNumber(values.activeShareCount)
+  const fileCount = toNumber(values.fileCount)
+  const userCount = toNumber(values.userCount)
+  const byteTotal = toNumber(values.fileSizeTotal)
+  const downloads = toNumber(values.downloadCountTotal)
+  const logs = toNumber(values.logCount)
+  const activeRate = shareCount > 0 ? Math.round((activeShareCount / shareCount) * 100) : 0
+  return {
+    activeRate,
+    failedRate: shareCount > 0 ? 100 - activeRate : 0,
+    failedShareCount: Math.max(shareCount - activeShareCount, 0),
+    avgFileSize: fileCount > 0 ? formatSize(Math.round(byteTotal / fileCount)) : '—',
+    avgDownloads: shareCount > 0 ? (downloads / shareCount).toFixed(1) : '—',
+    filesPerUser: userCount > 0 ? (fileCount / userCount).toFixed(1) : '—',
+    logsPerUser: userCount > 0 ? Math.round(logs / userCount) : '—',
+    magnitude: byteTotal > 0 ? Math.min(unitLevels.length - 1, Math.floor(Math.log(byteTotal) / Math.log(1024))) : 0
+  }
 })
 
 // 配置
@@ -520,8 +638,17 @@ async function loadStats() {
   try {
     const res = await getAdminStats()
     stats.value = res.data || null
+    statsUpdatedAt.value = new Date().toLocaleString('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false
+    })
   } catch (error) {
     stats.value = null
+    statsUpdatedAt.value = ''
     statsError.value = error?.message || '统计数据加载失败'
   } finally {
     statsLoading.value = false
@@ -660,23 +787,246 @@ onMounted(async () => {
   margin-top: 14px;
 }
 
-.stat-grid {
+/* 数据统计仪表盘：以大号容量数字为锚，刻度、分享占比与次级指标用细线分层。 */
+.stats-dashboard {
+  padding: var(--cd-space-2) 0 var(--cd-space-1);
+}
+
+.stats-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cd-space-4);
+  padding-bottom: var(--cd-space-3);
+  border-bottom: 1px solid var(--cd-color-border);
+}
+
+.stats-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  color: var(--cd-color-ink);
+}
+
+.stats-sub,
+.stats-stamp {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--cd-color-ink-muted);
+}
+
+.stats-stamp {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-body {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-  min-height: 120px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: var(--cd-space-6);
+  padding: var(--cd-space-5) 0;
 }
 
-.stat-label {
+.storage-block,
+.share-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.block-label {
+  margin: 0;
   font-size: 13px;
-  color: #909399;
+  font-weight: 500;
+  color: var(--cd-color-ink-soft);
 }
 
-.stat-value {
-  margin-top: 8px;
+.storage-value {
+  margin: var(--cd-space-2) 0 0;
+  font-family: var(--cd-font-mono);
+  font-size: clamp(34px, 4.2vw, 52px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  color: var(--cd-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ladder-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--cd-space-4);
+  margin-top: var(--cd-space-3);
+}
+
+.ladder-caption {
+  flex: none;
+  font-size: 12px;
+  color: var(--cd-color-ink-muted);
+  white-space: nowrap;
+}
+
+.unit-ladder {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+}
+
+.unit-tick {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--cd-font-mono);
+  font-size: 12px;
+  color: var(--cd-color-ink-soft);
+}
+
+.unit-tick::before {
+  content: '';
+  height: 4px;
+  border-radius: 2px;
+  background: var(--cd-color-border);
+}
+
+.unit-tick.is-active {
+  color: var(--cd-color-primary);
+  font-weight: 600;
+}
+
+.unit-tick.is-active::before {
+  background: var(--cd-color-primary);
+}
+
+.block-note {
+  margin: var(--cd-space-3) 0 0;
+  font-size: 13px;
+  color: var(--cd-color-ink-muted);
+}
+
+.storage-block .block-note,
+.share-block .block-note {
+  margin-top: auto;
+  padding-top: var(--cd-space-3);
+}
+
+.block-note strong {
+  color: var(--cd-color-ink);
+  font-weight: 600;
+}
+
+.share-block {
+  padding-left: var(--cd-space-6);
+  border-left: 1px solid var(--cd-color-border);
+}
+
+.block-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cd-space-3);
+}
+
+.block-figure {
+  font-family: var(--cd-font-mono);
+  font-size: 13px;
+  color: var(--cd-color-ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.split-bar {
+  height: 10px;
+  margin-top: var(--cd-space-3);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cd-color-surface-muted);
+}
+
+.split-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cd-color-primary);
+  transition: width var(--cd-duration-base) var(--cd-ease);
+}
+
+.split-legend {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--cd-space-2);
+  margin: var(--cd-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--cd-color-ink-soft);
+}
+
+.split-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.split-value {
+  margin-left: auto;
+  font-family: var(--cd-font-mono);
+  color: var(--cd-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--cd-color-border);
+}
+
+.dot-active {
+  background: var(--cd-color-primary);
+}
+
+.stats-index {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--cd-color-border);
+}
+
+.index-item {
+  min-width: 0;
+  padding: var(--cd-space-4) var(--cd-space-4) 0 0;
+  border-right: 1px solid var(--cd-color-border);
+}
+
+.index-item:not(:first-child) {
+  padding-left: var(--cd-space-4);
+}
+
+.index-item:last-child {
+  border-right: none;
+}
+
+.index-item dt {
+  font-size: 13px;
+  color: var(--cd-color-ink-soft);
+}
+
+.index-item dd {
+  margin: var(--cd-space-2) 0 0;
+  font-family: var(--cd-font-mono);
   font-size: 26px;
   font-weight: 600;
-  color: #303133;
+  line-height: 1.1;
+  color: var(--cd-color-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.index-note {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--cd-color-ink-muted);
 }
 
 /* F1/F5: token-driven page shell, data hierarchy and mobile filters. */
@@ -691,37 +1041,31 @@ onMounted(async () => {
   padding: var(--cd-space-5);
 }
 
-.stat-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.stat-card {
-  border-radius: var(--cd-radius-md);
-}
-
-.stat-card:first-child {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-
-.stat-card:first-child .stat-value {
-  font-family: var(--cd-font-mono);
-  font-size: 34px;
-  letter-spacing: -0.03em;
-}
-
-.stat-value {
-  color: var(--cd-color-ink);
-}
-
 @media (max-width: 1100px) {
-  .stat-grid {
+  .stats-body {
+    grid-template-columns: 1fr;
+    gap: var(--cd-space-5);
+  }
+
+  .share-block {
+    padding-top: var(--cd-space-5);
+    padding-left: 0;
+    border-top: 1px solid var(--cd-color-border);
+    border-left: none;
+  }
+
+  .stats-index {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .stat-card:first-child {
-    grid-column: span 2;
-    grid-row: span 1;
+  .index-item:nth-child(2) {
+    border-right: none;
+  }
+
+  .index-item:nth-child(3),
+  .index-item:nth-child(4) {
+    padding-top: var(--cd-space-4);
+    border-top: 1px solid var(--cd-color-border);
   }
 }
 
@@ -742,16 +1086,39 @@ onMounted(async () => {
     width: 100%;
   }
 
-  .stat-grid {
-    grid-template-columns: 1fr;
+  .stats-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--cd-space-2);
   }
 
-  .stat-card:first-child {
-    grid-column: span 1;
+  .stats-stamp {
+    white-space: normal;
   }
 
   .pager :deep(.el-pagination__sizes) {
     display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .stats-index {
+    grid-template-columns: 1fr;
+  }
+
+  .index-item {
+    padding: var(--cd-space-4) 0 0;
+    border-right: none;
+    border-top: 1px solid var(--cd-color-border);
+  }
+
+  .index-item:first-child {
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .index-item:not(:first-child) {
+    padding-left: 0;
   }
 }
 </style>
