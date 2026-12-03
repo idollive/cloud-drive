@@ -6,7 +6,7 @@
 [![GitCode](https://img.shields.io/badge/GitCode-cloud--drive-1677ff)](https://gitcode.com/2301_81944263/cloud-drive)
 
 > 个人云盘文件存储与分享系统设计与实现
-> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J2、J4–J6 发布工程完成；GitCode 私有仓已建并推送；生产部署通过智能体连接器「华为云插件」操作华为 Flexus ECS
+> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J2、J4–J6 发布工程完成；GitCode 私有仓已建并推送；生产部署目标腾讯云轻量应用服务器（Ubuntu 24.04 LTS，控制台「遨驰终端」/ 手动 SSH）
 > AI agent 入口：[AGENTS.md](AGENTS.md)（环境事实与禁区）+ [docs/agents/](docs/agents/README.md)（任务卡）；人类开发契约见 [CONVENTIONS.md](CONVENTIONS.md)
 
 一个面向个人用户的云盘系统：文件分片上传、断点续传、秒传（哈希去重）、文件夹管理、外链分享（提取码 / 有效期 / 权限控制）、回收站与版本管理、标签分类与全文检索、存储配额与系统管理。
@@ -34,7 +34,7 @@
 | 数据库   | MySQL 8.0                                                                 |
 | 缓存     | Redis 7                                                                   |
 | 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS）               |
-| 部署     | Nginx + Docker Compose；生产目标华为 Flexus ECS（通过「华为云插件」操作） |
+| 部署     | Nginx + Docker Compose；生产目标腾讯云轻量应用服务器（Ubuntu 24.04 LTS，控制台 / 手动 SSH） |
 | 代码托管 | GitCode                                                                   |
 | 接口文档 | Knife4j（OpenAPI 3）                                                      |
 

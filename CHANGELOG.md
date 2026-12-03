@@ -2,6 +2,13 @@
 
 本文件记录项目的用户可见变更，格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 变更
+
+- 生产服务器改为腾讯云轻量应用服务器（Ubuntu Server 24.04 LTS，2026-12-03 创建）；部署通道改为腾讯云控制台「遨驰终端」/ 手动 SSH，镜像仓库改为 TCR，端口改由轻量「防火墙」管理。
+- 2026-12-03 IP 临时模式上线：新增 `deploy/docker-compose.prod.yml`（预构建镜像、2C2G 限额、端口收口）、`scripts/backup.sh`、`restore-drill.sh`、`rollback.sh`、`healthcheck.sh`；生产关闭 springdoc/knife4j；前端 Nginx 透传 `X-Forwarded-For`；`seed.sql` 回填生产管理员哈希、test 默认禁用。验收记录见 `docs/11` §10。
+
 ## [1.0.0] - 2026-11-30
 
 正式版交付：功能闭环、安全收口、前端体验升级、工程化与发布工程建设完成。
