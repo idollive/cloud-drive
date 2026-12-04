@@ -25,7 +25,7 @@
         />
       </svg>
       <div class="cd-ring-chart__center">
-        <strong class="cd-ring-chart__percent">{{ unlimited ? '不限' : percent + '%' }}</strong>
+        <strong class="cd-ring-chart__percent">{{ unlimited ? '不限' : displayPercent + '%' }}</strong>
         <span class="cd-ring-chart__caption">{{ caption }}</span>
       </div>
     </div>
@@ -44,7 +44,7 @@
           </tr>
           <tr v-if="!unlimited">
             <th scope="row">使用率</th>
-            <td>{{ percent }}%</td>
+            <td>{{ displayPercent }}%</td>
           </tr>
         </tbody>
       </table>
@@ -80,6 +80,12 @@ const percent = computed(() => {
 const dashOffset = computed(() => {
   if (props.unlimited) return 0
   return circumference * (1 - percent.value / 100)
+})
+
+const displayPercent = computed(() => {
+  if (props.unlimited) return '不限'
+  if (props.value > 0 && percent.value === 0) return '<1'
+  return percent.value
 })
 
 const toneColor = computed(() => {

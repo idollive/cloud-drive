@@ -6,7 +6,7 @@
           v-for="(item, index) in items"
           :key="'seg' + index"
           class="cd-bar-chart__segment"
-          :style="{ width: (item.ratio || 0) + '%', background: colorOf(item, index) }"
+          :style="{ width: (item.ratio || 0) + '%', minWidth: item.ratio > 0 ? '2px' : '0', background: colorOf(item, index) }"
           :title="`${item.label}：${item.ratio || 0}%`"
         ></span>
       </div>
@@ -25,6 +25,7 @@
           <span class="cd-bar-chart__column-track">
             <span
               class="cd-bar-chart__column-fill"
+              :class="{ 'is-empty': !Number(item.value) }"
               :style="{ height: percentOf(item) + '%', background: colorOf(item, index) }"
               :title="`${item.label}：${formatValue(item.value)}`"
             ></span>
@@ -125,7 +126,8 @@ function formatValue(value) {
 function shortLabel(label) {
   if (!label) return ''
   const text = String(label)
-  return text.length > 6 ? text.slice(5) : text
+  // 日期轴压缩为 MM-DD；分档名称等业务标签保持完整，避免被截成 "0MB" / "1GB"。
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) ? text.slice(5) : text
 }
 </script>
 
@@ -215,6 +217,10 @@ function shortLabel(label) {
   min-height: 2px;
   border-radius: var(--cd-radius-sm) var(--cd-radius-sm) 0 0;
   transition: height var(--cd-duration-base) var(--cd-ease);
+}
+
+.cd-bar-chart__column-fill.is-empty {
+  min-height: 0;
 }
 
 .cd-bar-chart__column-label {

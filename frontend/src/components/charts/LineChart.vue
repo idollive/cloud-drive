@@ -127,8 +127,19 @@ const innerHeight = computed(() => props.height - pad.top - pad.bottom)
 const maxValue = computed(() => {
   const values = props.series.flatMap((series) => series.values || [])
   const max = Math.max(0, ...values)
-  return max > 0 ? max : 1
+  if (max <= 0) return 1
+  const step = niceStep(max / 4)
+  return step * 4
 })
+
+function niceStep(value) {
+  if (!Number.isFinite(value) || value <= 0) return 1
+  const exponent = Math.floor(Math.log10(value))
+  const base = Math.pow(10, exponent)
+  const normalized = value / base
+  const nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : 10
+  return nice * base
+}
 
 const hasData = computed(() =>
   props.series.some((series) => (series.values || []).some((value) => Number(value) > 0))
@@ -184,7 +195,7 @@ function formatValue(value) {
 }
 
 function formatAxis(value) {
-  return props.valueFormatter(Math.round(value))
+  return props.valueFormatter(value)
 }
 
 function shortLabel(label) {

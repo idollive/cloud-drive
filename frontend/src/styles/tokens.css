@@ -51,6 +51,8 @@
   --cd-duration-fast: 140ms;
   --cd-duration-base: 180ms;
   --cd-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --cd-icon-enter-duration: 460ms;
+  --cd-icon-enter-distance: 6px;
 
   /* Layout */
   --cd-sidebar-width: 248px;

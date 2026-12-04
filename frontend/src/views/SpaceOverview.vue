@@ -21,7 +21,12 @@
           aria-label="我的空间使用率"
         />
         <div class="hero-copy">
-          <p class="hero-kicker">我的空间</p>
+          <p class="hero-kicker">
+            <span class="hero-icon cd-icon-enter" :style="{ '--cd-icon-delay': '0ms' }" aria-hidden="true">
+              <el-icon><DataLine /></el-icon>
+            </span>
+            我的空间
+          </p>
           <h2 class="hero-value">
             {{ formatSize(overview.usedBytes) }}
             <span>/ {{ overview.quotaBytes > 0 ? formatSize(overview.quotaBytes) : '不限' }}</span>
@@ -49,7 +54,12 @@
 
       <section class="panel">
         <header class="panel-head">
-          <h3>可释放空间</h3>
+          <h3>
+            <span class="panel-icon cd-icon-enter" :style="{ '--cd-icon-delay': '60ms' }" aria-hidden="true">
+              <el-icon><Coin /></el-icon>
+            </span>
+            可释放空间
+          </h3>
           <p>建议按文件大小与最近修改时间计算</p>
         </header>
         <div v-if="recommendations.length" class="advice-grid">
@@ -69,7 +79,12 @@
       <div class="panel-grid">
         <section class="panel">
           <header class="panel-head">
-            <h3>文件类型</h3>
+            <h3>
+            <span class="panel-icon cd-icon-enter" :style="{ '--cd-icon-delay': '120ms' }" aria-hidden="true">
+              <el-icon><PieChart /></el-icon>
+            </span>
+            文件类型
+          </h3>
             <p>按容量，不含回收站</p>
           </header>
           <BarChart
@@ -82,7 +97,12 @@
         </section>
         <section class="panel">
           <header class="panel-head">
-            <h3>本周上传</h3>
+            <h3>
+            <span class="panel-icon cd-icon-enter" :style="{ '--cd-icon-delay': '180ms' }" aria-hidden="true">
+              <el-icon><Upload /></el-icon>
+            </span>
+            本周上传
+          </h3>
             <p>每天成功上传的容量</p>
           </header>
           <BarChart
@@ -98,7 +118,12 @@
       <div class="panel-grid">
         <section class="panel">
           <header class="panel-head">
-            <h3>分享使用</h3>
+            <h3>
+            <span class="panel-icon cd-icon-enter" :style="{ '--cd-icon-delay': '240ms' }" aria-hidden="true">
+              <el-icon><Share /></el-icon>
+            </span>
+            分享使用
+          </h3>
             <p>近 7 天查看与下载</p>
           </header>
           <LineChart
@@ -110,7 +135,12 @@
         </section>
         <section class="panel">
           <header class="panel-head">
-            <h3>我的分享</h3>
+            <h3>
+            <span class="panel-icon cd-icon-enter" :style="{ '--cd-icon-delay': '300ms' }" aria-hidden="true">
+              <el-icon><Link /></el-icon>
+            </span>
+            我的分享
+          </h3>
             <p>有效 / 3 天内到期 / 已过期 / 已取消 / 次数用尽</p>
           </header>
           <BarChart
@@ -126,7 +156,12 @@
       <div class="panel-grid">
         <section class="panel">
           <header class="panel-head">
-            <h3>最近动态</h3>
+            <h3>
+            <span class="panel-icon cd-icon-enter" :style="{ '--cd-icon-delay': '360ms' }" aria-hidden="true">
+              <el-icon><Clock /></el-icon>
+            </span>
+            最近动态
+          </h3>
             <p>最近 20 条上传、删除、重命名与分享</p>
           </header>
           <ol v-if="activities.length" class="timeline">
@@ -144,7 +179,12 @@
 
         <section class="panel">
           <header class="panel-head">
-            <h3>传输状态</h3>
+            <h3>
+            <span class="panel-icon cd-icon-enter" :style="{ '--cd-icon-delay': '420ms' }" aria-hidden="true">
+              <el-icon><Tickets /></el-icon>
+            </span>
+            传输状态
+          </h3>
             <p>进行中与最近失败</p>
           </header>
           <div v-if="activeUploads.length" class="upload-list">
@@ -175,7 +215,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
+import { ArrowLeft, Clock, Coin, DataLine, Link, PieChart, Refresh, Share, Tickets, Upload } from '@element-plus/icons-vue'
 import { getMyOverview } from '../api/overview'
 import { formatSize } from '../utils/format'
 import { AppErrorState, AppPageHeader, AppSkeleton } from '../components/ui'
@@ -307,10 +347,24 @@ onMounted(load)
 }
 
 .hero-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   color: var(--cd-color-ink-muted);
   font-size: 12px;
   letter-spacing: 0.08em;
+}
+
+.hero-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--cd-color-primary);
+  font-size: 14px;
+  background: var(--cd-color-primary-soft);
+  border-radius: var(--cd-radius-sm);
 }
 
 .hero-value {
@@ -373,10 +427,24 @@ onMounted(load)
 }
 
 .panel-head h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--cd-space-2);
   margin: 0;
   color: var(--cd-color-ink);
   font-size: 14px;
   font-weight: 600;
+}
+
+.panel-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--cd-color-primary);
+  font-size: 13px;
+  background: var(--cd-color-primary-soft);
+  border-radius: var(--cd-radius-sm);
 }
 
 .panel-head p {

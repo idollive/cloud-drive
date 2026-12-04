@@ -11,7 +11,7 @@
       <template v-else-if="meta">
         <div class="brand">
           <span class="brand-logo" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="cd-icon-enter" :style="{ '--cd-icon-delay': '0ms' }" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 23h14a5 5 0 0 0 .6-9.96A8.5 8.5 0 0 0 9.2 12.6 5.5 5.5 0 0 0 9 23Z" />
             </svg>
           </span>
@@ -22,7 +22,7 @@
         </div>
 
         <div class="file-card">
-          <div class="file-icon">
+          <div class="file-icon cd-icon-enter" :style="{ '--cd-icon-delay': '80ms' }">
             <el-icon v-if="meta.targetType === 2"><Folder /></el-icon>
             <el-icon v-else><Document /></el-icon>
           </div>
@@ -39,7 +39,7 @@
 
         <div v-if="meta.needExtractCode && !accessToken" class="verify-box">
           <div class="verify-title">
-            <el-icon><Lock /></el-icon>
+            <el-icon class="cd-icon-enter" :style="{ '--cd-icon-delay': '160ms' }"><Lock /></el-icon>
             <span>该分享需要提取码</span>
           </div>
           <div class="verify-row">

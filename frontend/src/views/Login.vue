@@ -2,7 +2,7 @@
   <main id="main-content" class="auth-page" tabindex="-1">
     <section class="auth-brand" aria-label="个人云盘产品介绍">
       <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
+        <svg class="cd-icon-enter" :style="{ '--cd-icon-delay': '0ms' }" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4">
           <path d="M14 34h21a7 7 0 0 0 .8-13.96A11.5 11.5 0 0 0 14.2 18.5 8 8 0 0 0 14 34Z" />
           <path d="M18 27h12M24 21v12" stroke-linecap="round" />
         </svg>

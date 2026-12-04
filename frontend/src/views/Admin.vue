@@ -261,34 +261,52 @@
                   :value="formatCount(kpi.userCount)"
                   :hint="`禁用 ${formatCount(kpi.disabledUserCount)} 个`"
                   tone="primary"
-                />
+                  :icon-delay="0"
+                >
+                  <template #icon><el-icon><User /></el-icon></template>
+                </StatCard>
                 <StatCard
                   label="文件总数"
                   :value="formatCount(kpi.fileCount)"
                   :hint="`目录 ${formatCount(kpi.folderCount)} 个`"
-                />
+                  :icon-delay="60"
+                >
+                  <template #icon><el-icon><Files /></el-icon></template>
+                </StatCard>
                 <StatCard
                   label="逻辑占用"
                   :value="formatSize(kpi.fileSizeTotal)"
                   hint="不含回收站与历史版本"
                   tone="success"
-                />
+                  :icon-delay="120"
+                >
+                  <template #icon><el-icon><Coin /></el-icon></template>
+                </StatCard>
                 <StatCard
                   label="有效分享"
                   :value="formatCount(kpi.activeShareCount)"
                   :hint="`共 ${formatCount(kpi.shareCount)} 个`"
-                />
+                  :icon-delay="180"
+                >
+                  <template #icon><el-icon><Share /></el-icon></template>
+                </StatCard>
                 <StatCard
                   label="累计下载"
                   :value="formatCount(kpi.downloadCountTotal)"
                   hint="仅分享下载"
                   tone="warning"
-                />
+                  :icon-delay="240"
+                >
+                  <template #icon><el-icon><Download /></el-icon></template>
+                </StatCard>
                 <StatCard
                   label="今日上传"
                   :value="formatSize(kpi.todayUploadSize)"
                   :hint="`${formatCount(kpi.todayUploadCount)} 个文件`"
-                />
+                  :icon-delay="300"
+                >
+                  <template #icon><el-icon><Upload /></el-icon></template>
+                </StatCard>
               </div>
 
               <div class="chart-grid">
@@ -537,7 +555,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
+import { ArrowLeft, Coin, Download, Files, Refresh, Share, Upload, User } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import {
   cancelAdminShare,
@@ -615,9 +633,10 @@ const typeItems = computed(() =>
     detail: `${formatCount(slice.count)} 个文件`
   }))
 )
+const SIZE_LABELS = ['<1MB', '1–10MB', '10–100MB', '100MB–1GB', '>1GB']
 const sizeItems = computed(() =>
-  (stats.value?.sizeDistribution || []).map((bucket) => ({
-    label: bucket.label,
+  (stats.value?.sizeDistribution || []).map((bucket, index) => ({
+    label: SIZE_LABELS[index] || bucket.label,
     value: bucket.count,
     detail: formatSize(bucket.sizeBytes)
   }))

@@ -148,6 +148,26 @@ a {
   padding: 0;
 }
 
+/* Icon entrance motion: decorative icons rise + settle once, staggered by --cd-icon-delay. */
+@keyframes cd-icon-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--cd-icon-enter-distance, 6px), 0) scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.cd-icon-enter {
+  transform-origin: center;
+  animation: cd-icon-enter var(--cd-icon-enter-duration, 460ms) var(--cd-ease) both;
+  animation-delay: var(--cd-icon-delay, 0ms);
+  backface-visibility: hidden;
+}
+
 /* H2：批量操作条 */
 .batch-bar {
   display: flex;
@@ -316,5 +336,11 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .cd-icon-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

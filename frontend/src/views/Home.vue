@@ -30,23 +30,23 @@
           :aria-current="!searchMode && currentFolderId === 0 ? 'page' : undefined"
           @click="goFolder(0)"
         >
-          <el-icon><HomeFilled /></el-icon>
+          <el-icon class="cd-icon-enter" :style="{ '--cd-icon-delay': '0ms' }"><HomeFilled /></el-icon>
           <span>我的文件</span>
         </button>
         <button type="button" class="menu-item" @click="recycleVisible = true">
-          <el-icon><Delete /></el-icon>
+          <el-icon class="cd-icon-enter" :style="{ '--cd-icon-delay': '60ms' }"><Delete /></el-icon>
           <span>回收站</span>
         </button>
         <button type="button" class="menu-item" @click="router.push('/shares')">
-          <el-icon><Share /></el-icon>
+          <el-icon class="cd-icon-enter" :style="{ '--cd-icon-delay': '120ms' }"><Share /></el-icon>
           <span>我的分享</span>
         </button>
         <button type="button" class="menu-item" @click="router.push('/space')">
-          <el-icon><DataLine /></el-icon>
+          <el-icon class="cd-icon-enter" :style="{ '--cd-icon-delay': '180ms' }"><DataLine /></el-icon>
           <span>空间概览</span>
         </button>
         <button v-if="isAdmin" type="button" class="menu-item" @click="router.push('/admin')">
-          <el-icon><Setting /></el-icon>
+          <el-icon class="cd-icon-enter" :style="{ '--cd-icon-delay': '240ms' }"><Setting /></el-icon>
           <span>系统管理</span>
         </button>
       </nav>
