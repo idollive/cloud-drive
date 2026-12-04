@@ -113,6 +113,7 @@ cloud-drive/
 | [docs/12-前端设计规范.md](docs/12-前端设计规范.md)                         | 设计 token、组件、页面结构、状态与响应式规范      |
 | [docs/13-GitCode代码托管与发布.md](docs/13-GitCode代码托管与发布.md)       | 密钥扫描、Release、分支保护与开源合规             |
 | [docs/14-HTTP健康告警使用说明.md](docs/14-HTTP健康告警使用说明.md)         | HTTP 健康检查、异常判定、告警/恢复通知与配置      |
+| [docs/使用手册/README.md](docs/使用手册/README.md)                         | 服务器/数据库登录、健康告警、运维发布、安全与 HTTPS 后续 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                           | 第三方依赖与素材许可证清单                        |
 
 ## 本地验证
