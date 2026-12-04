@@ -84,6 +84,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { CHART_NEUTRAL, CHART_SUBTLE, TEAL_RAMP } from './palette'
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -95,14 +96,7 @@ const props = defineProps({
   emptyText: { type: String, default: '暂无可分类的数据' }
 })
 
-const palette = [
-  'var(--cd-color-primary)',
-  'var(--cd-color-success)',
-  'var(--cd-color-warning)',
-  'var(--cd-color-danger)',
-  'var(--cd-color-ink-muted)',
-  'var(--cd-color-primary-ink)'
-]
+const palette = [...TEAL_RAMP, CHART_NEUTRAL, CHART_SUBTLE]
 
 const hasData = computed(() => props.items.some((item) => Number(item.value) > 0))
 const maxValue = computed(() => {

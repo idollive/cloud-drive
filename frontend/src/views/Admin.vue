@@ -255,38 +255,37 @@
                 </div>
               </header>
 
-              <div class="kpi-grid">
+              <div class="kpi-bento">
+                <article class="bento-hero">
+                  <span class="bento-hero__icon cd-icon-enter" :style="{ '--cd-icon-delay': '0ms' }" aria-hidden="true">
+                    <el-icon><Coin /></el-icon>
+                  </span>
+                  <p class="bento-hero__label">逻辑占用</p>
+                  <p class="bento-hero__value">{{ formatSize(kpi.fileSizeTotal) }}</p>
+                  <p class="bento-hero__meta">
+                    文件 {{ formatCount(kpi.fileCount) }} · 目录 {{ formatCount(kpi.folderCount) }}
+                  </p>
+                  <div class="bento-hero__foot">
+                    <span>平均每个文件</span>
+                    <strong>{{ avgFileSizeText }}</strong>
+                  </div>
+                  <p class="bento-hero__note">不含回收站与历史版本</p>
+                </article>
+
                 <StatCard
                   label="用户总数"
                   :value="formatCount(kpi.userCount)"
                   :hint="`禁用 ${formatCount(kpi.disabledUserCount)} 个`"
                   tone="primary"
-                  :icon-delay="0"
-                >
-                  <template #icon><el-icon><User /></el-icon></template>
-                </StatCard>
-                <StatCard
-                  label="文件总数"
-                  :value="formatCount(kpi.fileCount)"
-                  :hint="`目录 ${formatCount(kpi.folderCount)} 个`"
                   :icon-delay="60"
                 >
-                  <template #icon><el-icon><Files /></el-icon></template>
-                </StatCard>
-                <StatCard
-                  label="逻辑占用"
-                  :value="formatSize(kpi.fileSizeTotal)"
-                  hint="不含回收站与历史版本"
-                  tone="success"
-                  :icon-delay="120"
-                >
-                  <template #icon><el-icon><Coin /></el-icon></template>
+                  <template #icon><el-icon><User /></el-icon></template>
                 </StatCard>
                 <StatCard
                   label="有效分享"
                   :value="formatCount(kpi.activeShareCount)"
                   :hint="`共 ${formatCount(kpi.shareCount)} 个`"
-                  :icon-delay="180"
+                  :icon-delay="120"
                 >
                   <template #icon><el-icon><Share /></el-icon></template>
                 </StatCard>
@@ -295,7 +294,7 @@
                   :value="formatCount(kpi.downloadCountTotal)"
                   hint="仅分享下载"
                   tone="warning"
-                  :icon-delay="240"
+                  :icon-delay="180"
                 >
                   <template #icon><el-icon><Download /></el-icon></template>
                 </StatCard>
@@ -303,14 +302,23 @@
                   label="今日上传"
                   :value="formatSize(kpi.todayUploadSize)"
                   :hint="`${formatCount(kpi.todayUploadCount)} 个文件`"
-                  :icon-delay="300"
+                  :icon-delay="240"
                 >
                   <template #icon><el-icon><Upload /></el-icon></template>
                 </StatCard>
+                <StatCard
+                  label="回收站"
+                  :value="formatCount(recycle.count)"
+                  :hint="`占用 ${formatSize(recycle.sizeBytes)} · 保留 ${recycle.retentionDays || 0} 天`"
+                  tone="danger"
+                  :icon-delay="300"
+                >
+                  <template #icon><el-icon><Delete /></el-icon></template>
+                </StatCard>
               </div>
 
-              <div class="chart-grid">
-                <section class="chart-card">
+              <div class="chart-bento">
+                <section class="chart-card is-wide">
                   <header class="chart-head">
                     <h3>近 30 天上传</h3>
                     <p>按合并完成时间归属</p>
@@ -336,8 +344,8 @@
                 </section>
               </div>
 
-              <div class="chart-grid">
-                <section class="chart-card">
+              <div class="chart-bento">
+                <section class="chart-card is-wide">
                   <header class="chart-head">
                     <h3>文件类型占用</h3>
                     <p>按逻辑容量，与总量同口径</p>
@@ -365,8 +373,8 @@
                 </section>
               </div>
 
-              <div class="chart-grid">
-                <section class="chart-card">
+              <div class="chart-bento">
+                <section class="chart-card is-wide">
                   <header class="chart-head">
                     <h3>目录占用 TOP10</h3>
                     <p>按目录子树聚合，根目录单列</p>
@@ -392,7 +400,7 @@
                 </section>
               </div>
 
-              <div class="chart-grid">
+              <div class="chart-bento">
                 <section class="chart-card">
                   <header class="chart-head">
                     <h3>分享状态</h3>
@@ -406,7 +414,7 @@
                     empty-text="暂无分享"
                   />
                 </section>
-                <section class="chart-card">
+                <section class="chart-card is-wide">
                   <header class="chart-head">
                     <h3>近 7 天下载 TOP10 分享</h3>
                     <p>同一访客多次计</p>
@@ -459,8 +467,8 @@
                 </div>
               </section>
 
-              <div class="chart-grid">
-                <section class="chart-card">
+              <div class="chart-bento">
+                <section class="chart-card is-wide">
                   <header class="chart-head">
                     <h3>疑似批量抓取</h3>
                     <p>同一 IP 对同一分享 10 分钟内下载成功 ≥3 次，或提取码错误 ≥5 次；IP 已脱敏</p>
@@ -555,7 +563,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, Coin, Download, Files, Refresh, Share, Upload, User } from '@element-plus/icons-vue'
+import { ArrowLeft, Coin, Delete, Download, Refresh, Share, Upload, User } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import {
   cancelAdminShare,
@@ -572,6 +580,7 @@ import {
 import { formatSize, formatTime } from '../utils/format'
 import { AppErrorState, AppPageHeader, AppSkeleton, AppTable } from '../components/ui'
 import { BarChart, LineChart, StatCard } from '../components/charts'
+import { STATUS_COLORS, TEAL_RAMP } from '../components/charts/palette'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -617,6 +626,11 @@ const statsLoading = ref(false)
 const statsError = ref('')
 const statsUpdatedAt = ref('')
 const kpi = computed(() => stats.value?.kpi || {})
+const avgFileSizeText = computed(() => {
+  const count = Number(kpi.value.fileCount) || 0
+  if (!count) return '—'
+  return formatSize(Math.round((Number(kpi.value.fileSizeTotal) || 0) / count))
+})
 const uploadLabels = computed(() => (stats.value?.uploadTrend || []).map((point) => point.date))
 const uploadSeries = computed(() => [
   { name: '上传容量', values: (stats.value?.uploadTrend || []).map((point) => point.sizeBytes) }
@@ -626,10 +640,11 @@ const downloadSeries = computed(() => [
   { name: '下载次数', values: (stats.value?.downloadTrend || []).map((point) => point.count) }
 ])
 const typeItems = computed(() =>
-  (stats.value?.typeDistribution || []).map((slice) => ({
+  (stats.value?.typeDistribution || []).map((slice, index) => ({
     label: slice.label,
     value: slice.sizeBytes,
     ratio: slice.ratio,
+    color: TEAL_RAMP[index] || 'var(--cd-color-ink-muted)',
     detail: `${formatCount(slice.count)} 个文件`
   }))
 )
@@ -638,20 +653,23 @@ const sizeItems = computed(() =>
   (stats.value?.sizeDistribution || []).map((bucket, index) => ({
     label: SIZE_LABELS[index] || bucket.label,
     value: bucket.count,
+    color: index === 4 ? 'var(--cd-color-warning)' : TEAL_RAMP[0],
     detail: formatSize(bucket.sizeBytes)
   }))
 )
 const folderItems = computed(() =>
-  (stats.value?.topFolders || []).map((item) => ({
+  (stats.value?.topFolders || []).map((item, index) => ({
     label: item.label,
     value: item.sizeBytes,
+    color: index === 0 ? TEAL_RAMP[0] : TEAL_RAMP[2],
     detail: item.detail
   }))
 )
 const fileItems = computed(() =>
-  (stats.value?.topFiles || []).map((item) => ({
+  (stats.value?.topFiles || []).map((item, index) => ({
     label: item.label,
     value: item.sizeBytes,
+    color: index === 0 ? TEAL_RAMP[0] : TEAL_RAMP[2],
     detail: item.detail
   }))
 )
@@ -659,13 +677,15 @@ const shareStatusItems = computed(() =>
   (stats.value?.shareStatus || []).map((slice) => ({
     label: slice.label,
     value: slice.count,
-    ratio: slice.ratio
+    ratio: slice.ratio,
+    color: STATUS_COLORS[slice.key] || TEAL_RAMP[0]
   }))
 )
 const topShareItems = computed(() =>
-  (stats.value?.topShares || []).map((item) => ({
+  (stats.value?.topShares || []).map((item, index) => ({
     label: item.label,
     value: item.count,
+    color: index === 0 ? TEAL_RAMP[0] : TEAL_RAMP[2],
     detail: item.detail
   }))
 )
@@ -1024,16 +1044,103 @@ onMounted(async () => {
   gap: var(--cd-space-5);
 }
 
-.kpi-grid {
+.kpi-bento {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--cd-space-3);
 }
 
-.chart-grid {
+.bento-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cd-space-2);
+  grid-column: span 2;
+  grid-row: span 2;
+  padding: var(--cd-space-5);
+  overflow: hidden;
+  background: var(--cd-color-surface);
+  border: 1px solid var(--cd-color-border);
+  border-radius: var(--cd-radius-lg);
+  box-shadow: var(--cd-shadow-1);
+}
+
+.bento-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--cd-color-primary);
+}
+
+.bento-hero__icon {
+  position: absolute;
+  top: var(--cd-space-4);
+  right: var(--cd-space-4);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--cd-color-primary);
+  font-size: 19px;
+  background: var(--cd-color-primary-soft);
+  border-radius: var(--cd-radius-md);
+}
+
+.bento-hero__label {
+  margin: 0;
+  color: var(--cd-color-ink-muted);
+  font-size: 12px;
+}
+
+.bento-hero__value {
+  margin: 0;
+  color: var(--cd-color-ink);
+  font-family: var(--cd-font-mono);
+  font-size: clamp(34px, 4.2vw, 52px);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-hero__meta {
+  margin: 0;
+  color: var(--cd-color-ink-soft);
+  font-size: 13px;
+}
+
+.bento-hero__foot {
+  display: flex;
+  align-items: baseline;
+  gap: var(--cd-space-2);
+  margin-top: auto;
+  padding-top: var(--cd-space-4);
+  color: var(--cd-color-ink-muted);
+  font-size: 12px;
+  border-top: 1px solid var(--cd-color-border);
+}
+
+.bento-hero__foot strong {
+  color: var(--cd-color-ink);
+  font-family: var(--cd-font-mono);
+  font-size: 15px;
+}
+
+.bento-hero__note {
+  margin: 0;
+  color: var(--cd-color-ink-muted);
+  font-size: 11px;
+}
+
+.chart-bento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--cd-space-4);
+}
+
+.chart-bento .is-wide {
+  grid-column: span 2;
 }
 
 .chart-card {
@@ -1159,8 +1266,21 @@ onMounted(async () => {
 }
 
 @media (max-width: 1100px) {
-  .chart-grid {
+  .chart-bento {
     grid-template-columns: 1fr;
+  }
+
+  .chart-bento .is-wide {
+    grid-column: auto;
+  }
+
+  .kpi-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bento-hero {
+    grid-column: span 2;
+    grid-row: auto;
   }
 }
 
@@ -1196,8 +1316,12 @@ onMounted(async () => {
     white-space: normal;
   }
 
-  .kpi-grid {
+  .kpi-bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bento-hero {
+    grid-column: span 2;
   }
 
   .chart-head {
@@ -1215,8 +1339,12 @@ onMounted(async () => {
 }
 
 @media (max-width: 600px) {
-  .kpi-grid {
+  .kpi-bento {
     grid-template-columns: 1fr;
+  }
+
+  .bento-hero {
+    grid-column: span 1;
   }
 }
 </style>

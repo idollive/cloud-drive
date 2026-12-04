@@ -7,6 +7,7 @@ import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import App from './App.vue'
 import router from './router'
 import { initTheme } from './utils/theme'
+import { initIconEntrance } from './utils/iconEntrance'
 import './styles/tokens.css'
 import './styles/main.css'
 
@@ -17,3 +18,4 @@ app.use(createPinia())
 app.use(router)
 app.use(ElementPlus, { locale: zhCn })
 app.mount('#app')
+initIconEntrance()

@@ -26,6 +26,13 @@
   --cd-color-warning: #b45309;
   --cd-color-warning-soft: #fdf3e6;
 
+  /* Chart ramp: single-hue teal scale for composition / ranking. */
+  --cd-chart-ramp-1: #0f766e;
+  --cd-chart-ramp-2: #2f8f86;
+  --cd-chart-ramp-3: #4fa79d;
+  --cd-chart-ramp-4: #7fc0b8;
+  --cd-chart-ramp-5: #b5dad4;
+
   /* Spacing */
   --cd-space-1: 4px;
   --cd-space-2: 8px;
@@ -82,6 +89,12 @@
   --cd-color-success-soft: #16321f;
   --cd-color-warning: #fbbf24;
   --cd-color-warning-soft: #3a2c12;
+
+  --cd-chart-ramp-1: #2dd4bf;
+  --cd-chart-ramp-2: #5eead4;
+  --cd-chart-ramp-3: #8ff2e2;
+  --cd-chart-ramp-4: #bdf7ee;
+  --cd-chart-ramp-5: #d9fbf6;
 
   --cd-shadow-1: 0 1px 2px rgba(0, 0, 0, 0.35);
   --cd-shadow-2: 0 10px 30px rgba(0, 0, 0, 0.45);

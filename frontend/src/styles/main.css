@@ -162,10 +162,15 @@ a {
 }
 
 .cd-icon-enter {
+  opacity: 0;
+  transform: translate3d(0, var(--cd-icon-enter-distance, 6px), 0) scale(0.92);
   transform-origin: center;
+  backface-visibility: hidden;
+}
+
+.cd-icon-enter.is-inview {
   animation: cd-icon-enter var(--cd-icon-enter-duration, 460ms) var(--cd-ease) both;
   animation-delay: var(--cd-icon-delay, 0ms);
-  backface-visibility: hidden;
 }
 
 /* H2：批量操作条 */

@@ -220,6 +220,7 @@ import { getMyOverview } from '../api/overview'
 import { formatSize } from '../utils/format'
 import { AppErrorState, AppPageHeader, AppSkeleton } from '../components/ui'
 import { BarChart, LineChart, RingChart } from '../components/charts'
+import { STATUS_COLORS, TEAL_RAMP } from '../components/charts/palette'
 
 const router = useRouter()
 const overview = ref(null)
@@ -232,10 +233,11 @@ const usagePercent = computed(() => {
 })
 
 const typeItems = computed(() =>
-  (overview.value?.typeDistribution || []).map((slice) => ({
+  (overview.value?.typeDistribution || []).map((slice, index) => ({
     label: slice.label,
     value: slice.sizeBytes,
     ratio: slice.ratio,
+    color: TEAL_RAMP[index] || 'var(--cd-color-ink-muted)',
     detail: `${formatCount(slice.count)} 个文件`
   }))
 )
@@ -244,6 +246,7 @@ const uploadItems = computed(() =>
   (overview.value?.uploadTrend || []).map((point) => ({
     label: point.date,
     value: point.sizeBytes,
+    color: TEAL_RAMP[0],
     detail: `${formatCount(point.count)} 个`
   }))
 )
@@ -258,7 +261,8 @@ const shareStatusItems = computed(() =>
   (overview.value?.shareStatus || []).map((slice) => ({
     label: slice.label,
     value: slice.count,
-    ratio: slice.ratio
+    ratio: slice.ratio,
+    color: STATUS_COLORS[slice.key] || TEAL_RAMP[0]
   }))
 )
 

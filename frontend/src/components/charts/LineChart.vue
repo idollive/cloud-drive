@@ -102,6 +102,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { CHART_NEUTRAL, TEAL_RAMP } from './palette'
 
 const props = defineProps({
   series: { type: Array, default: () => [] },
@@ -113,13 +114,7 @@ const props = defineProps({
 
 const WIDTH = 720
 const pad = { top: 12, right: 16, bottom: 26, left: 52 }
-const palette = [
-  'var(--cd-color-primary)',
-  'var(--cd-color-success)',
-  'var(--cd-color-warning)',
-  'var(--cd-color-danger)',
-  'var(--cd-color-ink-muted)'
-]
+const palette = [TEAL_RAMP[0], TEAL_RAMP[2], TEAL_RAMP[3], CHART_NEUTRAL]
 
 const innerWidth = WIDTH - pad.left - pad.right
 const innerHeight = computed(() => props.height - pad.top - pad.bottom)
