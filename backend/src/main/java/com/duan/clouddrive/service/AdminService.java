@@ -3,6 +3,7 @@ package com.duan.clouddrive.service;
 import com.duan.clouddrive.common.PageResult;
 import com.duan.clouddrive.dto.AdminConfigUpdateRequest;
 import com.duan.clouddrive.vo.AdminConfigVO;
+import com.duan.clouddrive.vo.AdminDashboardVO;
 import com.duan.clouddrive.vo.AdminShareVO;
 import com.duan.clouddrive.vo.AdminStatsVO;
 import com.duan.clouddrive.vo.AdminUserVO;
@@ -39,6 +40,9 @@ public interface AdminService {
 
     /** 全站统计。 */
     AdminStatsVO stats();
+
+    /** 数据可视化聚合（docs/15 数据可用子集）。 */
+    AdminDashboardVO dashboard();
 
     /** 系统配置列表。 */
     List<AdminConfigVO> listConfigs();

@@ -8,6 +8,7 @@ import com.duan.clouddrive.dto.AdminQuotaRequest;
 import com.duan.clouddrive.dto.AdminUserStatusRequest;
 import com.duan.clouddrive.service.AdminService;
 import com.duan.clouddrive.vo.AdminConfigVO;
+import com.duan.clouddrive.vo.AdminDashboardVO;
 import com.duan.clouddrive.vo.AdminShareVO;
 import com.duan.clouddrive.vo.AdminStatsVO;
 import com.duan.clouddrive.vo.AdminUserVO;
@@ -100,6 +101,12 @@ public class AdminController {
     @GetMapping("/stats")
     public Result<AdminStatsVO> stats() {
         return Result.success(adminService.stats());
+    }
+
+    @Operation(summary = "数据可视化聚合")
+    @GetMapping("/dashboard")
+    public Result<AdminDashboardVO> dashboard() {
+        return Result.success(adminService.dashboard());
     }
 
     @Operation(summary = "系统配置列表")

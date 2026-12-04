@@ -41,6 +41,10 @@
           <el-icon><Share /></el-icon>
           <span>我的分享</span>
         </button>
+        <button type="button" class="menu-item" @click="router.push('/space')">
+          <el-icon><DataLine /></el-icon>
+          <span>空间概览</span>
+        </button>
         <button v-if="isAdmin" type="button" class="menu-item" @click="router.push('/admin')">
           <el-icon><Setting /></el-icon>
           <span>系统管理</span>
@@ -372,11 +376,12 @@
 
 <script setup>
 import { computed, onMounted, onUpdated, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   ArrowDown,
   Close,
+  DataLine,
   Delete,
   Document,
   Folder,
@@ -410,6 +415,7 @@ import PreviewDialog from '../components/PreviewDialog.vue'
 import BatchMoveDialog from '../components/BatchMoveDialog.vue'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
 const folderTree = ref([])
@@ -977,6 +983,9 @@ function decoratePaginationLabels() {
 }
 
 onMounted(async () => {
+  if (route.query.recycle === '1') {
+    recycleVisible.value = true
+  }
   await refreshAll()
   loadTags()
   decoratePaginationLabels()

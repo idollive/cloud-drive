@@ -25,10 +25,12 @@ import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.SysConfigService;
 import com.duan.clouddrive.service.TokenVersionService;
 import com.duan.clouddrive.vo.AdminConfigVO;
+import com.duan.clouddrive.vo.AdminDashboardVO;
 import com.duan.clouddrive.vo.AdminShareVO;
 import com.duan.clouddrive.vo.AdminStatsVO;
 import com.duan.clouddrive.vo.AdminUserVO;
 import com.duan.clouddrive.vo.OperationLogVO;
+import com.duan.clouddrive.service.support.StatsSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -36,11 +38,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -219,6 +227,331 @@ public class AdminServiceImpl implements AdminService {
         vo.setDownloadCountTotal(adminMapper.sumDownloadCount());
         vo.setLogCount(adminMapper.countOperationLogs());
         return vo;
+    }
+
+    @Override
+    public AdminDashboardVO dashboard() {
+        AdminDashboardVO vo = new AdminDashboardVO();
+        int retention = sysConfigService.recycleRetentionDays();
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(retention);
+
+        AdminDashboardVO.Kpi kpi = new AdminDashboardVO.Kpi();
+        Map<String, Object> userKpi = adminMapper.userKpi();
+        kpi.setUserCount(StatsSupport.asLong(userKpi.get("user_count")));
+        kpi.setDisabledUserCount(StatsSupport.asLong(userKpi.get("disabled_count")));
+        Map<String, Object> fileKpi = adminMapper.fileKpi();
+        kpi.setFileCount(StatsSupport.asLong(fileKpi.get("file_count")));
+        kpi.setFileSizeTotal(StatsSupport.asLong(fileKpi.get("size_total")));
+        kpi.setFolderCount(adminMapper.countFolders());
+        Map<String, Object> shareKpi = adminMapper.shareKpi();
+        kpi.setShareCount(StatsSupport.asLong(shareKpi.get("share_count")));
+        kpi.setActiveShareCount(StatsSupport.asLong(shareKpi.get("active_count")));
+        kpi.setDownloadCountTotal(StatsSupport.asLong(shareKpi.get("download_total")));
+        Map<String, Object> today = adminMapper.todayUpload();
+        kpi.setTodayUploadCount(StatsSupport.asLong(today.get("cnt")));
+        kpi.setTodayUploadSize(StatsSupport.asLong(today.get("size_bytes")));
+        vo.setKpi(kpi);
+
+        vo.setUploadTrend(fillDaily(adminMapper.uploadTrend30(), 30, true));
+        vo.setDownloadTrend(fillDaily(adminMapper.downloadTrend30(), 30, false));
+        vo.setTypeDistribution(buildTypeSlices(adminMapper.typeDistributionAll(), kpi.getFileSizeTotal()));
+        vo.setTopFolders(buildTopFolders(adminMapper.allFolders(), adminMapper.fileAggByFolder()));
+        vo.setTopFiles(buildTopFiles(adminMapper.topFiles()));
+        vo.setSizeDistribution(buildSizeBuckets(adminMapper.sizeBuckets()));
+        vo.setShareStatus(buildShareStatus(adminMapper.shareStatusAll()));
+        vo.setTopShares(buildTopShares(adminMapper.topShares7d()));
+        vo.setAnomalies(buildAnomalies(adminMapper.recentAccessLogs()));
+
+        List<AdminDashboardVO.UserUsage> usage = new ArrayList<>();
+        for (Map<String, Object> row : adminMapper.userUsage(cutoff)) {
+            AdminDashboardVO.UserUsage item = new AdminDashboardVO.UserUsage();
+            item.setUserId(StatsSupport.asLong(row.get("user_id")));
+            item.setUsername(StatsSupport.asString(row.get("username")));
+            item.setUsedBytes(StatsSupport.asLong(row.get("used_bytes")));
+            item.setRecycleBytes(StatsSupport.asLong(row.get("recycle_bytes")));
+            item.setQuotaBytes(StatsSupport.asLong(row.get("quota_bytes")));
+            item.setRatio(item.getQuotaBytes() > 0
+                    ? StatsSupport.ratio(item.getUsedBytes(), item.getQuotaBytes()) : 0d);
+            usage.add(item);
+        }
+        vo.setUserUsage(usage);
+
+        AdminDashboardVO.Recycle recycle = new AdminDashboardVO.Recycle();
+        Map<String, Object> recycleRow = adminMapper.recycleSummary(cutoff);
+        recycle.setCount(StatsSupport.asLong(recycleRow.get("cnt")));
+        recycle.setSizeBytes(StatsSupport.asLong(recycleRow.get("size_bytes")));
+        recycle.setRetentionDays(retention);
+        vo.setRecycle(recycle);
+        return vo;
+    }
+
+    private List<AdminDashboardVO.TrendPoint> fillDaily(List<Map<String, Object>> rows, int days, boolean withSize) {
+        Map<LocalDate, Map<String, Object>> byDate = new HashMap<>();
+        for (Map<String, Object> row : rows) {
+            LocalDate day = StatsSupport.asLocalDate(row.get("day"));
+            if (day != null) {
+                byDate.put(day, row);
+            }
+        }
+        List<AdminDashboardVO.TrendPoint> points = new ArrayList<>(days);
+        LocalDate today = LocalDate.now();
+        for (int i = days - 1; i >= 0; i--) {
+            LocalDate day = today.minusDays(i);
+            Map<String, Object> row = byDate.get(day);
+            AdminDashboardVO.TrendPoint point = new AdminDashboardVO.TrendPoint();
+            point.setDate(StatsSupport.dateText(day));
+            point.setCount(row == null ? 0L : StatsSupport.asLong(row.get("cnt")));
+            point.setSizeBytes(withSize && row != null ? StatsSupport.asLong(row.get("size_bytes")) : 0L);
+            points.add(point);
+        }
+        return points;
+    }
+
+    private List<AdminDashboardVO.Slice> buildTypeSlices(List<Map<String, Object>> rows, long totalSize) {
+        List<AdminDashboardVO.Slice> slices = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            String label = StatsSupport.asString(row.get("type_name"));
+            AdminDashboardVO.Slice slice = new AdminDashboardVO.Slice();
+            slice.setKey(label);
+            slice.setLabel(label);
+            slice.setCount(StatsSupport.asLong(row.get("cnt")));
+            slice.setSizeBytes(StatsSupport.asLong(row.get("size_bytes")));
+            slice.setRatio(StatsSupport.ratio(slice.getSizeBytes(), totalSize));
+            slices.add(slice);
+        }
+        return slices;
+    }
+
+    /** 目录子树占用：把每个目录的直属文件向上累加到所有祖先，再取 TOP10，其余合并。 */
+    private List<AdminDashboardVO.RankItem> buildTopFolders(List<Map<String, Object>> folders,
+                                                            List<Map<String, Object>> fileAgg) {
+        Map<Long, FolderNode> nodes = new HashMap<>();
+        for (Map<String, Object> row : folders) {
+            long id = StatsSupport.asLong(row.get("id"));
+            Long parentId = row.get("parent_id") == null ? null : StatsSupport.asLong(row.get("parent_id"));
+            nodes.put(id, new FolderNode(id, parentId,
+                    StatsSupport.asString(row.get("name")), StatsSupport.asString(row.get("path"))));
+        }
+        long rootSize = 0L;
+        long rootCount = 0L;
+        for (Map<String, Object> row : fileAgg) {
+            long folderId = StatsSupport.asLong(row.get("folder_id"));
+            long size = StatsSupport.asLong(row.get("size_bytes"));
+            long count = StatsSupport.asLong(row.get("cnt"));
+            if (folderId == 0L) {
+                rootSize += size;
+                rootCount += count;
+                continue;
+            }
+            FolderNode node = nodes.get(folderId);
+            while (node != null) {
+                node.size += size;
+                node.count += count;
+                node = node.parentId == null ? null : nodes.get(node.parentId);
+            }
+        }
+        List<AdminDashboardVO.RankItem> items = new ArrayList<>();
+        if (rootSize > 0 || rootCount > 0) {
+            items.add(rank(0L, "根目录", "直接位于根目录的文件", rootSize, rootCount));
+        }
+        for (FolderNode node : nodes.values()) {
+            if (node.size > 0 || node.count > 0) {
+                items.add(rank(node.id, node.name, node.path, node.size, node.count));
+            }
+        }
+        items.sort(Comparator.comparingLong(AdminDashboardVO.RankItem::getSizeBytes).reversed());
+        if (items.size() <= 10) {
+            return items;
+        }
+        List<AdminDashboardVO.RankItem> result = new ArrayList<>(items.subList(0, 10));
+        long restSize = 0L;
+        long restCount = 0L;
+        for (AdminDashboardVO.RankItem item : items.subList(10, items.size())) {
+            restSize += item.getSizeBytes();
+            restCount += item.getCount();
+        }
+        result.add(rank(null, "其他", "其余 " + (items.size() - 10) + " 个目录合并", restSize, restCount));
+        return result;
+    }
+
+    private List<AdminDashboardVO.RankItem> buildTopFiles(List<Map<String, Object>> rows) {
+        List<AdminDashboardVO.RankItem> items = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            String owner = StatsSupport.asString(row.get("username"));
+            String time = StatsSupport.dateTimeText(StatsSupport.asLocalDateTime(row.get("create_time")));
+            items.add(rank(StatsSupport.asLong(row.get("id")), StatsSupport.asString(row.get("name")),
+                    (owner == null ? "未知账号" : owner) + (time == null ? "" : " · " + time),
+                    StatsSupport.asLong(row.get("size_bytes")), 1L));
+        }
+        return items;
+    }
+
+    private List<AdminDashboardVO.Bucket> buildSizeBuckets(List<Map<String, Object>> rows) {
+        String[] labels = {"< 1 MB", "1–10 MB", "10–100 MB", "100 MB–1 GB", "> 1 GB"};
+        long[] counts = new long[labels.length];
+        long[] sizes = new long[labels.length];
+        for (Map<String, Object> row : rows) {
+            int index = StatsSupport.asInt(row.get("bucket"));
+            if (index >= 0 && index < labels.length) {
+                counts[index] = StatsSupport.asLong(row.get("cnt"));
+                sizes[index] = StatsSupport.asLong(row.get("size_bytes"));
+            }
+        }
+        List<AdminDashboardVO.Bucket> buckets = new ArrayList<>(labels.length);
+        for (int i = 0; i < labels.length; i++) {
+            AdminDashboardVO.Bucket bucket = new AdminDashboardVO.Bucket();
+            bucket.setLabel(labels[i]);
+            bucket.setCount(counts[i]);
+            bucket.setSizeBytes(sizes[i]);
+            buckets.add(bucket);
+        }
+        return buckets;
+    }
+
+    private List<AdminDashboardVO.Slice> buildShareStatus(List<Map<String, Object>> rows) {
+        Map<String, Long> counts = new HashMap<>();
+        long total = 0L;
+        for (Map<String, Object> row : rows) {
+            String state = StatsSupport.asString(row.get("state"));
+            long count = StatsSupport.asLong(row.get("cnt"));
+            counts.put(state, count);
+            total += count;
+        }
+        LinkedHashMap<String, String> labels = new LinkedHashMap<>();
+        labels.put("active", "有效");
+        labels.put("expiring", "3 天内到期");
+        labels.put("expired", "已过期");
+        labels.put("cancelled", "已取消");
+        labels.put("exhausted", "次数用尽");
+        List<AdminDashboardVO.Slice> slices = new ArrayList<>();
+        long grandTotal = total;
+        labels.forEach((key, label) -> {
+            long count = counts.getOrDefault(key, 0L);
+            AdminDashboardVO.Slice slice = new AdminDashboardVO.Slice();
+            slice.setKey(key);
+            slice.setLabel(label);
+            slice.setCount(count);
+            slice.setRatio(StatsSupport.ratio(count, grandTotal));
+            slices.add(slice);
+        });
+        return slices;
+    }
+
+    private List<AdminDashboardVO.RankItem> buildTopShares(List<Map<String, Object>> rows) {
+        List<AdminDashboardVO.RankItem> items = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            String username = StatsSupport.asString(row.get("username"));
+            items.add(rank(StatsSupport.asLong(row.get("id")), StatsSupport.asString(row.get("share_code")),
+                    username == null ? "未知账号" : username, 0L, StatsSupport.asLong(row.get("cnt"))));
+        }
+        return items;
+    }
+
+    /** 10 分钟滑动窗口：同 IP 同分享下载成功 ≥3 次，或提取码错误 ≥5 次。 */
+    private List<AdminDashboardVO.AnomalyItem> buildAnomalies(List<Map<String, Object>> rows) {
+        LinkedHashMap<String, List<AccessEvent>> groups = new LinkedHashMap<>();
+        for (Map<String, Object> row : rows) {
+            AccessEvent event = new AccessEvent();
+            event.shareId = StatsSupport.asLong(row.get("share_id"));
+            event.shareCode = StatsSupport.asString(row.get("share_code"));
+            event.ip = StatsSupport.asString(row.get("visitor_ip"));
+            event.action = StatsSupport.asString(row.get("action"));
+            event.success = StatsSupport.asInt(row.get("success"));
+            event.detail = StatsSupport.asString(row.get("detail"));
+            event.time = StatsSupport.asLocalDateTime(row.get("create_time"));
+            if (event.time == null) {
+                continue;
+            }
+            String key = event.shareId + "|" + event.ip;
+            groups.computeIfAbsent(key, k -> new ArrayList<>()).add(event);
+        }
+        List<AdminDashboardVO.AnomalyItem> items = new ArrayList<>();
+        for (List<AccessEvent> events : groups.values()) {
+            Deque<LocalDateTime> downloads = new ArrayDeque<>();
+            Deque<LocalDateTime> verifyFails = new ArrayDeque<>();
+            long maxDownloads = 0L;
+            long maxFails = 0L;
+            LocalDateTime lastDownload = null;
+            LocalDateTime lastFail = null;
+            AccessEvent sample = events.get(0);
+            for (AccessEvent event : events) {
+                LocalDateTime threshold = event.time.minusMinutes(10);
+                if ("DOWNLOAD".equals(event.action) && event.success == 1) {
+                    downloads.addLast(event.time);
+                    while (!downloads.isEmpty() && downloads.peekFirst().isBefore(threshold)) {
+                        downloads.removeFirst();
+                    }
+                    if (downloads.size() > maxDownloads) {
+                        maxDownloads = downloads.size();
+                        lastDownload = event.time;
+                    }
+                } else if ("VIEW".equals(event.action) && event.success == 0 && "verify-fail".equals(event.detail)) {
+                    verifyFails.addLast(event.time);
+                    while (!verifyFails.isEmpty() && verifyFails.peekFirst().isBefore(threshold)) {
+                        verifyFails.removeFirst();
+                    }
+                    if (verifyFails.size() > maxFails) {
+                        maxFails = verifyFails.size();
+                        lastFail = event.time;
+                    }
+                }
+            }
+            if (maxDownloads >= 3) {
+                items.add(anomaly(sample, maxDownloads, "download", lastDownload));
+            }
+            if (maxFails >= 5) {
+                items.add(anomaly(sample, maxFails, "verify-fail", lastFail));
+            }
+        }
+        items.sort(Comparator.comparingLong(AdminDashboardVO.AnomalyItem::getHits).reversed());
+        return items.size() > 10 ? new ArrayList<>(items.subList(0, 10)) : items;
+    }
+
+    private AdminDashboardVO.AnomalyItem anomaly(AccessEvent sample, long hits, String reason, LocalDateTime lastTime) {
+        AdminDashboardVO.AnomalyItem item = new AdminDashboardVO.AnomalyItem();
+        item.setIp(sample.ip);
+        item.setShareId(sample.shareId);
+        item.setShareCode(sample.shareCode);
+        item.setHits(hits);
+        item.setReason(reason);
+        item.setLastTime(StatsSupport.dateTimeText(lastTime));
+        return item;
+    }
+
+    private AdminDashboardVO.RankItem rank(Long id, String label, String detail, long sizeBytes, long count) {
+        AdminDashboardVO.RankItem item = new AdminDashboardVO.RankItem();
+        item.setId(id);
+        item.setLabel(label);
+        item.setDetail(detail);
+        item.setSizeBytes(sizeBytes);
+        item.setCount(count);
+        return item;
+    }
+
+    private static final class FolderNode {
+        private final long id;
+        private final Long parentId;
+        private final String name;
+        private final String path;
+        private long size;
+        private long count;
+
+        private FolderNode(long id, Long parentId, String name, String path) {
+            this.id = id;
+            this.parentId = parentId;
+            this.name = name;
+            this.path = path;
+        }
+    }
+
+    private static final class AccessEvent {
+        private long shareId;
+        private String shareCode;
+        private String ip;
+        private String action;
+        private int success;
+        private String detail;
+        private LocalDateTime time;
     }
 
     @Override

@@ -32,6 +32,11 @@ export function getAdminStats() {
   return request.get('/admin/stats')
 }
 
+/** 数据可视化聚合（docs/15）。 */
+export function getAdminDashboard() {
+  return request.get('/admin/dashboard')
+}
+
 export function listAdminConfigs() {
   return request.get('/admin/configs')
 }

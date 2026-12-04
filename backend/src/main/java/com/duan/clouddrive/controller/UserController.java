@@ -4,6 +4,7 @@ import com.duan.clouddrive.common.Result;
 import com.duan.clouddrive.dto.ChangePasswordRequest;
 import com.duan.clouddrive.dto.UpdateProfileRequest;
 import com.duan.clouddrive.service.UserService;
+import com.duan.clouddrive.vo.UserOverviewVO;
 import com.duan.clouddrive.vo.UserVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -27,6 +28,12 @@ public class UserController {
     @GetMapping("/me")
     public Result<UserVO> me() {
         return Result.success(userService.getMe());
+    }
+
+    @Operation(summary = "我的空间概览")
+    @GetMapping("/me/overview")
+    public Result<UserOverviewVO> overview() {
+        return Result.success(userService.overview());
     }
 
     @Operation(summary = "修改个人资料")

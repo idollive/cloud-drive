@@ -247,88 +247,245 @@
               <header class="stats-head">
                 <div>
                   <h2 id="stats-heading">全站数据概览</h2>
-                  <p class="stats-sub">容量、分享与使用情况的累计快照</p>
+                  <p class="stats-sub">容量、分享与使用情况；已用容量不含回收站与历史版本</p>
                 </div>
-                <p v-if="statsUpdatedAt" class="stats-stamp">更新于 {{ statsUpdatedAt }}</p>
+                <div class="stats-head-actions">
+                  <p v-if="statsUpdatedAt" class="stats-stamp">更新于 {{ statsUpdatedAt }}</p>
+                  <el-button :icon="Refresh" @click="loadStats">刷新</el-button>
+                </div>
               </header>
 
-              <div class="stats-body">
-                <section class="storage-block">
-                  <p class="block-label">文件总容量</p>
-                  <p class="storage-value">
-                    {{ statValues.fileSizeTotal == null ? '—' : formatSize(statValues.fileSizeTotal) }}
-                  </p>
-                  <div class="ladder-row">
-                    <span class="ladder-caption">容量量级</span>
-                    <div class="unit-ladder" aria-hidden="true">
-                      <span
-                        v-for="(unit, index) in unitLevels"
-                        :key="unit"
-                        class="unit-tick"
-                        :class="{ 'is-active': index === derived.magnitude }"
-                      >
-                        {{ unit }}
-                      </span>
-                    </div>
-                  </div>
-                  <p class="block-note">
-                    共 <strong>{{ formatCount(statValues.fileCount) }}</strong> 个文件 · 平均每个文件
-                    {{ derived.avgFileSize }}
-                  </p>
-                </section>
+              <div class="kpi-grid">
+                <StatCard
+                  label="用户总数"
+                  :value="formatCount(kpi.userCount)"
+                  :hint="`禁用 ${formatCount(kpi.disabledUserCount)} 个`"
+                  tone="primary"
+                />
+                <StatCard
+                  label="文件总数"
+                  :value="formatCount(kpi.fileCount)"
+                  :hint="`目录 ${formatCount(kpi.folderCount)} 个`"
+                />
+                <StatCard
+                  label="逻辑占用"
+                  :value="formatSize(kpi.fileSizeTotal)"
+                  hint="不含回收站与历史版本"
+                  tone="success"
+                />
+                <StatCard
+                  label="有效分享"
+                  :value="formatCount(kpi.activeShareCount)"
+                  :hint="`共 ${formatCount(kpi.shareCount)} 个`"
+                />
+                <StatCard
+                  label="累计下载"
+                  :value="formatCount(kpi.downloadCountTotal)"
+                  hint="仅分享下载"
+                  tone="warning"
+                />
+                <StatCard
+                  label="今日上传"
+                  :value="formatSize(kpi.todayUploadSize)"
+                  :hint="`${formatCount(kpi.todayUploadCount)} 个文件`"
+                />
+              </div>
 
-                <section class="share-block" aria-labelledby="share-heading">
-                  <div class="block-row">
-                    <h3 id="share-heading" class="block-label">分享有效性</h3>
-                    <span class="block-figure">
-                      {{ formatCount(statValues.activeShareCount) }} / {{ formatCount(statValues.shareCount) }}
-                    </span>
-                  </div>
-                  <div
-                    class="split-bar"
-                    role="img"
-                    :aria-label="`有效分享 ${formatCount(statValues.activeShareCount)} 个，共 ${formatCount(statValues.shareCount)} 个，占比 ${derived.activeRate}%`"
-                  >
-                    <span class="split-fill" :style="{ width: derived.activeRate + '%' }"></span>
-                  </div>
-                  <ul class="split-legend">
-                    <li>
-                      <span class="dot dot-active" aria-hidden="true"></span>
-                      有效分享
-                      <span class="split-value">{{ formatCount(statValues.activeShareCount) }} 个 · {{ derived.activeRate }}%</span>
-                    </li>
-                    <li>
-                      <span class="dot" aria-hidden="true"></span>
-                      已失效
-                      <span class="split-value">{{ formatCount(derived.failedShareCount) }} 个 · {{ derived.failedRate }}%</span>
-                    </li>
-                  </ul>
-                  <p class="block-note">平均每个分享被下载 {{ derived.avgDownloads }} 次</p>
+              <div class="chart-grid">
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>近 30 天上传</h3>
+                    <p>按合并完成时间归属</p>
+                  </header>
+                  <LineChart
+                    :series="uploadSeries"
+                    :labels="uploadLabels"
+                    :value-formatter="formatSize"
+                    aria-label="近 30 天上传容量趋势"
+                  />
+                </section>
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>近 30 天下载</h3>
+                    <p>分享下载成功次数</p>
+                  </header>
+                  <LineChart
+                    :series="downloadSeries"
+                    :labels="downloadLabels"
+                    :value-formatter="formatCount"
+                    aria-label="近 30 天分享下载趋势"
+                  />
                 </section>
               </div>
 
-              <dl class="stats-index">
-                <div class="index-item">
-                  <dt>用户总数</dt>
-                  <dd>{{ formatCount(statValues.userCount) }}</dd>
-                  <p class="index-note">人均 {{ derived.filesPerUser }} 个文件</p>
+              <div class="chart-grid">
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>文件类型占用</h3>
+                    <p>按逻辑容量，与总量同口径</p>
+                  </header>
+                  <BarChart
+                    :items="typeItems"
+                    stacked
+                    :value-formatter="formatSize"
+                    aria-label="文件类型占用构成"
+                    empty-text="暂无可分类的文件"
+                  />
+                </section>
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>大小分布</h3>
+                    <p>5 档，左闭右开</p>
+                  </header>
+                  <BarChart
+                    :items="sizeItems"
+                    orientation="vertical"
+                    :value-formatter="formatCount"
+                    aria-label="文件大小分布"
+                    empty-text="暂无可统计的文件"
+                  />
+                </section>
+              </div>
+
+              <div class="chart-grid">
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>目录占用 TOP10</h3>
+                    <p>按目录子树聚合，根目录单列</p>
+                  </header>
+                  <BarChart
+                    :items="folderItems"
+                    :value-formatter="formatSize"
+                    aria-label="目录占用排行"
+                    empty-text="暂无可统计的目录"
+                  />
+                </section>
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>大文件 TOP10</h3>
+                    <p>按单文件占用降序</p>
+                  </header>
+                  <BarChart
+                    :items="fileItems"
+                    :value-formatter="formatSize"
+                    aria-label="大文件排行"
+                    empty-text="暂无文件"
+                  />
+                </section>
+              </div>
+
+              <div class="chart-grid">
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>分享状态</h3>
+                    <p>有效 / 3 天内到期 / 已过期 / 已取消 / 次数用尽</p>
+                  </header>
+                  <BarChart
+                    :items="shareStatusItems"
+                    stacked
+                    :value-formatter="formatCount"
+                    aria-label="分享状态构成"
+                    empty-text="暂无分享"
+                  />
+                </section>
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>近 7 天下载 TOP10 分享</h3>
+                    <p>同一访客多次计</p>
+                  </header>
+                  <BarChart
+                    :items="topShareItems"
+                    :value-formatter="formatCount"
+                    aria-label="分享下载排行"
+                    empty-text="近 7 天没有下载"
+                  />
+                </section>
+              </div>
+
+              <section class="chart-card">
+                <header class="chart-head">
+                  <h3>账号用量</h3>
+                  <p>已用不含回收站；配额为 0 表示不限</p>
+                </header>
+                <div class="stats-table-wrap">
+                  <table class="stats-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">账号</th>
+                        <th scope="col">已用</th>
+                        <th scope="col">回收站</th>
+                        <th scope="col">配额</th>
+                        <th scope="col">占比</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="row in userUsage" :key="row.userId">
+                        <th scope="row">{{ row.username }}</th>
+                        <td>{{ formatSize(row.usedBytes) }}</td>
+                        <td>{{ formatSize(row.recycleBytes) }}</td>
+                        <td>{{ row.quotaBytes > 0 ? formatSize(row.quotaBytes) : '不限' }}</td>
+                        <td class="usage-cell">
+                          <el-progress
+                            :percentage="Math.min(100, row.ratio)"
+                            :stroke-width="6"
+                            :show-text="false"
+                          />
+                          <span>{{ row.quotaBytes > 0 ? row.ratio + '%' : '—' }}</span>
+                        </td>
+                      </tr>
+                      <tr v-if="!userUsage.length">
+                        <td colspan="5" class="table-empty">暂无账号</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-                <div class="index-item">
-                  <dt>分享总数</dt>
-                  <dd>{{ formatCount(statValues.shareCount) }}</dd>
-                  <p class="index-note">其中有效 {{ formatCount(statValues.activeShareCount) }} 个</p>
-                </div>
-                <div class="index-item">
-                  <dt>下载总次数</dt>
-                  <dd>{{ formatCount(statValues.downloadCountTotal) }}</dd>
-                  <p class="index-note">平均每个分享 {{ derived.avgDownloads }} 次</p>
-                </div>
-                <div class="index-item">
-                  <dt>操作日志数</dt>
-                  <dd>{{ formatCount(statValues.logCount) }}</dd>
-                  <p class="index-note">人均 {{ derived.logsPerUser }} 条</p>
-                </div>
-              </dl>
+              </section>
+
+              <div class="chart-grid">
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>疑似批量抓取</h3>
+                    <p>同一 IP 对同一分享 10 分钟内下载成功 ≥3 次，或提取码错误 ≥5 次；IP 已脱敏</p>
+                  </header>
+                  <div v-if="anomalies.length" class="stats-table-wrap">
+                    <table class="stats-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">IP</th>
+                          <th scope="col">分享码</th>
+                          <th scope="col">命中</th>
+                          <th scope="col">最近</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr v-for="(row, index) in anomalies" :key="index">
+                          <th scope="row">{{ row.ip }}</th>
+                          <td>{{ row.shareCode }}</td>
+                          <td>{{ row.reason === 'download' ? `下载 ${row.hits} 次` : `提取码错误 ${row.hits} 次` }}</td>
+                          <td>{{ row.lastTime }}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p v-else class="chart-empty">近 7 天没有发现异常下载</p>
+                </section>
+                <section class="chart-card">
+                  <header class="chart-head">
+                    <h3>回收站</h3>
+                    <p>保留期 {{ recycle.retentionDays || 0 }} 天</p>
+                  </header>
+                  <div class="recycle-figures">
+                    <div>
+                      <span class="recycle-label">数量</span>
+                      <strong>{{ formatCount(recycle.count) }}</strong>
+                    </div>
+                    <div>
+                      <span class="recycle-label">占用</span>
+                      <strong>{{ formatSize(recycle.sizeBytes) }}</strong>
+                    </div>
+                  </div>
+                </section>
+              </div>
             </section>
           </el-tab-pane>
 
@@ -384,7 +541,7 @@ import { ArrowLeft, Refresh } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import {
   cancelAdminShare,
-  getAdminStats,
+  getAdminDashboard,
   listAdminConfigs,
   listAdminLogs,
   listAdminShares,
@@ -396,6 +553,7 @@ import {
 } from '../api/admin'
 import { formatSize, formatTime } from '../utils/format'
 import { AppErrorState, AppPageHeader, AppSkeleton, AppTable } from '../components/ui'
+import { BarChart, LineChart, StatCard } from '../components/charts'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -440,53 +598,67 @@ const stats = ref(null)
 const statsLoading = ref(false)
 const statsError = ref('')
 const statsUpdatedAt = ref('')
-const unitLevels = ['B', 'KB', 'MB', 'GB', 'TB']
-
-const statValues = computed(() => {
-  const data = stats.value || {}
-  return {
-    userCount: data.userCount,
-    fileCount: data.fileCount,
-    fileSizeTotal: data.fileSizeTotal,
-    shareCount: data.shareCount,
-    activeShareCount: data.activeShareCount,
-    downloadCountTotal: data.downloadCountTotal,
-    logCount: data.logCount
-  }
-})
-
-function toNumber(value) {
-  const number = Number(value)
-  return Number.isFinite(number) ? number : 0
-}
+const kpi = computed(() => stats.value?.kpi || {})
+const uploadLabels = computed(() => (stats.value?.uploadTrend || []).map((point) => point.date))
+const uploadSeries = computed(() => [
+  { name: '上传容量', values: (stats.value?.uploadTrend || []).map((point) => point.sizeBytes) }
+])
+const downloadLabels = computed(() => (stats.value?.downloadTrend || []).map((point) => point.date))
+const downloadSeries = computed(() => [
+  { name: '下载次数', values: (stats.value?.downloadTrend || []).map((point) => point.count) }
+])
+const typeItems = computed(() =>
+  (stats.value?.typeDistribution || []).map((slice) => ({
+    label: slice.label,
+    value: slice.sizeBytes,
+    ratio: slice.ratio,
+    detail: `${formatCount(slice.count)} 个文件`
+  }))
+)
+const sizeItems = computed(() =>
+  (stats.value?.sizeDistribution || []).map((bucket) => ({
+    label: bucket.label,
+    value: bucket.count,
+    detail: formatSize(bucket.sizeBytes)
+  }))
+)
+const folderItems = computed(() =>
+  (stats.value?.topFolders || []).map((item) => ({
+    label: item.label,
+    value: item.sizeBytes,
+    detail: item.detail
+  }))
+)
+const fileItems = computed(() =>
+  (stats.value?.topFiles || []).map((item) => ({
+    label: item.label,
+    value: item.sizeBytes,
+    detail: item.detail
+  }))
+)
+const shareStatusItems = computed(() =>
+  (stats.value?.shareStatus || []).map((slice) => ({
+    label: slice.label,
+    value: slice.count,
+    ratio: slice.ratio
+  }))
+)
+const topShareItems = computed(() =>
+  (stats.value?.topShares || []).map((item) => ({
+    label: item.label,
+    value: item.count,
+    detail: item.detail
+  }))
+)
+const userUsage = computed(() => stats.value?.userUsage || [])
+const anomalies = computed(() => stats.value?.anomalies || [])
+const recycle = computed(() => stats.value?.recycle || {})
 
 function formatCount(value) {
   if (value === null || value === undefined || value === '') return '—'
   const number = Number(value)
   return Number.isFinite(number) ? new Intl.NumberFormat('zh-CN').format(number) : String(value)
 }
-
-const derived = computed(() => {
-  const values = statValues.value
-  const shareCount = toNumber(values.shareCount)
-  const activeShareCount = toNumber(values.activeShareCount)
-  const fileCount = toNumber(values.fileCount)
-  const userCount = toNumber(values.userCount)
-  const byteTotal = toNumber(values.fileSizeTotal)
-  const downloads = toNumber(values.downloadCountTotal)
-  const logs = toNumber(values.logCount)
-  const activeRate = shareCount > 0 ? Math.round((activeShareCount / shareCount) * 100) : 0
-  return {
-    activeRate,
-    failedRate: shareCount > 0 ? 100 - activeRate : 0,
-    failedShareCount: Math.max(shareCount - activeShareCount, 0),
-    avgFileSize: fileCount > 0 ? formatSize(Math.round(byteTotal / fileCount)) : '—',
-    avgDownloads: shareCount > 0 ? (downloads / shareCount).toFixed(1) : '—',
-    filesPerUser: userCount > 0 ? (fileCount / userCount).toFixed(1) : '—',
-    logsPerUser: userCount > 0 ? Math.round(logs / userCount) : '—',
-    magnitude: byteTotal > 0 ? Math.min(unitLevels.length - 1, Math.floor(Math.log(byteTotal) / Math.log(1024))) : 0
-  }
-})
 
 // 配置
 const configs = ref([])
@@ -636,7 +808,7 @@ async function loadStats() {
   statsLoading.value = true
   statsError.value = ''
   try {
-    const res = await getAdminStats()
+    const res = await getAdminDashboard()
     stats.value = res.data || null
     statsUpdatedAt.value = new Date().toLocaleString('zh-CN', {
       month: '2-digit',
@@ -821,212 +993,138 @@ onMounted(async () => {
   white-space: nowrap;
 }
 
-.stats-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: var(--cd-space-6);
-  padding: var(--cd-space-5) 0;
-}
-
-.storage-block,
-.share-block {
+.stats-head-actions {
   display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.block-label {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--cd-color-ink-soft);
-}
-
-.storage-value {
-  margin: var(--cd-space-2) 0 0;
-  font-family: var(--cd-font-mono);
-  font-size: clamp(34px, 4.2vw, 52px);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
-  color: var(--cd-color-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.ladder-row {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--cd-space-4);
-  margin-top: var(--cd-space-3);
-}
-
-.ladder-caption {
-  flex: none;
-  font-size: 12px;
-  color: var(--cd-color-ink-muted);
-  white-space: nowrap;
-}
-
-.unit-ladder {
-  display: flex;
-  flex: 1;
-  gap: 2px;
-}
-
-.unit-tick {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  font-family: var(--cd-font-mono);
-  font-size: 12px;
-  color: var(--cd-color-ink-soft);
-}
-
-.unit-tick::before {
-  content: '';
-  height: 4px;
-  border-radius: 2px;
-  background: var(--cd-color-border);
-}
-
-.unit-tick.is-active {
-  color: var(--cd-color-primary);
-  font-weight: 600;
-}
-
-.unit-tick.is-active::before {
-  background: var(--cd-color-primary);
-}
-
-.block-note {
-  margin: var(--cd-space-3) 0 0;
-  font-size: 13px;
-  color: var(--cd-color-ink-muted);
-}
-
-.storage-block .block-note,
-.share-block .block-note {
-  margin-top: auto;
-  padding-top: var(--cd-space-3);
-}
-
-.block-note strong {
-  color: var(--cd-color-ink);
-  font-weight: 600;
-}
-
-.share-block {
-  padding-left: var(--cd-space-6);
-  border-left: 1px solid var(--cd-color-border);
-}
-
-.block-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: var(--cd-space-3);
 }
 
-.block-figure {
-  font-family: var(--cd-font-mono);
-  font-size: 13px;
-  color: var(--cd-color-ink-muted);
-  font-variant-numeric: tabular-nums;
+.stats-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cd-space-5);
 }
 
-.split-bar {
-  height: 10px;
-  margin-top: var(--cd-space-3);
-  overflow: hidden;
-  border-radius: 999px;
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--cd-space-3);
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cd-space-4);
+}
+
+.chart-card {
+  min-width: 0;
+  padding: var(--cd-space-4);
+  background: var(--cd-color-surface);
+  border: 1px solid var(--cd-color-border);
+  border-radius: var(--cd-radius-md);
+}
+
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cd-space-2);
+  margin-bottom: var(--cd-space-3);
+}
+
+.chart-head h3 {
+  margin: 0;
+  color: var(--cd-color-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chart-head p {
+  margin: 0;
+  color: var(--cd-color-ink-muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.stats-table-wrap {
+  overflow-x: auto;
+}
+
+.stats-table {
+  width: 100%;
+  font-size: 12px;
+  border-collapse: collapse;
+}
+
+.stats-table th,
+.stats-table td {
+  padding: 8px 10px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--cd-color-border);
+}
+
+.stats-table thead th {
+  color: var(--cd-color-ink-muted);
+  font-weight: 600;
   background: var(--cd-color-surface-muted);
 }
 
-.split-fill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--cd-color-primary);
-  transition: width var(--cd-duration-base) var(--cd-ease);
-}
-
-.split-legend {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--cd-space-2);
-  margin: var(--cd-space-3) 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 13px;
+.stats-table tbody th {
   color: var(--cd-color-ink-soft);
+  font-weight: 500;
 }
 
-.split-legend li {
+.stats-table td:nth-child(2),
+.stats-table td:nth-child(3) {
+  font-family: var(--cd-font-mono);
+}
+
+.usage-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--cd-space-2);
+  min-width: 140px;
 }
 
-.split-value {
-  margin-left: auto;
-  font-family: var(--cd-font-mono);
-  color: var(--cd-color-ink);
-  font-variant-numeric: tabular-nums;
+.usage-cell .el-progress {
+  flex: 1;
 }
 
-.dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--cd-color-border);
-}
-
-.dot-active {
-  background: var(--cd-color-primary);
-}
-
-.stats-index {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  border-top: 1px solid var(--cd-color-border);
-}
-
-.index-item {
-  min-width: 0;
-  padding: var(--cd-space-4) var(--cd-space-4) 0 0;
-  border-right: 1px solid var(--cd-color-border);
-}
-
-.index-item:not(:first-child) {
-  padding-left: var(--cd-space-4);
-}
-
-.index-item:last-child {
-  border-right: none;
-}
-
-.index-item dt {
-  font-size: 13px;
-  color: var(--cd-color-ink-soft);
-}
-
-.index-item dd {
-  margin: var(--cd-space-2) 0 0;
-  font-family: var(--cd-font-mono);
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.1;
-  color: var(--cd-color-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.index-note {
-  margin: 6px 0 0;
-  font-size: 12px;
+.table-empty {
+  padding: var(--cd-space-5);
   color: var(--cd-color-ink-muted);
+  text-align: center;
+}
+
+.chart-empty {
+  margin: 0;
+  padding: var(--cd-space-5) 0;
+  color: var(--cd-color-ink-muted);
+  font-size: 13px;
+  text-align: center;
+  background: var(--cd-color-surface-muted);
+  border-radius: var(--cd-radius-md);
+}
+
+.recycle-figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cd-space-4);
+}
+
+.recycle-label {
+  color: var(--cd-color-ink-muted);
+  font-size: 12px;
+}
+
+.recycle-figures strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--cd-color-ink);
+  font-family: var(--cd-font-mono);
+  font-size: 22px;
 }
 
 /* F1/F5: token-driven page shell, data hierarchy and mobile filters. */
@@ -1042,30 +1140,8 @@ onMounted(async () => {
 }
 
 @media (max-width: 1100px) {
-  .stats-body {
+  .chart-grid {
     grid-template-columns: 1fr;
-    gap: var(--cd-space-5);
-  }
-
-  .share-block {
-    padding-top: var(--cd-space-5);
-    padding-left: 0;
-    border-top: 1px solid var(--cd-color-border);
-    border-left: none;
-  }
-
-  .stats-index {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .index-item:nth-child(2) {
-    border-right: none;
-  }
-
-  .index-item:nth-child(3),
-  .index-item:nth-child(4) {
-    padding-top: var(--cd-space-4);
-    border-top: 1px solid var(--cd-color-border);
   }
 }
 
@@ -1092,8 +1168,26 @@ onMounted(async () => {
     gap: var(--cd-space-2);
   }
 
+  .stats-head-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
   .stats-stamp {
     white-space: normal;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .chart-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chart-head p {
+    text-align: left;
   }
 
   .pager :deep(.el-pagination__sizes) {
@@ -1102,23 +1196,8 @@ onMounted(async () => {
 }
 
 @media (max-width: 600px) {
-  .stats-index {
+  .kpi-grid {
     grid-template-columns: 1fr;
-  }
-
-  .index-item {
-    padding: var(--cd-space-4) 0 0;
-    border-right: none;
-    border-top: 1px solid var(--cd-color-border);
-  }
-
-  .index-item:first-child {
-    padding-top: 0;
-    border-top: none;
-  }
-
-  .index-item:not(:first-child) {
-    padding-left: 0;
   }
 }
 </style>

@@ -18,6 +18,11 @@ const routes = [
     component: () => import('../views/MyShares.vue')
   },
   {
+    path: '/space',
+    name: 'SpaceOverview',
+    component: () => import('../views/SpaceOverview.vue')
+  },
+  {
     path: '/admin',
     name: 'Admin',
     component: () => import('../views/Admin.vue'),
