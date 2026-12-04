@@ -9,6 +9,7 @@ import com.duan.clouddrive.dto.AdminUserStatusRequest;
 import com.duan.clouddrive.service.AdminService;
 import com.duan.clouddrive.vo.AdminConfigVO;
 import com.duan.clouddrive.vo.AdminDashboardVO;
+import com.duan.clouddrive.vo.AdminFileVO;
 import com.duan.clouddrive.vo.AdminShareVO;
 import com.duan.clouddrive.vo.AdminStatsVO;
 import com.duan.clouddrive.vo.AdminUserVO;
@@ -107,6 +108,17 @@ public class AdminController {
     @GetMapping("/dashboard")
     public Result<AdminDashboardVO> dashboard() {
         return Result.success(adminService.dashboard());
+    }
+
+    @Operation(summary = "全站文件下钻")
+    @GetMapping("/files")
+    public Result<List<AdminFileVO>> files(@RequestParam(required = false) String category,
+                                           @RequestParam(required = false) Long sizeMin,
+                                           @RequestParam(required = false) Long sizeMax,
+                                           @RequestParam(required = false) String keyword,
+                                           @RequestParam(required = false) Long folderId,
+                                           @RequestParam(defaultValue = "50") int limit) {
+        return Result.success(adminService.searchFiles(category, sizeMin, sizeMax, keyword, folderId, limit));
     }
 
     @Operation(summary = "系统配置列表")

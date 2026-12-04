@@ -400,6 +400,13 @@ class AdminFlowTest {
                 .andExpect(jsonPath("$.data.userUsage").isArray())
                 .andExpect(jsonPath("$.data.recycle.retentionDays").isNumber());
 
+        // 全站文件下钻：类型组筛选返回数组
+        mockMvc.perform(get("/api/v1/admin/files").param("category", "文档").param("limit", "5")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(admin.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data").isArray());
+
         String username = uniqueUsername("ov");
         register(username);
         String token = loginToken(username, PASSWORD);

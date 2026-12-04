@@ -242,7 +242,10 @@
           <!-- 数据统计 -->
           <el-tab-pane label="数据统计" name="stats">
             <AppErrorState v-if="statsError" :message="statsError" @retry="loadStats()" />
-            <AppSkeleton v-else-if="statsLoading && !stats" :rows="7" />
+            <div v-else-if="statsLoading && !stats" class="stats-skeleton">
+              <ChartSkeleton variant="chart" :height="220" />
+              <ChartSkeleton variant="chart" :height="220" />
+            </div>
             <section v-else v-loading="statsLoading" class="stats-dashboard" aria-labelledby="stats-heading">
               <header class="stats-head">
                 <div>
@@ -250,7 +253,7 @@
                   <p class="stats-sub">容量、分享与使用情况；已用容量不含回收站与历史版本</p>
                 </div>
                 <div class="stats-head-actions">
-                  <p v-if="statsUpdatedAt" class="stats-stamp">更新于 {{ statsUpdatedAt }}</p>
+                  <p v-if="statsUpdatedAt" class="stats-stamp" role="status" aria-live="polite">更新于 {{ statsUpdatedAt }}</p>
                   <el-button :icon="Refresh" @click="loadStats">刷新</el-button>
                 </div>
               </header>
@@ -261,7 +264,9 @@
                     <el-icon><Coin /></el-icon>
                   </span>
                   <p class="bento-hero__label">逻辑占用</p>
-                  <p class="bento-hero__value">{{ formatSize(kpi.fileSizeTotal) }}</p>
+                  <p class="bento-hero__value">
+                    <AnimatedNumber :value="Number(kpi.fileSizeTotal) || 0" :formatter="formatSize" />
+                  </p>
                   <p class="bento-hero__meta">
                     文件 {{ formatCount(kpi.fileCount) }} · 目录 {{ formatCount(kpi.folderCount) }}
                   </p>
@@ -275,6 +280,8 @@
                 <StatCard
                   label="用户总数"
                   :value="formatCount(kpi.userCount)"
+                  :numeric-value="Number(kpi.userCount) || 0"
+                  :value-formatter="formatCount"
                   :hint="`禁用 ${formatCount(kpi.disabledUserCount)} 个`"
                   tone="primary"
                   :icon-delay="60"
@@ -284,6 +291,8 @@
                 <StatCard
                   label="有效分享"
                   :value="formatCount(kpi.activeShareCount)"
+                  :numeric-value="Number(kpi.activeShareCount) || 0"
+                  :value-formatter="formatCount"
                   :hint="`共 ${formatCount(kpi.shareCount)} 个`"
                   :icon-delay="120"
                 >
@@ -292,6 +301,8 @@
                 <StatCard
                   label="累计下载"
                   :value="formatCount(kpi.downloadCountTotal)"
+                  :numeric-value="Number(kpi.downloadCountTotal) || 0"
+                  :value-formatter="formatCount"
                   hint="仅分享下载"
                   tone="warning"
                   :icon-delay="180"
@@ -301,6 +312,8 @@
                 <StatCard
                   label="今日上传"
                   :value="formatSize(kpi.todayUploadSize)"
+                  :numeric-value="Number(kpi.todayUploadSize) || 0"
+                  :value-formatter="formatSize"
                   :hint="`${formatCount(kpi.todayUploadCount)} 个文件`"
                   :icon-delay="240"
                 >
@@ -309,6 +322,8 @@
                 <StatCard
                   label="回收站"
                   :value="formatCount(recycle.count)"
+                  :numeric-value="Number(recycle.count) || 0"
+                  :value-formatter="formatCount"
                   :hint="`占用 ${formatSize(recycle.sizeBytes)} · 保留 ${recycle.retentionDays || 0} 天`"
                   tone="danger"
                   :icon-delay="300"
@@ -327,7 +342,9 @@
                     :series="uploadSeries"
                     :labels="uploadLabels"
                     :value-formatter="formatSize"
+                    interactive
                     aria-label="近 30 天上传容量趋势"
+                    @point-click="(point) => openFileDrilldown(point.label + ' · 上传文件', { startTime: point.label + ' 00:00:00', endTime: point.label + ' 23:59:59' })"
                   />
                 </section>
                 <section class="chart-card">
@@ -356,6 +373,7 @@
                     :value-formatter="formatSize"
                     aria-label="文件类型占用构成"
                     empty-text="暂无可分类的文件"
+                    @item-click="(item) => openFileDrilldown(item.label + ' · 文件明细', { category: item.label })"
                   />
                 </section>
                 <section class="chart-card">
@@ -369,6 +387,7 @@
                     :value-formatter="formatCount"
                     aria-label="文件大小分布"
                     empty-text="暂无可统计的文件"
+                    @item-click="(item) => openFileDrilldown(item.label + ' · 文件明细', { sizeMin: item.range[0], sizeMax: item.range[1] ?? undefined })"
                   />
                 </section>
               </div>
@@ -384,6 +403,7 @@
                     :value-formatter="formatSize"
                     aria-label="目录占用排行"
                     empty-text="暂无可统计的目录"
+                    @item-click="(item) => openFileDrilldown(item.label + ' · 文件明细', { folderId: item.id })"
                   />
                 </section>
                 <section class="chart-card">
@@ -396,6 +416,7 @@
                     :value-formatter="formatSize"
                     aria-label="大文件排行"
                     empty-text="暂无文件"
+                    @item-click="(item) => openFileDrilldown(item.label, { keyword: item.label })"
                   />
                 </section>
               </div>
@@ -412,6 +433,7 @@
                     :value-formatter="formatCount"
                     aria-label="分享状态构成"
                     empty-text="暂无分享"
+                    @item-click="(item) => openShareDrilldown(item.label + ' · 分享明细', { status: SHARE_STATUS_FILTER[item.key] })"
                   />
                 </section>
                 <section class="chart-card is-wide">
@@ -424,6 +446,7 @@
                     :value-formatter="formatCount"
                     aria-label="分享下载排行"
                     empty-text="近 7 天没有下载"
+                    @item-click="(item) => openShareDrilldown(item.label + ' · 分享明细', { keyword: item.label })"
                   />
                 </section>
               </div>
@@ -513,6 +536,17 @@
                 </section>
               </div>
             </section>
+
+            <ChartDrilldownDrawer
+              v-model="drill.visible"
+              :title="drill.title"
+              :kind="drill.kind"
+              :rows="drill.rows"
+              :loading="drill.loading"
+              :error="drill.error"
+              :limit="50"
+              @retry="loadDrill"
+            />
           </el-tab-pane>
 
           <!-- 系统配置 -->
@@ -560,7 +594,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Coin, Delete, Download, Refresh, Share, Upload, User } from '@element-plus/icons-vue'
@@ -573,13 +607,14 @@ import {
   listAdminShares,
   listAdminUsers,
   resetUserPassword,
+  searchAdminFiles,
   updateAdminConfigs,
   updateUserQuota,
   updateUserStatus
 } from '../api/admin'
 import { formatSize, formatTime } from '../utils/format'
 import { AppErrorState, AppPageHeader, AppSkeleton, AppTable } from '../components/ui'
-import { BarChart, LineChart, StatCard } from '../components/charts'
+import { AnimatedNumber, BarChart, ChartDrilldownDrawer, ChartSkeleton, LineChart, StatCard } from '../components/charts'
 import { STATUS_COLORS, TEAL_RAMP } from '../components/charts/palette'
 
 const router = useRouter()
@@ -649,11 +684,19 @@ const typeItems = computed(() =>
   }))
 )
 const SIZE_LABELS = ['<1MB', '1–10MB', '10–100MB', '100MB–1GB', '>1GB']
+const SIZE_RANGES = [
+  [0, 1048575],
+  [1048576, 10485759],
+  [10485760, 104857599],
+  [104857600, 1073741823],
+  [1073741824, null]
+]
 const sizeItems = computed(() =>
   (stats.value?.sizeDistribution || []).map((bucket, index) => ({
     label: SIZE_LABELS[index] || bucket.label,
     value: bucket.count,
     color: index === 4 ? 'var(--cd-color-warning)' : TEAL_RAMP[0],
+    range: SIZE_RANGES[index] || [null, null],
     detail: formatSize(bucket.sizeBytes)
   }))
 )
@@ -692,6 +735,59 @@ const topShareItems = computed(() =>
 const userUsage = computed(() => stats.value?.userUsage || [])
 const anomalies = computed(() => stats.value?.anomalies || [])
 const recycle = computed(() => stats.value?.recycle || {})
+
+const SHARE_STATUS_FILTER = { active: 1, expiring: 1, expired: 2, cancelled: 0, exhausted: 1 }
+const drill = reactive({
+  visible: false,
+  title: '',
+  kind: 'file',
+  rows: [],
+  loading: false,
+  error: '',
+  last: null
+})
+
+function openFileDrilldown(title, params) {
+  drill.visible = true
+  drill.title = title
+  drill.kind = 'file'
+  drill.rows = []
+  drill.loading = true
+  drill.error = ''
+  drill.last = { kind: 'file', params }
+  loadDrill()
+}
+
+function openShareDrilldown(title, params) {
+  drill.visible = true
+  drill.title = title
+  drill.kind = 'share'
+  drill.rows = []
+  drill.loading = true
+  drill.error = ''
+  drill.last = { kind: 'share', params }
+  loadDrill()
+}
+
+async function loadDrill() {
+  if (!drill.last) return
+  drill.loading = true
+  drill.error = ''
+  try {
+    if (drill.last.kind === 'file') {
+      const res = await searchAdminFiles({ ...drill.last.params, limit: 50 })
+      drill.rows = res.data || []
+    } else {
+      const res = await listAdminShares({ ...drill.last.params, page: 1, size: 50 })
+      drill.rows = res.data?.records || []
+    }
+  } catch (error) {
+    drill.rows = []
+    drill.error = error?.message || '明细加载失败'
+  } finally {
+    drill.loading = false
+  }
+}
 
 function formatCount(value) {
   if (value === null || value === undefined || value === '') return '—'
@@ -1062,7 +1158,7 @@ onMounted(async () => {
   background: var(--cd-color-surface);
   border: 1px solid var(--cd-color-border);
   border-radius: var(--cd-radius-lg);
-  box-shadow: var(--cd-shadow-1);
+  box-shadow: var(--cd-shadow-2);
 }
 
 .bento-hero::before {
@@ -1108,6 +1204,7 @@ onMounted(async () => {
   margin: 0;
   color: var(--cd-color-ink-soft);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
 
 .bento-hero__foot {
@@ -1139,6 +1236,13 @@ onMounted(async () => {
   gap: var(--cd-space-4);
 }
 
+.stats-skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cd-space-4);
+  padding: var(--cd-space-2) 0;
+}
+
 .chart-bento .is-wide {
   grid-column: span 2;
 }
@@ -1149,6 +1253,7 @@ onMounted(async () => {
   background: var(--cd-color-surface);
   border: 1px solid var(--cd-color-border);
   border-radius: var(--cd-radius-md);
+  box-shadow: var(--cd-shadow-1);
 }
 
 .chart-head {
@@ -1164,6 +1269,7 @@ onMounted(async () => {
   color: var(--cd-color-ink);
   font-size: 14px;
   font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .chart-head p {
@@ -1180,6 +1286,7 @@ onMounted(async () => {
 .stats-table {
   width: 100%;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
   border-collapse: collapse;
 }
 
@@ -1267,6 +1374,10 @@ onMounted(async () => {
 
 @media (max-width: 1100px) {
   .chart-bento {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-skeleton {
     grid-template-columns: 1fr;
   }
 

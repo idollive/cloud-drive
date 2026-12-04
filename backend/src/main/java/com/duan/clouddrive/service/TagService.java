@@ -28,6 +28,6 @@ public interface TagService {
     List<TagVO> setFileTags(Long fileId, SetFileTagsRequest request);
 
     /** 多条件检索当前用户的文件，clamp 分页，结果填充标签。 */
-    PageResult<FileVO> search(String keyword, String type, String startTime, String endTime,
+    PageResult<FileVO> search(String keyword, String type, String category, String startTime, String endTime,
                               Long sizeMin, Long sizeMax, Long tagId, int page, int size);
 }

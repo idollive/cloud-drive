@@ -60,7 +60,7 @@
             </template>
           </el-table-column>
           <template #empty>
-            <AppEmpty description="还没有创建分享">
+            <AppEmpty description="还没有创建分享" art="shares">
               <AppButton type="primary" @click="createVisible = true">创建分享</AppButton>
             </AppEmpty>
           </template>

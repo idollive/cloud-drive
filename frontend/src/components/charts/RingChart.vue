@@ -1,5 +1,5 @@
 <template>
-  <figure class="cd-ring-chart" :aria-label="ariaLabel">
+  <figure class="cd-ring-chart cd-chart-enter" :aria-label="ariaLabel">
     <div class="cd-ring-chart__visual" :style="{ width: size + 'px', height: size + 'px' }">
       <svg :viewBox="`0 0 ${VIEW} ${VIEW}`" role="img" :aria-label="ariaLabel">
         <circle
@@ -19,7 +19,7 @@
           :stroke-width="strokeWidth"
           :stroke-dasharray="circumference"
           :stroke-dashoffset="dashOffset"
-          :style="{ stroke: toneColor }"
+          :style="{ stroke: toneColor, '--cd-ring-start': circumference, '--cd-ring-target': dashOffset }"
           stroke-linecap="round"
           transform="rotate(-90 80 80)"
         />
@@ -121,7 +121,12 @@ const toneColor = computed(() => {
 }
 
 .cd-ring-chart__value {
-  transition: stroke-dashoffset var(--cd-duration-base) var(--cd-ease);
+  stroke-dashoffset: var(--cd-ring-start, 458);
+  transition: stroke-dashoffset 700ms var(--cd-ease);
+}
+
+.cd-chart-enter.is-inview .cd-ring-chart__value {
+  stroke-dashoffset: var(--cd-ring-target, 0);
 }
 
 .cd-ring-chart__center {

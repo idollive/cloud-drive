@@ -10,7 +10,12 @@
     </span>
     <p class="cd-stat-card__label">{{ label }}</p>
     <p class="cd-stat-card__value">
-      {{ value }}<span v-if="unit" class="cd-stat-card__unit">{{ unit }}</span>
+      <AnimatedNumber
+        v-if="numericValue !== null && valueFormatter"
+        :value="numericValue"
+        :formatter="valueFormatter"
+      />
+      <template v-else>{{ value }}<span v-if="unit" class="cd-stat-card__unit">{{ unit }}</span></template>
     </p>
     <p v-if="hint" class="cd-stat-card__hint">{{ hint }}</p>
     <slot />
@@ -18,9 +23,13 @@
 </template>
 
 <script setup>
+import AnimatedNumber from './AnimatedNumber.vue'
+
 defineProps({
   label: { type: String, required: true },
   value: { type: [String, Number], default: '—' },
+  numericValue: { type: Number, default: null },
+  valueFormatter: { type: Function, default: null },
   unit: { type: String, default: '' },
   hint: { type: String, default: '' },
   tone: { type: String, default: 'default' },
@@ -86,9 +95,11 @@ defineProps({
   margin: 0;
   color: var(--cd-color-ink);
   font-family: var(--cd-font-mono);
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 650;
   line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 

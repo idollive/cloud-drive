@@ -8,8 +8,12 @@
     </AppPageHeader>
 
     <AppErrorState v-if="error" :message="error" @retry="load" />
-    <AppSkeleton v-else-if="loading && !overview" :rows="8" />
+    <div v-else-if="loading && !overview" class="space-skeleton">
+      <ChartSkeleton variant="chart" :height="220" />
+      <ChartSkeleton variant="chart" :height="220" />
+    </div>
     <div v-else-if="overview" v-loading="loading" class="space-body">
+      <p class="sr-only" role="status" aria-live="polite">空间数据已更新</p>
       <section class="hero">
         <RingChart
           :value="overview.usedBytes"
@@ -28,7 +32,7 @@
             我的空间
           </p>
           <h2 class="hero-value">
-            {{ formatSize(overview.usedBytes) }}
+            <AnimatedNumber :value="overview.usedBytes" :formatter="formatSize" />
             <span>/ {{ overview.quotaBytes > 0 ? formatSize(overview.quotaBytes) : '不限' }}</span>
           </h2>
           <p class="hero-note">
@@ -93,6 +97,7 @@
             :value-formatter="formatSize"
             aria-label="我的文件类型构成"
             empty-text="你还没有文件，立即上传"
+            @item-click="(item) => openFileDrilldown(item.label + ' · 文件明细', { category: item.label })"
           />
         </section>
         <section class="panel">
@@ -111,6 +116,7 @@
             :value-formatter="formatSize"
             aria-label="近 7 天上传容量"
             empty-text="这周还没有上传"
+            @item-click="(item) => openFileDrilldown(item.label + ' · 上传文件', { startTime: item.date + ' 00:00:00', endTime: item.date + ' 23:59:59' })"
           />
         </section>
       </div>
@@ -149,6 +155,7 @@
             :value-formatter="formatCount"
             aria-label="我的分享状态构成"
             empty-text="还没有分享"
+            @item-click="(item) => openShareDrilldown(item.label + ' · 分享明细', item.key)"
           />
         </section>
       </div>
@@ -209,17 +216,30 @@
         </section>
       </div>
     </div>
+
+    <ChartDrilldownDrawer
+      v-model="drill.visible"
+      :title="drill.title"
+      :kind="drill.kind"
+      :rows="drill.rows"
+      :loading="drill.loading"
+      :error="drill.error"
+      :show-owner="false"
+      @retry="loadDrill"
+    />
   </main>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, Clock, Coin, DataLine, Link, PieChart, Refresh, Share, Tickets, Upload } from '@element-plus/icons-vue'
 import { getMyOverview } from '../api/overview'
+import { searchFiles } from '../api/search'
+import { listShares } from '../api/share'
 import { formatSize } from '../utils/format'
-import { AppErrorState, AppPageHeader, AppSkeleton } from '../components/ui'
-import { BarChart, LineChart, RingChart } from '../components/charts'
+import { AppErrorState, AppPageHeader } from '../components/ui'
+import { AnimatedNumber, BarChart, ChartDrilldownDrawer, ChartSkeleton, LineChart, RingChart } from '../components/charts'
 import { STATUS_COLORS, TEAL_RAMP } from '../components/charts/palette'
 
 const router = useRouter()
@@ -247,6 +267,7 @@ const uploadItems = computed(() =>
     label: point.date,
     value: point.sizeBytes,
     color: TEAL_RAMP[0],
+    date: point.date,
     detail: `${formatCount(point.count)} 个`
   }))
 )
@@ -259,6 +280,7 @@ const shareSeries = computed(() => [
 
 const shareStatusItems = computed(() =>
   (overview.value?.shareStatus || []).map((slice) => ({
+    key: slice.key,
     label: slice.label,
     value: slice.count,
     ratio: slice.ratio,
@@ -270,6 +292,80 @@ const activities = computed(() => overview.value?.activities || [])
 const recommendations = computed(() => overview.value?.recommendations || [])
 const activeUploads = computed(() => overview.value?.activeUploads || [])
 const failedUploads = computed(() => overview.value?.failedUploads || [])
+
+/* === 图表下钻 === */
+const drill = reactive({
+  visible: false,
+  title: '',
+  kind: 'file',
+  rows: [],
+  loading: false,
+  error: '',
+  last: null
+})
+
+function parseTime(value) {
+  if (!value) return 0
+  return new Date(String(value).replace(' ', 'T')).getTime()
+}
+
+function matchesShareState(row, key) {
+  const now = Date.now()
+  const expireAt = parseTime(row.expireTime)
+  const expired = row.status === 2 || (expireAt > 0 && expireAt < now)
+  const cancelled = row.status === 0
+  const exhausted =
+    Number(row.maxDownloads) > 0 && Number(row.downloadCount) >= Number(row.maxDownloads)
+  if (key === 'active') return row.status === 1 && !expired && !exhausted
+  if (key === 'expiring') {
+    return row.status === 1 && !expired && expireAt > 0 && expireAt - now <= 3 * 86400000
+  }
+  if (key === 'expired') return expired
+  if (key === 'cancelled') return cancelled
+  if (key === 'exhausted') return exhausted
+  return true
+}
+
+function openFileDrilldown(title, params) {
+  drill.visible = true
+  drill.title = title
+  drill.kind = 'file'
+  drill.rows = []
+  drill.error = ''
+  drill.last = { kind: 'file', params }
+  loadDrill()
+}
+
+function openShareDrilldown(title, key) {
+  drill.visible = true
+  drill.title = title
+  drill.kind = 'share'
+  drill.rows = []
+  drill.error = ''
+  drill.last = { kind: 'share', key }
+  loadDrill()
+}
+
+async function loadDrill() {
+  if (!drill.last) return
+  drill.loading = true
+  drill.error = ''
+  try {
+    if (drill.last.kind === 'file') {
+      const res = await searchFiles({ ...drill.last.params, page: 1, size: 50 })
+      drill.rows = res.data?.records || []
+    } else {
+      const res = await listShares({ page: 1, size: 100 })
+      drill.rows = (res.data?.records || []).filter((row) =>
+        matchesShareState(row, drill.last.key)
+      )
+    }
+  } catch (err) {
+    drill.error = err?.message || '明细加载失败，请稍后重试'
+  } finally {
+    drill.loading = false
+  }
+}
 
 const ACTIVITY_TITLES = {
   'file:upload': '上传文件',
@@ -332,6 +428,12 @@ onMounted(load)
   display: flex;
   flex-direction: column;
   gap: var(--cd-space-5);
+  margin-top: var(--cd-space-4);
+}
+
+.space-skeleton {
+  display: grid;
+  gap: var(--cd-space-4);
   margin-top: var(--cd-space-4);
 }
 

@@ -4,6 +4,7 @@ import com.duan.clouddrive.common.PageResult;
 import com.duan.clouddrive.dto.AdminConfigUpdateRequest;
 import com.duan.clouddrive.vo.AdminConfigVO;
 import com.duan.clouddrive.vo.AdminDashboardVO;
+import com.duan.clouddrive.vo.AdminFileVO;
 import com.duan.clouddrive.vo.AdminShareVO;
 import com.duan.clouddrive.vo.AdminStatsVO;
 import com.duan.clouddrive.vo.AdminUserVO;
@@ -43,6 +44,10 @@ public interface AdminService {
 
     /** 数据可视化聚合（docs/15 数据可用子集）。 */
     AdminDashboardVO dashboard();
+
+    /** 全站文件下钻：按类型组 / 大小 / 目录 / 关键词筛选。 */
+    List<AdminFileVO> searchFiles(String category, Long sizeMin, Long sizeMax,
+                                  String keyword, Long folderId, int limit);
 
     /** 系统配置列表。 */
     List<AdminConfigVO> listConfigs();

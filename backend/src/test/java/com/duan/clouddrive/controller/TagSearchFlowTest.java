@@ -239,6 +239,14 @@ class TagSearchFlowTest {
                 .andExpect(jsonPath("$.data.total").value(1))
                 .andExpect(jsonPath("$.data.records[0].id").value(txt.getId().intValue()));
 
+        mockMvc.perform(get("/api/v1/search").param("category", "文档")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.total").value(2));
+        mockMvc.perform(get("/api/v1/search").param("category", "其他")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(jsonPath("$.data.total").value(0));
+
         mockMvc.perform(get("/api/v1/search").param("tagId", String.valueOf(tagA))
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(jsonPath("$.data.total").value(1))

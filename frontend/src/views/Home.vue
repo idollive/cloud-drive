@@ -323,7 +323,10 @@
               </template>
             </el-table-column>
             <template #empty>
-              <AppEmpty :description="searchMode ? '没有匹配的文件' : keyword ? '没有匹配的文件' : '此目录暂无内容'">
+              <AppEmpty
+                :description="searchMode ? '没有匹配的文件' : keyword ? '没有匹配的文件' : '此目录暂无内容'"
+                :art="searchMode || keyword ? 'search' : 'files'"
+              >
                 <template v-if="searchMode">
                   <el-button @click="exitSearch">返回文件夹浏览</el-button>
                 </template>

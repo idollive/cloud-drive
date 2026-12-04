@@ -37,6 +37,11 @@ export function getAdminDashboard() {
   return request.get('/admin/dashboard')
 }
 
+/** 全站文件下钻。 */
+export function searchAdminFiles(params) {
+  return request.get('/admin/files', { params })
+}
+
 export function listAdminConfigs() {
   return request.get('/admin/configs')
 }

@@ -1,5 +1,6 @@
 package com.duan.clouddrive.mapper;
 
+import com.duan.clouddrive.vo.AdminFileVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -160,4 +161,29 @@ public interface AdminMapper {
             + "+ (SELECT COUNT(*) FROM folder WHERE is_deleted = 1 AND deleted_time >= #{cutoff}) AS cnt, "
             + "COALESCE((SELECT SUM(size) FROM file_info WHERE is_deleted = 1 AND deleted_time >= #{cutoff}), 0) AS size_bytes")
     Map<String, Object> recycleSummary(@Param("cutoff") LocalDateTime cutoff);
+
+    /** 全站文件下钻：按类型组 / 大小 / 目录 / 关键词筛选，按大小降序。 */
+    @Select("<script>"
+            + "SELECT f.id AS id, f.name AS name, f.size AS size, f.folder_id AS folder_id, "
+            + "f.ext AS ext, f.create_time AS create_time, u.username AS username "
+            + "FROM file_info f LEFT JOIN sys_user u ON u.id = f.user_id "
+            + "WHERE f.is_deleted = 0 "
+            + "<if test='keyword != null and keyword != \"\"'> AND f.name LIKE CONCAT('%', #{keyword}, '%') </if>"
+            + "<if test='folderId != null'> AND f.folder_id = #{folderId} </if>"
+            + "<if test='sizeMin != null'> AND f.size &gt;= #{sizeMin} </if>"
+            + "<if test='sizeMax != null'> AND f.size &lt;= #{sizeMax} </if>"
+            + "<if test='exts != null and exts.size() > 0'> AND LOWER(f.ext) IN "
+            + "<foreach collection='exts' item='ext' open='(' separator=',' close=')'>#{ext}</foreach></if>"
+            + "<if test='excludeExts != null and excludeExts.size() > 0'> AND (f.ext IS NULL OR LOWER(f.ext) NOT IN "
+            + "<foreach collection='excludeExts' item='ext' open='(' separator=',' close=')'>#{ext}</foreach>)</if>"
+            + "<if test='exts != null and exts.isEmpty()'> AND 1 = 0 </if>"
+            + "ORDER BY f.size DESC, f.id DESC LIMIT #{limit}"
+            + "</script>")
+    List<AdminFileVO> searchFiles(@Param("keyword") String keyword,
+                                  @Param("folderId") Long folderId,
+                                  @Param("sizeMin") Long sizeMin,
+                                  @Param("sizeMax") Long sizeMax,
+                                  @Param("exts") List<String> exts,
+                                  @Param("excludeExts") List<String> excludeExts,
+                                  @Param("limit") int limit);
 }

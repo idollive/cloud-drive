@@ -24,6 +24,7 @@ public class SearchController {
     @GetMapping
     public Result<PageResult<FileVO>> search(@RequestParam(required = false) String keyword,
                                              @RequestParam(required = false) String type,
+                                             @RequestParam(required = false) String category,
                                              @RequestParam(required = false) String startTime,
                                              @RequestParam(required = false) String endTime,
                                              @RequestParam(required = false) Long sizeMin,
@@ -31,7 +32,7 @@ public class SearchController {
                                              @RequestParam(required = false) Long tagId,
                                              @RequestParam(defaultValue = "1") int page,
                                              @RequestParam(defaultValue = "10") int size) {
-        return Result.success(tagService.search(keyword, type, startTime, endTime,
+        return Result.success(tagService.search(keyword, type, category, startTime, endTime,
                 sizeMin, sizeMax, tagId, page, size));
     }
 }

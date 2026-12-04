@@ -1,13 +1,29 @@
 <template>
-  <figure class="cd-bar-chart" :aria-label="ariaLabel">
+  <figure class="cd-bar-chart cd-chart-enter" :aria-label="ariaLabel">
     <template v-if="hasData && stacked">
       <div class="cd-bar-chart__stack" role="img" :aria-label="ariaLabel">
         <span
           v-for="(item, index) in items"
           :key="'seg' + index"
-          class="cd-bar-chart__segment"
-          :style="{ width: (item.ratio || 0) + '%', minWidth: item.ratio > 0 ? '2px' : '0', background: colorOf(item, index) }"
+          class="cd-bar-chart__segment cd-bar-chart__interactive"
+          tabindex="0"
+          role="button"
+          :style="{
+            width: (item.ratio || 0) + '%',
+            minWidth: item.ratio > 0 ? '2px' : '0',
+            background: colorOf(item, index),
+            '--cd-bar-delay': index * 40 + 'ms'
+          }"
           :title="`${item.label}：${item.ratio || 0}%`"
+          :aria-label="`${item.label}：${formatValue(item.value)}，占比 ${item.ratio || 0}%`"
+          @mouseenter="showTip($event, item)"
+          @mousemove="moveTip"
+          @mouseleave="hideTip"
+          @focus="showTipFor(item)"
+          @blur="hideTip"
+          @click="emit('item-click', item)"
+          @keydown.enter="emit('item-click', item)"
+          @keydown.space.prevent="emit('item-click', item)"
         ></span>
       </div>
       <ul class="cd-bar-chart__legend">
@@ -24,10 +40,25 @@
         <div v-for="(item, index) in items" :key="'col' + index" class="cd-bar-chart__column">
           <span class="cd-bar-chart__column-track">
             <span
-              class="cd-bar-chart__column-fill"
+              class="cd-bar-chart__column-fill cd-bar-chart__interactive"
               :class="{ 'is-empty': !Number(item.value) }"
-              :style="{ height: percentOf(item) + '%', background: colorOf(item, index) }"
+              :style="{
+                height: percentOf(item) + '%',
+                background: colorOf(item, index),
+                '--cd-bar-delay': index * 50 + 'ms'
+              }"
+              tabindex="0"
+              role="button"
               :title="`${item.label}：${formatValue(item.value)}`"
+              :aria-label="`${item.label}：${formatValue(item.value)}`"
+              @mouseenter="showTip($event, item)"
+              @mousemove="moveTip"
+              @mouseleave="hideTip"
+              @focus="showTipFor(item)"
+              @blur="hideTip"
+              @click="emit('item-click', item)"
+              @keydown.enter="emit('item-click', item)"
+              @keydown.space.prevent="emit('item-click', item)"
             ></span>
           </span>
           <span class="cd-bar-chart__column-label">{{ shortLabel(item.label) }}</span>
@@ -37,7 +68,22 @@
 
     <template v-else-if="hasData">
       <ol class="cd-bar-chart__rows">
-        <li v-for="(item, index) in items" :key="'row' + index" class="cd-bar-chart__row">
+        <li
+          v-for="(item, index) in items"
+          :key="'row' + index"
+          class="cd-bar-chart__row cd-bar-chart__interactive"
+          tabindex="0"
+          role="button"
+          :aria-label="`${item.label}：${formatValue(item.value)}`"
+          @mouseenter="showTip($event, item)"
+          @mousemove="moveTip"
+          @mouseleave="hideTip"
+          @focus="showTipFor(item)"
+          @blur="hideTip"
+          @click="emit('item-click', item)"
+          @keydown.enter="emit('item-click', item)"
+          @keydown.space.prevent="emit('item-click', item)"
+        >
           <span class="cd-bar-chart__rank" aria-hidden="true">{{ index + 1 }}</span>
           <span class="cd-bar-chart__row-main">
             <span class="cd-bar-chart__row-head">
@@ -47,7 +93,11 @@
             <span class="cd-bar-chart__track" aria-hidden="true">
               <span
                 class="cd-bar-chart__fill"
-                :style="{ width: percentOf(item) + '%', background: colorOf(item, index) }"
+                :style="{
+                  width: percentOf(item) + '%',
+                  background: colorOf(item, index),
+                  '--cd-bar-delay': index * 50 + 'ms'
+                }"
               ></span>
             </span>
             <span v-if="item.detail" class="cd-bar-chart__row-detail">{{ item.detail }}</span>
@@ -57,6 +107,14 @@
     </template>
 
     <p v-else class="cd-bar-chart__empty">{{ emptyText }}</p>
+
+    <div v-if="tip" class="cd-bar-chart__tooltip" :style="tipStyle" role="status">
+      <strong>{{ tip.label }}</strong>
+      <span>
+        {{ formatValue(tip.value) }}<template v-if="stacked"> · {{ tip.ratio || 0 }}%</template>
+      </span>
+      <small v-if="tip.detail">{{ tip.detail }}</small>
+    </div>
 
     <details v-if="hasData" class="cd-chart-table">
       <summary>查看数据表</summary>
@@ -83,8 +141,10 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { CHART_NEUTRAL, CHART_SUBTLE, TEAL_RAMP } from './palette'
+
+const emit = defineEmits(['item-click'])
 
 const props = defineProps({
   items: { type: Array, default: () => [] },
@@ -97,6 +157,33 @@ const props = defineProps({
 })
 
 const palette = [...TEAL_RAMP, CHART_NEUTRAL, CHART_SUBTLE]
+const tip = ref(null)
+const tipPos = ref({ x: 12, y: 12 })
+const tipStyle = computed(() => ({ left: tipPos.value.x + 'px', top: tipPos.value.y + 'px' }))
+
+function showTip(event, item) {
+  tip.value = item
+  moveTip(event)
+}
+
+function moveTip(event) {
+  const root = event.currentTarget?.closest?.('.cd-bar-chart')
+  if (!root) return
+  const rect = root.getBoundingClientRect()
+  tipPos.value = {
+    x: Math.max(8, Math.min(rect.width - 200, event.clientX - rect.left + 12)),
+    y: Math.max(8, event.clientY - rect.top + 12)
+  }
+}
+
+function showTipFor(item) {
+  tip.value = item
+  tipPos.value = { x: 12, y: 12 }
+}
+
+function hideTip() {
+  tip.value = null
+}
 
 const hasData = computed(() => props.items.some((item) => Number(item.value) > 0))
 const maxValue = computed(() => {
@@ -127,8 +214,86 @@ function shortLabel(label) {
 
 <style scoped>
 .cd-bar-chart {
+  position: relative;
   margin: 0;
   min-width: 0;
+}
+
+.cd-bar-chart__interactive {
+  cursor: pointer;
+}
+
+.cd-bar-chart__interactive:focus-visible {
+  outline: 2px solid var(--cd-color-primary);
+  outline-offset: 2px;
+}
+
+.cd-bar-chart__tooltip {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  gap: 2px;
+  min-width: 120px;
+  max-width: 220px;
+  padding: 6px 9px;
+  color: var(--cd-color-ink);
+  font-size: 12px;
+  background: var(--cd-color-surface);
+  border: 1px solid var(--cd-color-border);
+  border-radius: var(--cd-radius-sm);
+  box-shadow: var(--cd-shadow-2);
+  pointer-events: none;
+}
+
+.cd-bar-chart__tooltip strong {
+  color: var(--cd-color-ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cd-bar-chart__tooltip span {
+  color: var(--cd-color-ink);
+  font-family: var(--cd-font-mono);
+  font-size: 12px;
+}
+
+.cd-bar-chart__tooltip small {
+  color: var(--cd-color-ink-muted);
+  font-size: 11px;
+}
+
+.cd-chart-enter .cd-bar-chart__fill,
+.cd-chart-enter .cd-bar-chart__segment {
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.cd-chart-enter.is-inview .cd-bar-chart__fill,
+.cd-chart-enter.is-inview .cd-bar-chart__segment {
+  animation: cd-bar-grow-x 500ms var(--cd-ease) forwards;
+  animation-delay: var(--cd-bar-delay, 0ms);
+}
+
+.cd-chart-enter .cd-bar-chart__column-fill {
+  transform: scaleY(0);
+  transform-origin: bottom center;
+}
+
+.cd-chart-enter.is-inview .cd-bar-chart__column-fill {
+  animation: cd-bar-grow-y 500ms var(--cd-ease) forwards;
+  animation-delay: var(--cd-bar-delay, 0ms);
+}
+
+@keyframes cd-bar-grow-x {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cd-bar-grow-y {
+  to {
+    transform: scaleY(1);
+  }
 }
 
 .cd-bar-chart__stack {

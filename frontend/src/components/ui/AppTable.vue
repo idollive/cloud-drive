@@ -2,6 +2,9 @@
   <div class="cd-table-scroll" :class="{ 'cd-table-scroll--wide': wide }">
     <el-table ref="tableRef" v-bind="$attrs">
       <slot />
+      <template #empty>
+        <slot name="empty" />
+      </template>
     </el-table>
   </div>
 </template>

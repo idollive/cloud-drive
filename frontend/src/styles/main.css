@@ -348,4 +348,76 @@ a {
     opacity: 1 !important;
     transform: none !important;
   }
+
+  .cd-chart-enter .cd-line-chart__line,
+  .cd-chart-enter .cd-bar-chart__fill,
+  .cd-chart-enter .cd-bar-chart__segment,
+  .cd-chart-enter .cd-bar-chart__column-fill {
+    animation: none !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .cd-chart-enter .cd-line-chart__area {
+    animation: none !important;
+    opacity: 0.08 !important;
+  }
+
+  .cd-chart-enter .cd-line-chart__dot {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+
+  .cd-chart-enter .cd-ring-chart__value {
+    transition: none !important;
+    stroke-dashoffset: var(--cd-ring-target, 0) !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .cd-icon-enter,
+  .cd-chart-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .chart-card,
+  .cd-stat-card,
+  .bento-hero {
+    border: 1px solid CanvasText;
+  }
+}
+
+@media print {
+  .cd-icon-enter,
+  .cd-chart-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .cd-chart-enter .cd-line-chart__line,
+  .cd-chart-enter .cd-bar-chart__fill,
+  .cd-chart-enter .cd-bar-chart__segment,
+  .cd-chart-enter .cd-bar-chart__column-fill {
+    animation: none !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .cd-chart-enter .cd-line-chart__area {
+    opacity: 0.08 !important;
+  }
+
+  .cd-chart-enter .cd-line-chart__dot {
+    opacity: 1 !important;
+  }
+
+  .chart-card,
+  .cd-stat-card,
+  .bento-hero {
+    box-shadow: none;
+    break-inside: avoid;
+  }
 }

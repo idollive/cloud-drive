@@ -18,6 +18,7 @@ import com.duan.clouddrive.mapper.FileTagRelMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.TagService;
+import com.duan.clouddrive.service.support.FileCategorySupport;
 import com.duan.clouddrive.vo.FileVO;
 import com.duan.clouddrive.vo.TagVO;
 import lombok.RequiredArgsConstructor;
@@ -176,7 +177,7 @@ public class TagServiceImpl implements TagService {
     }
 
     @Override
-    public PageResult<FileVO> search(String keyword, String type, String startTime, String endTime,
+    public PageResult<FileVO> search(String keyword, String type, String category, String startTime, String endTime,
                                      Long sizeMin, Long sizeMax, Long tagId, int page, int size) {
         Long userId = SecurityUtils.currentUserId();
         // 分页越界 clamp（docs/03 §10），不报 50000
@@ -185,6 +186,8 @@ public class TagServiceImpl implements TagService {
         LocalDateTime start = parseTime(startTime, "startTime");
         LocalDateTime end = parseTime(endTime, "endTime");
         String extFilter = normalizeType(type);
+        List<String> categoryExts = FileCategorySupport.extsFor(category);
+        List<String> excludeExts = FileCategorySupport.excludeFor(category);
         if (tagId != null) {
             FileTag tag = fileTagMapper.selectById(tagId);
             if (tag == null || !userId.equals(tag.getUserId())) {
@@ -202,6 +205,16 @@ public class TagServiceImpl implements TagService {
                 .apply(tagId != null, "id IN (SELECT file_id FROM file_tag_rel WHERE tag_id = {0})", tagId)
                 .orderByDesc(FileInfo::getCreateTime)
                 .orderByDesc(FileInfo::getId);
+        if (categoryExts != null) {
+            if (categoryExts.isEmpty()) {
+                wrapper.apply("1 = 0");
+            } else {
+                wrapper.in(FileInfo::getExt, categoryExts);
+            }
+        }
+        if (excludeExts != null) {
+            wrapper.notIn(FileInfo::getExt, excludeExts);
+        }
         IPage<FileInfo> result = fileInfoMapper.selectPage(new Page<>(current, sizeLimit), wrapper);
         List<FileVO> records = result.getRecords().stream().map(FileVO::from).collect(Collectors.toList());
         fillTags(records);

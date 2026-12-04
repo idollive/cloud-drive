@@ -26,11 +26,13 @@ import com.duan.clouddrive.service.SysConfigService;
 import com.duan.clouddrive.service.TokenVersionService;
 import com.duan.clouddrive.vo.AdminConfigVO;
 import com.duan.clouddrive.vo.AdminDashboardVO;
+import com.duan.clouddrive.vo.AdminFileVO;
 import com.duan.clouddrive.vo.AdminShareVO;
 import com.duan.clouddrive.vo.AdminStatsVO;
 import com.duan.clouddrive.vo.AdminUserVO;
 import com.duan.clouddrive.vo.OperationLogVO;
 import com.duan.clouddrive.service.support.StatsSupport;
+import com.duan.clouddrive.service.support.FileCategorySupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -283,6 +285,23 @@ public class AdminServiceImpl implements AdminService {
         recycle.setRetentionDays(retention);
         vo.setRecycle(recycle);
         return vo;
+    }
+
+    @Override
+    public List<AdminFileVO> searchFiles(String category, Long sizeMin, Long sizeMax,
+                                         String keyword, Long folderId, int limit) {
+        String normalizedCategory = StringUtils.hasText(category) ? category.trim() : null;
+        List<String> exts = FileCategorySupport.extsFor(normalizedCategory);
+        List<String> excludeExts = FileCategorySupport.excludeFor(normalizedCategory);
+        int safeLimit = Math.max(1, Math.min(limit, 200));
+        return adminMapper.searchFiles(
+                StringUtils.hasText(keyword) ? keyword.trim() : null,
+                folderId,
+                sizeMin != null && sizeMin >= 0 ? sizeMin : null,
+                sizeMax != null && sizeMax >= 0 ? sizeMax : null,
+                exts,
+                excludeExts,
+                safeLimit);
     }
 
     private List<AdminDashboardVO.TrendPoint> fillDaily(List<Map<String, Object>> rows, int days, boolean withSize) {
