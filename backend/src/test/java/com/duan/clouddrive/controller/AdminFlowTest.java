@@ -376,4 +376,52 @@ class AdminFlowTest {
                         .content("[{\"configKey\":\"register_enabled\",\"configValue\":\"true\"}]"))
                 .andExpect(jsonPath("$.code").value(0));
     }
+
+    @Test
+    @DisplayName("数据可视化：管理端聚合结构完整、用户端概览按本人过滤")
+    void dashboardOverviewFlow() throws Exception {
+        AdminFixture admin = createAdmin();
+        mockMvc.perform(get("/api/v1/admin/dashboard")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(admin.token())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.kpi.userCount").isNumber())
+                .andExpect(jsonPath("$.data.kpi.fileCount").isNumber())
+                .andExpect(jsonPath("$.data.kpi.fileSizeTotal").isNumber())
+                .andExpect(jsonPath("$.data.uploadTrend.length()").value(30))
+                .andExpect(jsonPath("$.data.downloadTrend.length()").value(30))
+                .andExpect(jsonPath("$.data.typeDistribution").isArray())
+                .andExpect(jsonPath("$.data.topFolders").isArray())
+                .andExpect(jsonPath("$.data.topFiles").isArray())
+                .andExpect(jsonPath("$.data.sizeDistribution.length()").value(5))
+                .andExpect(jsonPath("$.data.shareStatus.length()").value(5))
+                .andExpect(jsonPath("$.data.topShares").isArray())
+                .andExpect(jsonPath("$.data.anomalies").isArray())
+                .andExpect(jsonPath("$.data.userUsage").isArray())
+                .andExpect(jsonPath("$.data.recycle.retentionDays").isNumber());
+
+        String username = uniqueUsername("ov");
+        register(username);
+        String token = loginToken(username, PASSWORD);
+        mockMvc.perform(get("/api/v1/users/me/overview")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.usedBytes").isNumber())
+                .andExpect(jsonPath("$.data.quotaBytes").isNumber())
+                .andExpect(jsonPath("$.data.retentionDays").isNumber())
+                .andExpect(jsonPath("$.data.typeDistribution").isArray())
+                .andExpect(jsonPath("$.data.uploadTrend.length()").value(7))
+                .andExpect(jsonPath("$.data.shareTrend.length()").value(7))
+                .andExpect(jsonPath("$.data.activities").isArray())
+                .andExpect(jsonPath("$.data.shareStatus.length()").value(5))
+                .andExpect(jsonPath("$.data.recommendations").isArray())
+                .andExpect(jsonPath("$.data.activeUploads").isArray())
+                .andExpect(jsonPath("$.data.failedUploads").isArray());
+
+        // 普通用户不能访问管理端聚合
+        mockMvc.perform(get("/api/v1/admin/dashboard")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isForbidden());
+    }
 }

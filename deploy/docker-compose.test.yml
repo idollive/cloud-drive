@@ -22,6 +22,7 @@ services:
     volumes:
       - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./seed-test.sql:/docker-entrypoint-initdb.d/03-seed-test.sql:ro
       - mysql-test-data:/var/lib/mysql
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -ucloud -p$$MYSQL_PASSWORD --silent"]
