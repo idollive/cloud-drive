@@ -16,6 +16,9 @@ public interface FileVersionService {
     /** 回滚到指定版本：内容写回文件并生成一个新版本。 */
     FileVO rollback(Long fileId, Integer versionNo);
 
+    /** 保存在线编辑内容为文件新版本（Markdown），baseVersion 用于乐观并发校验。 */
+    FileVO saveContent(Long fileId, byte[] content, Integer baseVersion, String remark);
+
     /** 生成指定版本的下载签名 URL。 */
     String downloadUrl(Long fileId, Integer versionNo);
 

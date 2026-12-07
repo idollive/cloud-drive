@@ -42,6 +42,11 @@ export function getPreviewContent(id, config = {}) {
   })
 }
 
+/** 保存在线编辑内容（Markdown），生成新版本 */
+export function saveFileContent(id, data) {
+  return request.put('/files/' + id + '/content', data)
+}
+
 /** H2：批量删除（入回收站） */
 export function batchDelete(fileIds) {
   return request.post('/files/batch/delete', { fileIds })

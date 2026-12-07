@@ -46,6 +46,7 @@ public enum ResultCode {
     TAG_NAME_EXISTS(30014, "标签名称已存在"),
     TAG_LIMIT_EXCEEDED(30015, "标签数量已达上限（50 个）"),
     FILE_TAG_LIMIT_EXCEEDED(30016, "单个文件最多绑定 10 个标签"),
+    VERSION_CONFLICT(30017, "文件已被其他会话更新，请刷新后重试"),
 
     // 分享 4xxxx
     SHARE_NOT_FOUND(40001, "分享不存在或已被取消"),

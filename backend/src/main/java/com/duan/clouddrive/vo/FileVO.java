@@ -16,6 +16,7 @@ public class FileVO {
     private Long size;
     private String sha256;
     private String mimeType;
+    private Integer currentVersion;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
     /** 历史版本条数（C4，仅详情返回） */
@@ -32,6 +33,7 @@ public class FileVO {
         vo.setSize(file.getSize());
         vo.setSha256(file.getSha256());
         vo.setMimeType(file.getMimeType());
+        vo.setCurrentVersion(file.getCurrentVersion());
         vo.setCreateTime(file.getCreateTime());
         vo.setUpdateTime(file.getUpdateTime());
         return vo;

@@ -20,9 +20,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.io.ByteArrayInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -112,6 +117,46 @@ public class FileVersionServiceImpl implements FileVersionService {
         FileVersion version = requireVersion(fileId, versionNo);
         return storageService.presignGetUrl(version.getObjectKey(), presignDuration(),
                 versionFileName(file.getName(), versionNo));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public FileVO saveContent(Long fileId, byte[] content, Integer baseVersion, String remark) {
+        Long userId = SecurityUtils.currentUserId();
+        FileInfo file = requireFile(userId, fileId);
+        if (!"md".equalsIgnoreCase(file.getExt())) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "当前仅支持在线编辑 Markdown 文件");
+        }
+        byte[] bytes = content == null ? new byte[0] : content;
+        int current = currentVersionOf(file);
+        if (baseVersion != null && baseVersion.intValue() != current) {
+            throw new BusinessException(ResultCode.VERSION_CONFLICT);
+        }
+        String sha = sha256Hex(bytes);
+        if (Objects.equals(sha, file.getSha256())) {
+            return FileVO.from(file);
+        }
+        long newSize = bytes.length;
+        long oldSize = file.getSize() == null ? 0L : file.getSize();
+        String objectKey = objectKeyOf(sha);
+        String mime = StringUtils.hasText(file.getMimeType()) ? file.getMimeType() : "text/markdown";
+        storageService.putObject(objectKey, new ByteArrayInputStream(bytes), newSize, mime);
+        int newVersion = ensureMaxVersion(file) + 1;
+        file.setObjectKey(objectKey);
+        file.setSize(newSize);
+        file.setSha256(sha);
+        file.setMimeType(mime);
+        file.setCurrentVersion(newVersion);
+        file.setUpdateTime(LocalDateTime.now());
+        fileInfoMapper.updateById(file);
+        insertVersion(file, newVersion, objectKey, newSize, sha,
+                StringUtils.hasText(remark) ? remark : "在线编辑保存");
+        adjustQuota(userId, newSize - oldSize);
+        trimVersions(fileId);
+        operationLogService.record(userId, "file", "edit_save", "file", fileId,
+                "在线编辑保存:" + file.getName() + " v" + newVersion);
+        log.info("用户 {} 在线编辑保存文件 {}，生成 v{}", userId, fileId, newVersion);
+        return FileVO.from(file);
     }
 
     @Override
@@ -210,6 +255,19 @@ public class FileVersionServiceImpl implements FileVersionService {
             }
         } else {
             sysUserMapper.decreaseUsedBytes(userId, -delta);
+        }
+    }
+
+    /** 内容寻址对象键：sha256 前两位 / 次两位 / 完整 sha。 */
+    private String objectKeyOf(String sha) {
+        return sha.substring(0, 2) + "/" + sha.substring(2, 4) + "/" + sha;
+    }
+
+    private String sha256Hex(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new BusinessException(ResultCode.SYSTEM_ERROR, "摘要算法不可用");
         }
     }
 

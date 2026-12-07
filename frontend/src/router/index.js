@@ -13,6 +13,11 @@ const routes = [
     component: () => import('../views/Home.vue')
   },
   {
+    path: '/edit/:id',
+    name: 'MarkdownEdit',
+    component: () => import('../views/MarkdownEdit.vue')
+  },
+  {
     path: '/shares',
     name: 'MyShares',
     component: () => import('../views/MyShares.vue')

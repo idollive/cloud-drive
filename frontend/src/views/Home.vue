@@ -327,6 +327,7 @@
                       <el-dropdown-item command="move">移动</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="copy">复制</el-dropdown-item>
                       <el-dropdown-item command="share">分享</el-dropdown-item>
+                      <el-dropdown-item v-if="canEditMarkdown(row)" command="edit">在线编辑</el-dropdown-item>
                       <el-dropdown-item v-if="canPreview(row)" command="preview">在线预览</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="tags">标签</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="versions">版本</el-dropdown-item>
@@ -887,6 +888,8 @@ async function handleRowCommand(command, row) {
     openShare(row)
   } else if (command === 'preview') {
     openPreview(row)
+  } else if (command === 'edit' && canEditMarkdown(row)) {
+    router.push('/edit/' + row.id)
   } else if (command === 'tags') {
     openFileTags(row)
   } else if (command === 'versions') {
@@ -929,6 +932,10 @@ const PREVIEWABLE = /\.(png|jpe?g|gif|webp|bmp|svg|avif|pdf|mp4|mp3|txt|md|csv|d
 
 function canPreview(row) {
   return row?.type === 'file' && PREVIEWABLE.test(row.name || '')
+}
+
+function canEditMarkdown(row) {
+  return row?.type === 'file' && /\.md$/i.test(row.name || '')
 }
 
 function openPreview(row) {

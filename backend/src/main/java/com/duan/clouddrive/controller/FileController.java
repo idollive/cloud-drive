@@ -10,8 +10,10 @@ import com.duan.clouddrive.dto.BatchMoveRequest;
 import com.duan.clouddrive.dto.FileMoveRequest;
 import com.duan.clouddrive.dto.MoveFolderRequest;
 import com.duan.clouddrive.dto.RenameRequest;
+import com.duan.clouddrive.dto.SaveContentRequest;
 import com.duan.clouddrive.service.BundleService;
 import com.duan.clouddrive.service.FileService;
+import com.duan.clouddrive.service.FileVersionService;
 import com.duan.clouddrive.vo.FilePreviewVO;
 import com.duan.clouddrive.vo.FileVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -48,6 +50,7 @@ public class FileController {
 
     private final FileService fileService;
     private final BundleService bundleService;
+    private final FileVersionService fileVersionService;
     private final AppProperties appProperties;
 
     @Operation(summary = "文件列表")
@@ -125,6 +128,13 @@ public class FileController {
     @GetMapping("/{id}/preview/content")
     public void previewContent(@PathVariable Long id, HttpServletResponse response) throws IOException {
         fileService.writePreviewContent(id, response);
+    }
+
+    @Operation(summary = "保存在线编辑内容（Markdown，生成新版本）")
+    @PutMapping("/{id}/content")
+    public Result<FileVO> saveContent(@PathVariable Long id, @Valid @RequestBody SaveContentRequest request) {
+        return Result.success(fileVersionService.saveContent(id,
+                request.getContent().getBytes(StandardCharsets.UTF_8), request.getBaseVersion(), request.getRemark()));
     }
 
     @Operation(summary = "批量删除文件（入回收站）")
