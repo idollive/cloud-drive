@@ -37,7 +37,8 @@ class HealthControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.status").value("UP"))
-                .andExpect(jsonPath("$.data.application").value("cloud-drive"));
+                .andExpect(jsonPath("$.data.application").value("cloud-drive"))
+                .andExpect(jsonPath("$.data.version").isNotEmpty());
     }
 
     @Test
