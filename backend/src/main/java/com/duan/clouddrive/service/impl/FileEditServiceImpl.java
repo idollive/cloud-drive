@@ -98,7 +98,8 @@ public class FileEditServiceImpl implements FileEditService {
         draft.setUserId(userId);
         draft.setBaseVersion(baseVersion);
         draft.setContent(content);
-        draft.setSavedAt(LocalDateTime.now().toString());
+        // 统一使用 UTC ISO 时间，保证与前端 toISOString 可比。
+        draft.setSavedAt(java.time.Instant.now().toString());
         try {
             redisTemplate.opsForValue().set(DRAFT_PREFIX + fileId,
                     objectMapper.writeValueAsString(draft), DRAFT_TTL);
@@ -106,6 +107,18 @@ public class FileEditServiceImpl implements FileEditService {
             throw new BusinessException(ResultCode.SYSTEM_ERROR, "草稿保存失败");
         }
         return draft.getSavedAt();
+    }
+
+    @Override
+    public void deleteDraft(Long fileId) {
+        Long userId = SecurityUtils.currentUserId();
+        requireEditable(fileId, userId);
+        redisTemplate.delete(DRAFT_PREFIX + fileId);
+    }
+
+    @Override
+    public void clearDraft(Long fileId) {
+        redisTemplate.delete(DRAFT_PREFIX + fileId);
     }
 
     private EditDraftVO readDraft(Long fileId, Long userId, int currentVersion) {

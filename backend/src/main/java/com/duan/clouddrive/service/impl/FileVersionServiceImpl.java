@@ -11,6 +11,7 @@ import com.duan.clouddrive.mapper.FileVersionMapper;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.FileVersionService;
+import com.duan.clouddrive.service.FileEditService;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.StorageService;
 import com.duan.clouddrive.service.StorageGcService;
@@ -54,6 +55,7 @@ public class FileVersionServiceImpl implements FileVersionService {
     private final StorageService storageService;
     private final OperationLogService operationLogService;
     private final StorageGcService storageGcService;
+    private final FileEditService fileEditService;
 
     /** 版本下载签名 URL 有效期与全局配置保持一致（docs/03 §10）。 */
     private Duration presignDuration() {
@@ -153,6 +155,8 @@ public class FileVersionServiceImpl implements FileVersionService {
                 StringUtils.hasText(remark) ? remark : "在线编辑保存");
         adjustQuota(userId, newSize - oldSize);
         trimVersions(fileId);
+        // 正式保存成功后清理自动保存草稿
+        fileEditService.clearDraft(fileId);
         operationLogService.record(userId, "file", "edit_save", "file", fileId,
                 "在线编辑保存:" + file.getName() + " v" + newVersion);
         log.info("用户 {} 在线编辑保存文件 {}，生成 v{}", userId, fileId, newVersion);

@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -54,5 +55,12 @@ public class FileEditController {
         String savedAt = fileEditService.saveDraft(id, request.getLockToken(),
                 request.getBaseVersion(), request.getContent());
         return Result.success(Map.of("savedAt", savedAt));
+    }
+
+    @Operation(summary = "删除编辑草稿（忽略草稿）")
+    @DeleteMapping("/draft")
+    public Result<Void> deleteDraft(@PathVariable("id") Long id) {
+        fileEditService.deleteDraft(id);
+        return Result.success();
     }
 }

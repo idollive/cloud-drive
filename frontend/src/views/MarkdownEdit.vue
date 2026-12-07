@@ -34,6 +34,7 @@
         :theme="editorTheme"
         :preview-theme="'github'"
         :read-only="readOnly"
+        :code-theme="codeTheme"
         style="height: 100%"
         @onSave="save"
       />
@@ -52,6 +53,7 @@ import { MdEditor } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
 import {
   closeEditSession,
+  deleteEditDraft,
   getFile,
   getPreviewContent,
   openEditSession,
@@ -71,6 +73,7 @@ const localKey = `md_local_draft_${fileId}`
 const file = ref({ id: Number(fileId), name: '' })
 const text = ref('')
 const savedText = ref('')
+const persistedText = ref('')
 const currentVersion = ref(1)
 const lockToken = ref('')
 const loading = ref(false)
@@ -88,8 +91,11 @@ const draftSavedAt = ref('')
 
 let autosaveTimer = null
 let renewTimer = null
+let themeObserver = null
 
 const dirty = computed(() => text.value !== savedText.value)
+const unsaved = computed(() => text.value !== persistedText.value)
+const codeTheme = computed(() => (editorTheme.value === 'dark' ? 'atom' : 'github'))
 const statusText = computed(() => {
   if (saving.value) return '保存中…'
   if (saveError.value) return '保存失败'
@@ -143,10 +149,11 @@ async function load() {
     currentVersion.value = session?.baseVersion || info.currentVersion || 1
     if (session?.lockToken) lockToken.value = session.lockToken
     // 3) 读取服务端内容
-    const buffer = await getPreviewContent(fileId)
+    const buffer = await getPreviewContent(fileId, { params: { v: currentVersion.value, t: Date.now() } })
     const serverText = new TextDecoder('utf-8').decode(buffer)
     text.value = serverText
     savedText.value = serverText
+    persistedText.value = serverText
     // 4) 草稿恢复（服务端草稿 + 本地草稿，取最新且与当前内容不同者）
     await maybeRestoreDraft(serverText, session?.draft)
   } catch (e) {
@@ -184,7 +191,9 @@ async function maybeRestoreDraft(serverText, serverDraft) {
     text.value = chosen.content
     draftState.value = 'dirty'
   } catch {
-    /* 忽略草稿：保持服务端内容 */
+    // 忽略草稿：删除服务端与本地草稿，避免下次进入再次提示
+    deleteEditDraft(fileId).catch(() => {})
+    clearLocalDraft()
   }
 }
 
@@ -218,6 +227,7 @@ async function doAutosave(attempt) {
     offline.value = false
     draftSavedAt.value = res?.data?.savedAt || new Date().toISOString()
     draftState.value = 'draft-saved'
+    persistedText.value = text.value
     clearLocalDraft()
   } catch (e) {
     if (e?.code === 30019) {
@@ -241,6 +251,7 @@ function persistLocalDraft() {
       baseVersion: currentVersion.value,
       at: new Date().toISOString()
     }))
+    persistedText.value = text.value
   } catch {
     /* ignore */
   }
@@ -284,6 +295,7 @@ async function save() {
     const updated = res?.data || res
     currentVersion.value = updated?.currentVersion || currentVersion.value + 1
     savedText.value = text.value
+    persistedText.value = text.value
     draftState.value = ''
     clearLocalDraft()
     ElMessage.success('已保存，生成 v' + currentVersion.value)
@@ -316,22 +328,16 @@ async function onVersionChanged() {
   await load()
 }
 
-async function goBack() {
-  if (dirty.value) {
-    try {
-      await ElMessageBox.confirm('有未保存的修改，确认离开？', '提示', { type: 'warning' })
-    } catch {
-      return
-    }
-  }
+function goBack() {
+  // 离开确认统一由路由守卫处理，避免重复弹窗
   router.push('/')
 }
 
 onBeforeRouteLeave(async () => {
-  if (!dirty.value) return true
-  persistLocalDraft()
+  if (!unsaved.value) return true
   try {
     await ElMessageBox.confirm('有未保存的修改，确认离开？', '提示', { type: 'warning' })
+    persistLocalDraft()
     return true
   } catch {
     return false
@@ -345,7 +351,7 @@ function onKeydown(e) {
   }
 }
 function onBeforeUnload(e) {
-  if (dirty.value) {
+  if (unsaved.value) {
     persistLocalDraft()
     e.preventDefault()
     e.returnValue = ''
@@ -363,6 +369,11 @@ function handleOffline() {
 
 onMounted(() => {
   load()
+  editorTheme.value = currentTheme() === 'dark' ? 'dark' : 'light'
+  themeObserver = new MutationObserver(() => {
+    editorTheme.value = currentTheme() === 'dark' ? 'dark' : 'light'
+  })
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('beforeunload', onBeforeUnload)
   window.addEventListener('online', handleOnline)
@@ -372,6 +383,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(autosaveTimer)
   clearInterval(renewTimer)
+  if (themeObserver) themeObserver.disconnect()
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
   window.removeEventListener('online', handleOnline)

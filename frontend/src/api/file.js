@@ -67,6 +67,11 @@ export function saveEditDraft(id, data) {
   return request.put('/files/' + id + '/edit/draft', data)
 }
 
+/** 删除编辑草稿（忽略草稿） */
+export function deleteEditDraft(id) {
+  return request.delete('/files/' + id + '/edit/draft')
+}
+
 /** H2：批量删除（入回收站） */
 export function batchDelete(fileIds) {
   return request.post('/files/batch/delete', { fileIds })

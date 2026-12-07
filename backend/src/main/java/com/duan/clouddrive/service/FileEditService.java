@@ -16,4 +16,10 @@ public interface FileEditService {
 
     /** 保存编辑草稿（不生成正式版本），返回保存时间。 */
     String saveDraft(Long fileId, String lockToken, Integer baseVersion, String content);
+
+    /** 删除草稿（用户选择忽略草稿或保存正式版本后）。 */
+    void deleteDraft(Long fileId);
+
+    /** 清理草稿（内部调用，不做所有者校验，用于保存正式版本后清理）。 */
+    void clearDraft(Long fileId);
 }

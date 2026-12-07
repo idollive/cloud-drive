@@ -80,7 +80,7 @@ async function load() {
     if (!info.value.previewable) return
     const currentKind = kind.value
     if (currentKind === 'markdown' || currentKind === 'text') {
-      const buffer = await getPreviewContent(props.file.id)
+      const buffer = await getPreviewContent(props.file.id, { params: { t: Date.now() } })
       const text = new TextDecoder('utf-8').decode(buffer)
       if (currentKind === 'markdown') {
         markdownHtml.value = DOMPurify.sanitize(marked.parse(text))
@@ -88,7 +88,7 @@ async function load() {
         textContent.value = text
       }
     } else if (currentKind === 'docx') {
-      const buffer = await getPreviewContent(props.file.id)
+      const buffer = await getPreviewContent(props.file.id, { params: { t: Date.now() } })
       loading.value = false
       await nextTick()
       await renderDocx(buffer)

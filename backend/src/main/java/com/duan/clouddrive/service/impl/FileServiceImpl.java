@@ -212,7 +212,9 @@ public class FileServiceImpl implements FileService {
         FileInfo file = requireFile(userId, id);
         response.setContentType(previewContentType(file));
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "inline");
-        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, max-age=300");
+        // 预览内容随编辑保存而变化，必须禁止浏览器缓存，避免保存后仍读到旧内容。
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store, no-cache, must-revalidate");
+        response.setHeader(HttpHeaders.PRAGMA, "no-cache");
         try (InputStream in = storageService.getObject(file.getObjectKey())) {
             in.transferTo(response.getOutputStream());
         }
