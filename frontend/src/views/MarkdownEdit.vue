@@ -35,6 +35,7 @@
         :preview-theme="'github'"
         :read-only="readOnly"
         :code-theme="codeTheme"
+        :toolbars-exclude="['github']"
         style="height: 100%"
         @onSave="save"
       />
@@ -455,6 +456,28 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   padding: 0;
+}
+
+/* 代码头部保持吸顶，但仅在预览内容内参与层叠，避免遮挡版本弹层等浮层。 */
+.edit-body :deep(.md-editor-preview .md-editor-code .md-editor-code-head) {
+  z-index: 1;
+}
+
+/* HTML 源码预览保留换行与缩进，长行仅在必要时折行。 */
+.edit-body :deep(.md-editor-preview-wrapper .md-editor-html) {
+  box-sizing: border-box;
+  min-height: 100%;
+  margin: 0;
+  padding: 16px 20px;
+  color: var(--cd-color-ink-soft);
+  font-family: var(--cd-font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  tab-size: 2;
+  background: var(--cd-color-surface-muted);
 }
 
 .edit-error {
