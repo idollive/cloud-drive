@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, ref, watch } from 'vue'
+import { FullScreen } from '@element-plus/icons-vue'
 import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { renderAsync } from 'docx-preview'
@@ -25,6 +26,7 @@ const markdownHtml = ref('')
 const docxEl = ref(null)
 const renderingDocx = ref(false)
 const docxError = ref('')
+const fullscreen = ref(false)
 
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif']
 
@@ -57,9 +59,14 @@ watch(
   () => [props.modelValue, props.file?.id],
   ([open]) => {
     if (open && props.file?.id) load()
+    if (!open) fullscreen.value = false
   },
   { immediate: true }
 )
+
+function toggleFullscreen() {
+  fullscreen.value = !fullscreen.value
+}
 
 async function load() {
   loading.value = true
@@ -116,22 +123,35 @@ async function renderDocx(buffer) {
 </script>
 
 <template>
-  <AppDialog v-model="visible" :title="title" width="min(960px, calc(100vw - 32px))">
-    <div v-if="loading" class="preview-state" role="status">正在加载预览…</div>
-    <AppErrorState v-else-if="error" :message="error" @retry="load" />
-    <div v-else-if="!info.previewable || kind === 'unsupported'" class="preview-state">
-      {{ unsupportedText }}
-    </div>
-    <img v-else-if="kind === 'image'" :src="info.url" :alt="info.name" class="preview-image" />
-    <video v-else-if="kind === 'video'" :src="info.url" controls class="preview-video" />
-    <audio v-else-if="kind === 'audio'" :src="info.url" controls class="preview-audio" />
-    <iframe v-else-if="kind === 'pdf'" :src="info.url" :title="info.name || 'PDF 预览'" class="preview-frame" />
-    <div v-else-if="kind === 'markdown'" class="markdown-body" v-html="markdownHtml" />
-    <pre v-else-if="kind === 'text'" class="preview-text">{{ textContent }}</pre>
-    <div v-else-if="kind === 'docx'" class="docx-wrap">
-      <div v-if="renderingDocx" class="preview-state" role="status">正在渲染 Word 文档…</div>
-      <div v-if="docxError" class="preview-state">{{ docxError }}</div>
-      <div ref="docxEl" class="docx-body" />
+  <AppDialog v-model="visible" :title="title" :fullscreen="fullscreen" width="min(960px, calc(100vw - 32px))">
+    <div class="preview-root" :class="{ 'is-fullscreen': fullscreen }">
+      <div class="preview-toolbar">
+        <el-button
+          size="small"
+          :icon="FullScreen"
+          :aria-pressed="fullscreen"
+          :title="fullscreen ? '退出全屏' : '全屏预览'"
+          @click="toggleFullscreen"
+        >
+          {{ fullscreen ? '退出全屏' : '全屏' }}
+        </el-button>
+      </div>
+      <div v-if="loading" class="preview-state" role="status">正在加载预览…</div>
+      <AppErrorState v-else-if="error" :message="error" @retry="load" />
+      <div v-else-if="!info.previewable || kind === 'unsupported'" class="preview-state">
+        {{ unsupportedText }}
+      </div>
+      <img v-else-if="kind === 'image'" :src="info.url" :alt="info.name" class="preview-image" />
+      <video v-else-if="kind === 'video'" :src="info.url" controls class="preview-video" />
+      <audio v-else-if="kind === 'audio'" :src="info.url" controls class="preview-audio" />
+      <iframe v-else-if="kind === 'pdf'" :src="info.url" :title="info.name || 'PDF 预览'" class="preview-frame" />
+      <div v-else-if="kind === 'markdown'" class="markdown-body" v-html="markdownHtml" />
+      <pre v-else-if="kind === 'text'" class="preview-text">{{ textContent }}</pre>
+      <div v-else-if="kind === 'docx'" class="docx-wrap">
+        <div v-if="renderingDocx" class="preview-state" role="status">正在渲染 Word 文档…</div>
+        <div v-if="docxError" class="preview-state">{{ docxError }}</div>
+        <div ref="docxEl" class="docx-body" />
+      </div>
     </div>
   </AppDialog>
 </template>
@@ -141,6 +161,31 @@ async function renderDocx(buffer) {
   padding: 48px 0;
   color: var(--cd-color-ink-muted);
   text-align: center;
+}
+
+.preview-root {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preview-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* 全屏时让预览内容占满可视高度 */
+.preview-root.is-fullscreen .preview-image,
+.preview-root.is-fullscreen .preview-video,
+.preview-root.is-fullscreen .preview-frame,
+.preview-root.is-fullscreen .markdown-body,
+.preview-root.is-fullscreen .preview-text,
+.preview-root.is-fullscreen .docx-wrap {
+  max-height: calc(100vh - 180px);
+  min-height: calc(100vh - 180px);
 }
 
 .preview-image,
