@@ -265,6 +265,37 @@ a {
   --el-color-primary-dark-2: #5eead4;
 }
 
+/* 深色模式：把 Element Plus 浮层与表单变量桥接到项目 token。
+   未桥接 --el-bg-color-overlay 会导致下拉面板/日期面板沿用浅色浮层背景。 */
+html[data-theme="dark"] {
+  --el-bg-color: var(--cd-color-surface);
+  --el-bg-color-page: var(--cd-color-bg);
+  --el-bg-color-overlay: var(--cd-color-surface-strong);
+  --el-fill-color-blank: var(--cd-color-surface);
+  --el-fill-color-light: var(--cd-color-surface-muted);
+  --el-fill-color-lighter: var(--cd-color-surface-muted);
+  --el-fill-color: var(--cd-color-surface-muted);
+  --el-text-color-primary: var(--cd-color-ink);
+  --el-text-color-regular: var(--cd-color-ink-soft);
+  --el-text-color-secondary: var(--cd-color-ink-muted);
+  --el-text-color-placeholder: var(--cd-color-ink-muted);
+  --el-text-color-disabled: var(--cd-color-ink-muted);
+  --el-border-color: var(--cd-color-border);
+  --el-border-color-light: var(--cd-color-border);
+  --el-border-color-lighter: var(--cd-color-border);
+  --el-border-color-extra-light: var(--cd-color-border);
+  --el-border-color-dark: var(--cd-color-border-strong);
+  --el-border-color-darker: var(--cd-color-border-strong);
+}
+
+/* 下拉项 hover/focus 用更亮的深色，确保在浮层底色上仍可辨认。 */
+html[data-theme="dark"] .el-select-dropdown__item.is-hovering,
+html[data-theme="dark"] .el-dropdown-menu__item:not(.is-disabled):hover,
+html[data-theme="dark"] .el-dropdown-menu__item:not(.is-disabled):focus {
+  color: var(--cd-color-ink);
+  background-color: var(--cd-color-border-strong);
+}
+
 /* 深色模式：实心主按钮用深色文字保证对比度；链接/文字型主按钮改用亮青色，避免被压暗。 */
 [data-theme="dark"] .el-button--primary:not(.is-link):not(.is-text) {
   --el-button-text-color: #06201c;
