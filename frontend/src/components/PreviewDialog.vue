@@ -5,6 +5,7 @@ import { marked } from 'marked'
 import DOMPurify from 'dompurify'
 import { renderAsync } from 'docx-preview'
 import { getPreviewContent, getPreviewUrl } from '../api/file'
+import { parseCsv } from '../utils/csv'
 import { AppDialog, AppErrorState } from './ui'
 
 const props = defineProps({
@@ -28,6 +29,11 @@ const renderingDocx = ref(false)
 const docxError = ref('')
 const fullscreen = ref(false)
 
+// CSV 表格预览：大文件只渲染前 N 行，避免 DOM 过大卡顿
+const CSV_MAX_ROWS = 500
+const csvRows = ref([])
+const csvTotalRows = ref(0)
+
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg', 'avif']
 
 const fileName = computed(() => (info.value.name || props.file?.name || '').toLowerCase())
@@ -45,7 +51,8 @@ const kind = computed(() => {
   if (mime === 'application/pdf' || ext.value === 'pdf') return 'pdf'
   if (mime === 'text/markdown' || ext.value === 'md') return 'markdown'
   if (ext.value === 'docx') return 'docx'
-  if (mime.startsWith('text/') || ['txt', 'csv', 'log'].includes(ext.value)) return 'text'
+  if (ext.value === 'csv') return 'csv'
+  if (mime.startsWith('text/') || ['txt', 'log'].includes(ext.value)) return 'text'
   return 'unsupported'
 })
 
@@ -75,15 +82,21 @@ async function load() {
   textContent.value = ''
   markdownHtml.value = ''
   docxError.value = ''
+  csvRows.value = []
+  csvTotalRows.value = 0
   try {
     info.value = (await getPreviewUrl(props.file.id))?.data || {}
     if (!info.value.previewable) return
     const currentKind = kind.value
-    if (currentKind === 'markdown' || currentKind === 'text') {
+    if (currentKind === 'markdown' || currentKind === 'text' || currentKind === 'csv') {
       const buffer = await getPreviewContent(props.file.id, { params: { t: Date.now() } })
       const text = new TextDecoder('utf-8').decode(buffer)
       if (currentKind === 'markdown') {
         markdownHtml.value = DOMPurify.sanitize(marked.parse(text))
+      } else if (currentKind === 'csv') {
+        const rows = parseCsv(text)
+        csvTotalRows.value = rows.length
+        csvRows.value = rows.slice(0, CSV_MAX_ROWS)
       } else {
         textContent.value = text
       }
@@ -146,6 +159,26 @@ async function renderDocx(buffer) {
       <audio v-else-if="kind === 'audio'" :src="info.url" controls class="preview-audio" />
       <iframe v-else-if="kind === 'pdf'" :src="info.url" :title="info.name || 'PDF 预览'" class="preview-frame" />
       <div v-else-if="kind === 'markdown'" class="markdown-body" v-html="markdownHtml" />
+      <div v-else-if="kind === 'csv'" class="csv-wrap">
+        <div v-if="csvRows.length" class="csv-scroll">
+          <table class="csv-table">
+            <thead>
+              <tr>
+                <th v-for="(cell, i) in csvRows[0]" :key="'h' + i">{{ cell }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, ri) in csvRows.slice(1)" :key="ri">
+                <td v-for="(cell, ci) in row" :key="ci">{{ cell }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="preview-state">文件为空或无有效数据行</div>
+        <div v-if="csvTotalRows > CSV_MAX_ROWS" class="csv-truncated">
+          仅展示前 {{ CSV_MAX_ROWS }} 行（共 {{ csvTotalRows }} 行），完整内容请下载查看
+        </div>
+      </div>
       <pre v-else-if="kind === 'text'" class="preview-text">{{ textContent }}</pre>
       <div v-else-if="kind === 'docx'" class="docx-wrap">
         <div v-if="renderingDocx" class="preview-state" role="status">正在渲染 Word 文档…</div>
@@ -183,6 +216,7 @@ async function renderDocx(buffer) {
 .preview-root.is-fullscreen .preview-frame,
 .preview-root.is-fullscreen .markdown-body,
 .preview-root.is-fullscreen .preview-text,
+.preview-root.is-fullscreen .csv-wrap,
 .preview-root.is-fullscreen .docx-wrap {
   max-height: calc(100vh - 180px);
   min-height: calc(100vh - 180px);
@@ -223,6 +257,56 @@ async function renderDocx(buffer) {
   background: var(--cd-color-surface-muted);
   border: 1px solid var(--cd-color-border);
   border-radius: var(--cd-radius-md);
+}
+
+/* CSV 表格预览：表头吸顶、横向滚动、大文件截断提示 */
+.csv-wrap {
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  overflow: hidden;
+  background: var(--cd-color-surface);
+  border: 1px solid var(--cd-color-border);
+  border-radius: var(--cd-radius-md);
+}
+
+.csv-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.csv-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--cd-color-ink);
+}
+
+.csv-table th,
+.csv-table td {
+  padding: 6px 12px;
+  border: 1px solid var(--cd-color-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.csv-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  font-weight: 600;
+  background: var(--cd-color-surface-muted);
+}
+
+.csv-truncated {
+  padding: 8px 12px;
+  font-size: 12px;
+  color: var(--cd-color-ink-muted);
+  background: var(--cd-color-surface-muted);
+  border-top: 1px solid var(--cd-color-border);
 }
 
 /* Markdown 渲染排版 */
