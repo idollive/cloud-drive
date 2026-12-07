@@ -265,10 +265,18 @@ a {
   --el-color-primary-dark-2: #5eead4;
 }
 
-[data-theme="dark"] .el-button--primary {
+/* 深色模式：实心主按钮用深色文字保证对比度；链接/文字型主按钮改用亮青色，避免被压暗。 */
+[data-theme="dark"] .el-button--primary:not(.is-link):not(.is-text) {
   --el-button-text-color: #06201c;
   --el-button-hover-text-color: #06201c;
   --el-button-active-text-color: #06201c;
+}
+
+[data-theme="dark"] .el-button--primary.is-link,
+[data-theme="dark"] .el-button--primary.is-text {
+  --el-button-text-color: var(--cd-color-primary);
+  --el-button-hover-text-color: var(--cd-color-primary-hover);
+  --el-button-active-text-color: var(--cd-color-primary-hover);
 }
 
 [data-theme="dark"] .sidebar {
