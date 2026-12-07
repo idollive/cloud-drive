@@ -8,7 +8,11 @@
       @click="sidebarOpen = false"
     />
 
-    <el-aside width="250px" class="sidebar" :class="{ 'is-open': sidebarOpen }">
+    <el-aside
+      :width="sidebarCollapsed ? '0px' : '250px'"
+      class="sidebar"
+      :class="{ 'is-open': sidebarOpen, 'is-collapsed': sidebarCollapsed }"
+    >
       <button type="button" class="sidebar-close" aria-label="关闭导航" @click="sidebarOpen = false">
         <el-icon><Close /></el-icon>
       </button>
@@ -21,6 +25,16 @@
         </span>
         <span>个人云盘</span>
       </div>
+
+      <button
+        type="button"
+        class="sidebar-collapse"
+        aria-label="收起侧栏"
+        title="收起侧栏"
+        @click="sidebarCollapsed = true"
+      >
+        <el-icon><Fold /></el-icon>
+      </button>
 
       <nav class="menu-block" aria-label="主导航">
         <button
@@ -106,10 +120,11 @@
         <div class="header-left">
           <el-button
             class="menu-trigger cd-icon-button"
+            :class="{ 'is-desktop-expand': sidebarCollapsed }"
             :icon="Menu"
             circle
-            aria-label="打开导航"
-            @click="sidebarOpen = true"
+            :aria-label="sidebarCollapsed ? '展开侧栏' : '打开导航'"
+            @click="onMenuTrigger"
           />
           <el-breadcrumb separator="/">
             <template v-if="searchMode">
@@ -387,6 +402,7 @@ import {
   DataLine,
   Delete,
   Document,
+  Fold,
   Folder,
   HomeFilled,
   Menu,
@@ -434,6 +450,15 @@ const keyword = ref('')
 const loading = ref(false)
 const loadError = ref('')
 const sidebarOpen = ref(false)
+const sidebarCollapsed = ref(false)
+
+function onMenuTrigger() {
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    sidebarOpen.value = true
+  } else {
+    sidebarCollapsed.value = false
+  }
+}
 
 const uploadVisible = ref(false)
 const overwriteFile = ref(null)
@@ -1283,7 +1308,37 @@ onUpdated(() => decoratePaginationLabels())
 .sidebar {
   position: relative;
   z-index: 20;
-  transition: transform var(--cd-duration-base) var(--cd-ease);
+  transition:
+    transform var(--cd-duration-base) var(--cd-ease),
+    width var(--cd-duration-base) var(--cd-ease);
+}
+
+.sidebar.is-collapsed {
+  overflow: hidden;
+  border-right: 0;
+}
+
+.sidebar-collapse {
+  position: absolute;
+  top: 18px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: var(--cd-color-ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: var(--cd-radius-sm);
+  cursor: pointer;
+}
+
+.sidebar-collapse:hover,
+.sidebar-collapse:focus-visible {
+  color: var(--cd-color-primary);
+  background: var(--cd-color-primary-soft);
 }
 
 .sidebar-close,
@@ -1293,6 +1348,10 @@ onUpdated(() => decoratePaginationLabels())
 
 .menu-trigger {
   display: none;
+}
+
+.menu-trigger.is-desktop-expand {
+  display: inline-flex;
 }
 
 .logo-icon {
@@ -1424,6 +1483,10 @@ onUpdated(() => decoratePaginationLabels())
     cursor: pointer;
   }
 
+  .sidebar-collapse {
+    display: none;
+  }
+
   .sidebar-close {
     position: absolute;
     top: var(--cd-space-3);
@@ -1542,5 +1605,38 @@ onUpdated(() => decoratePaginationLabels())
     flex: 1;
     width: auto;
   }
+}
+
+/* 深色模式：顶栏与侧栏统一深色背景，导航文字提亮为近白色。 */
+[data-theme="dark"] .header {
+  color: var(--cd-color-ink);
+  background: var(--cd-color-surface);
+  border-bottom-color: var(--cd-color-border);
+}
+
+[data-theme="dark"] .menu-item {
+  color: var(--cd-color-ink);
+}
+
+[data-theme="dark"] .menu-item:hover {
+  background: var(--cd-color-surface-muted);
+}
+
+[data-theme="dark"] .menu-item.active {
+  color: var(--cd-color-primary);
+  background: var(--cd-color-primary-soft);
+}
+
+[data-theme="dark"] .logo {
+  color: var(--cd-color-ink);
+}
+
+[data-theme="dark"] .tree-title,
+[data-theme="dark"] .quota-title {
+  color: var(--cd-color-ink-soft);
+}
+
+[data-theme="dark"] .quota-text {
+  color: var(--cd-color-ink-muted);
 }
 </style>
