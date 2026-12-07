@@ -331,7 +331,7 @@
                       <el-dropdown-item command="move">移动</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="copy">复制</el-dropdown-item>
                       <el-dropdown-item command="share">分享</el-dropdown-item>
-                      <el-dropdown-item v-if="canEditMarkdown(row)" command="edit">在线编辑</el-dropdown-item>
+                      <el-dropdown-item v-if="canEditText(row)" command="edit">在线编辑</el-dropdown-item>
                       <el-dropdown-item v-if="canPreview(row)" command="preview">在线预览</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="tags">标签</el-dropdown-item>
                       <el-dropdown-item v-if="row.type === 'file'" command="versions">版本</el-dropdown-item>
@@ -478,9 +478,9 @@ const uploadVisible = ref(false)
 const overwriteFile = ref(null)
 const createFileVisible = ref(false)
 
-/** 新建文件成功：md 直接进入在线编辑器继续写作，其余刷新列表。 */
+/** 新建文件成功：md/txt/csv 均直接进入在线编辑器继续编辑。 */
 async function handleCreateFileSuccess(file) {
-  if (file && file.ext === 'md') {
+  if (file && ['md', 'txt', 'csv'].includes(file.ext)) {
     router.push('/edit/' + file.id)
     return
   }
@@ -910,7 +910,7 @@ async function handleRowCommand(command, row) {
     openShare(row)
   } else if (command === 'preview') {
     openPreview(row)
-  } else if (command === 'edit' && canEditMarkdown(row)) {
+  } else if (command === 'edit' && canEditText(row)) {
     router.push('/edit/' + row.id)
   } else if (command === 'tags') {
     openFileTags(row)
@@ -956,8 +956,8 @@ function canPreview(row) {
   return row?.type === 'file' && PREVIEWABLE.test(row.name || '')
 }
 
-function canEditMarkdown(row) {
-  return row?.type === 'file' && /\.md$/i.test(row.name || '')
+function canEditText(row) {
+  return row?.type === 'file' && /\.(md|txt|csv)$/i.test(row.name || '')
 }
 
 function openPreview(row) {

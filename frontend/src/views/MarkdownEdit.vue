@@ -3,7 +3,7 @@
     <header class="edit-header">
       <div class="left">
         <el-button text :icon="ArrowLeft" @click="goBack">返回</el-button>
-        <span class="file-name">{{ file.name || 'Markdown 编辑' }}</span>
+        <span class="file-name">{{ file.name || (isMd ? 'Markdown 编辑' : '文本编辑') }}</span>
         <el-tag size="small" type="info" effect="plain">v{{ currentVersion }}</el-tag>
         <el-tag v-if="readOnly" size="small" type="warning" effect="plain">只读</el-tag>
       </div>
@@ -27,7 +27,7 @@
     <div v-if="loadError" class="edit-error">
       <AppErrorState :message="loadError" @retry="load" />
     </div>
-    <div v-else class="edit-body" v-loading="loading">
+    <div v-else class="edit-body" :class="{ 'is-split': isCsv }" v-loading="loading">
       <MdEditor
         v-if="!loading"
         v-model="text"
@@ -35,11 +35,29 @@
         :preview-theme="'github'"
         :read-only="readOnly"
         :code-theme="codeTheme"
-        :toolbars-exclude="['github']"
+        :preview="isMd"
+        :toolbars-exclude="excludedToolbars"
         :sanitize="formatHtmlSource"
         style="height: 100%"
         @onSave="save"
       />
+      <div v-if="!loading && isCsv" class="csv-preview">
+        <div v-if="csvRows.length" class="csv-table-wrap">
+          <table class="csv-table">
+            <thead>
+              <tr>
+                <th v-for="(cell, i) in csvRows[0]" :key="'h' + i">{{ cell }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, ri) in csvRows.slice(1)" :key="ri">
+                <td v-for="(cell, ci) in row" :key="ci">{{ cell }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-else class="csv-empty">暂无内容，输入 CSV 后此处实时预览表格</div>
+      </div>
     </div>
 
     <VersionDialog v-model="versionsVisible" :file="file" @success="onVersionChanged" />
@@ -65,6 +83,7 @@ import {
 } from '../api/file'
 import { currentTheme } from '../utils/theme'
 import { formatHtmlSource } from '../utils/format'
+import { parseCsv } from '../utils/csv'
 import { AppErrorState } from '../components/ui'
 import VersionDialog from '../components/VersionDialog.vue'
 
@@ -99,6 +118,19 @@ let themeObserver = null
 const dirty = computed(() => text.value !== savedText.value)
 const unsaved = computed(() => text.value !== persistedText.value)
 const codeTheme = computed(() => (editorTheme.value === 'dark' ? 'atom' : 'github'))
+
+// ---------- 文件类型：md 双栏预览 / txt 纯编辑 / csv 表格预览 ----------
+const fileExt = computed(() => {
+  const name = file.value?.name || ''
+  const dot = name.lastIndexOf('.')
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : ''
+})
+const isMd = computed(() => fileExt.value === 'md')
+const isCsv = computed(() => fileExt.value === 'csv')
+const excludedToolbars = computed(() =>
+  isMd.value ? ['github'] : ['github', 'preview', 'htmlPreview', 'catalog']
+)
+const csvRows = computed(() => (isCsv.value ? parseCsv(text.value) : []))
 const statusText = computed(() => {
   if (saving.value) return '保存中…'
   if (saveError.value) return '保存失败'
@@ -144,8 +176,8 @@ async function load() {
     // 2) 文件元信息
     const infoRes = await getFile(fileId)
     const info = infoRes?.data || infoRes
-    if (!info || !/\.md$/i.test(info.name || '')) {
-      loadError.value = '仅支持在线编辑 Markdown（.md）文件'
+    if (!info || !/\.(md|txt|csv)$/i.test(info.name || '')) {
+      loadError.value = '仅支持在线编辑 md、txt、csv 文件'
       return
     }
     file.value = { id: info.id, name: info.name }
@@ -458,6 +490,60 @@ onBeforeUnmount(() => {
   flex: 1;
   min-height: 0;
   padding: 0;
+}
+
+/* csv 双栏：左编辑右表格预览 */
+.edit-body.is-split {
+  display: flex;
+}
+
+.edit-body.is-split > :deep(.md-editor) {
+  flex: 1;
+  min-width: 0;
+}
+
+.csv-preview {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 16px;
+  background: var(--cd-color-surface);
+  border-inline-start: 1px solid var(--cd-color-border);
+}
+
+.csv-table-wrap {
+  min-width: 100%;
+  width: max-content;
+}
+
+.csv-table {
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--cd-color-ink);
+}
+
+.csv-table th,
+.csv-table td {
+  border: 1px solid var(--cd-color-border);
+  padding: 6px 12px;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.csv-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--cd-color-surface-muted);
+  font-weight: 600;
+}
+
+.csv-empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--cd-color-ink-muted);
+  font-size: 13px;
 }
 
 /* 代码头部保持吸顶，但仅在预览内容内参与层叠，避免遮挡版本弹层等浮层。 */

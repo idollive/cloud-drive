@@ -15,6 +15,7 @@ import com.duan.clouddrive.service.FileEditService;
 import com.duan.clouddrive.service.OperationLogService;
 import com.duan.clouddrive.service.StorageService;
 import com.duan.clouddrive.service.StorageGcService;
+import com.duan.clouddrive.service.support.FileCategorySupport;
 import com.duan.clouddrive.vo.FileVO;
 import com.duan.clouddrive.vo.FileVersionVO;
 import lombok.RequiredArgsConstructor;
@@ -126,8 +127,8 @@ public class FileVersionServiceImpl implements FileVersionService {
     public FileVO saveContent(Long fileId, byte[] content, Integer baseVersion, String remark) {
         Long userId = SecurityUtils.currentUserId();
         FileInfo file = requireFile(userId, fileId);
-        if (!"md".equalsIgnoreCase(file.getExt())) {
-            throw new BusinessException(ResultCode.PARAM_ERROR, "当前仅支持在线编辑 Markdown 文件");
+        if (!FileCategorySupport.isEditable(file.getExt())) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "仅支持在线编辑 md、txt、csv 文件");
         }
         byte[] bytes = content == null ? new byte[0] : content;
         int current = currentVersionOf(file);

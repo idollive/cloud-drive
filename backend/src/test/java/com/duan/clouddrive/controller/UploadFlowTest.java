@@ -40,6 +40,7 @@ import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -360,5 +361,90 @@ class UploadFlowTest {
                                 "folderId", 0,
                                 "content", ""))))
                 .andExpect(jsonPath("$.code").value(30006));
+    }
+
+    @Test
+    @DisplayName("在线编辑保存：txt/csv 可保存并生成新版本，docx 拒绝")
+    void saveContentForTextFiles() throws Exception {
+        String token = login();
+        // txt：创建 → 打开编辑会话 → 保存内容 → 回读校验
+        MvcResult txtCreated = mockMvc.perform(post("/api/v1/files")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "edit-" + System.currentTimeMillis() + ".txt",
+                                "folderId", 0,
+                                "content", "line1"))))
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn();
+        long txtId = objectMapper.readTree(txtCreated.getResponse().getContentAsString()).path("data").path("id").asLong();
+        fileIds.add(txtId);
+
+        mockMvc.perform(post("/api/v1/files/" + txtId + "/edit/open")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.baseVersion").value(1));
+
+        String updated = "line1\nline2 updated";
+        mockMvc.perform(put("/api/v1/files/" + txtId + "/content")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "content", updated,
+                                "baseVersion", 1,
+                                "remark", "在线编辑保存"))))
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.currentVersion").value(2))
+                .andExpect(jsonPath("$.data.size").value(updated.getBytes(java.nio.charset.StandardCharsets.UTF_8).length));
+
+        MvcResult txtBody = mockMvc.perform(get("/api/v1/files/" + txtId + "/preview/content")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andReturn();
+        assertThat(txtBody.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)).isEqualTo(updated);
+
+        // csv：编辑会话可打开
+        MvcResult csvCreated = mockMvc.perform(post("/api/v1/files")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", "edit-" + System.currentTimeMillis() + ".csv",
+                                "folderId", 0,
+                                "content", "a,b"))))
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn();
+        long csvId = objectMapper.readTree(csvCreated.getResponse().getContentAsString()).path("data").path("id").asLong();
+        fileIds.add(csvId);
+        mockMvc.perform(post("/api/v1/files/" + csvId + "/edit/open")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(jsonPath("$.code").value(0));
+
+        // docx：上传真实文件后，在线保存应被类型拒绝（10001）
+        byte[] docBytes = randomBytes(1024);
+        MvcResult docCreated = mockMvc.perform(post("/api/v1/files/upload/init")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "fileName", "edit.docx",
+                                "fileSize", docBytes.length,
+                                "sha256", sha256(docBytes)))))
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn();
+        String uploadId = objectMapper.readTree(docCreated.getResponse().getContentAsString()).path("data").path("uploadId").asText();
+        uploadIds.add(uploadId);
+        uploadChunk(token, uploadId, 0, docBytes);
+        MvcResult docMerged = mockMvc.perform(post("/api/v1/files/upload/merge")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("uploadId", uploadId))))
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn();
+        long docId = objectMapper.readTree(docMerged.getResponse().getContentAsString()).path("data").path("id").asLong();
+        fileIds.add(docId);
+
+        mockMvc.perform(put("/api/v1/files/" + docId + "/content")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("content", "x"))))
+                .andExpect(jsonPath("$.code").value(10001));
     }
 }

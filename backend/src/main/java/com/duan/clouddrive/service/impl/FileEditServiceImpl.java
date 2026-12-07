@@ -6,6 +6,7 @@ import com.duan.clouddrive.entity.FileInfo;
 import com.duan.clouddrive.mapper.FileInfoMapper;
 import com.duan.clouddrive.security.SecurityUtils;
 import com.duan.clouddrive.service.FileEditService;
+import com.duan.clouddrive.service.support.FileCategorySupport;
 import com.duan.clouddrive.vo.EditDraftVO;
 import com.duan.clouddrive.vo.EditSessionVO;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -147,8 +148,8 @@ public class FileEditServiceImpl implements FileEditService {
         if (file == null || !userId.equals(file.getUserId())) {
             throw new BusinessException(ResultCode.FILE_NOT_FOUND);
         }
-        if (!"md".equalsIgnoreCase(file.getExt())) {
-            throw new BusinessException(ResultCode.PARAM_ERROR, "当前仅支持在线编辑 Markdown 文件");
+        if (!FileCategorySupport.isEditable(file.getExt())) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "仅支持在线编辑 md、txt、csv 文件");
         }
         return file;
     }
