@@ -29,6 +29,9 @@ public interface FileService {
     /** H3：生成 inline 预览签名 URL 与可预览标记。 */
     FilePreviewVO previewUrl(Long id);
 
+    /** 同源流式输出文件原始内容，供前端渲染 Markdown / Word 等在线预览。 */
+    void writePreviewContent(Long id, jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException;
+
     /** H2：批量删除（入回收站），返回处理条数。 */
     int batchDelete(List<Long> fileIds);
 

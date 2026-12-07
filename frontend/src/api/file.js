@@ -33,6 +33,15 @@ export function getPreviewUrl(id) {
   return request.get('/files/' + id + '/preview/url')
 }
 
+/** 同源读取文件原始内容（供 Markdown / Word / 纯文本前端渲染） */
+export function getPreviewContent(id, config = {}) {
+  return request.get('/files/' + id + '/preview/content', {
+    responseType: 'arraybuffer',
+    timeout: 0,
+    ...config
+  })
+}
+
 /** H2：批量删除（入回收站） */
 export function batchDelete(fileIds) {
   return request.post('/files/batch/delete', { fileIds })

@@ -393,7 +393,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUpdated, reactive, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, onUpdated, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -430,8 +430,10 @@ import ShareCreateDialog from '../components/ShareCreateDialog.vue'
 import VersionDialog from '../components/VersionDialog.vue'
 import TagManageDialog from '../components/TagManageDialog.vue'
 import FileTagDialog from '../components/FileTagDialog.vue'
-import PreviewDialog from '../components/PreviewDialog.vue'
 import BatchMoveDialog from '../components/BatchMoveDialog.vue'
+
+// 预览组件按需加载：marked/DOMPurify/docx-preview 较重，避免进入首页主包拖慢首屏。
+const PreviewDialog = defineAsyncComponent(() => import('../components/PreviewDialog.vue'))
 
 const router = useRouter()
 const route = useRoute()
@@ -923,7 +925,7 @@ async function download(row) {
   document.body.removeChild(link)
 }
 
-const PREVIEWABLE = /\.(png|jpe?g|gif|webp|pdf|mp4|mp3|txt|md|csv)$/i
+const PREVIEWABLE = /\.(png|jpe?g|gif|webp|bmp|svg|avif|pdf|mp4|mp3|txt|md|csv|docx)$/i
 
 function canPreview(row) {
   return row?.type === 'file' && PREVIEWABLE.test(row.name || '')

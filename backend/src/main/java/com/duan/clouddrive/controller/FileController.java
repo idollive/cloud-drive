@@ -121,6 +121,12 @@ public class FileController {
         return Result.success(fileService.previewUrl(id));
     }
 
+    @Operation(summary = "预览内容（同源流式，供 Markdown/Word 渲染）")
+    @GetMapping("/{id}/preview/content")
+    public void previewContent(@PathVariable Long id, HttpServletResponse response) throws IOException {
+        fileService.writePreviewContent(id, response);
+    }
+
     @Operation(summary = "批量删除文件（入回收站）")
     @PostMapping("/batch/delete")
     public Result<Integer> batchDelete(@Valid @RequestBody BatchIdsRequest request) {

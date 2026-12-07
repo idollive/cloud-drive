@@ -24,10 +24,14 @@ import com.duan.clouddrive.vo.FilePreviewVO;
 import com.duan.clouddrive.vo.FileVO;
 import com.duan.clouddrive.vo.TagVO;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
@@ -203,6 +207,35 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
+    public void writePreviewContent(Long id, HttpServletResponse response) throws IOException {
+        Long userId = SecurityUtils.currentUserId();
+        FileInfo file = requireFile(userId, id);
+        response.setContentType(previewContentType(file));
+        response.setHeader(HttpHeaders.CONTENT_DISPOSITION, "inline");
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "private, max-age=300");
+        try (InputStream in = storageService.getObject(file.getObjectKey())) {
+            in.transferTo(response.getOutputStream());
+        }
+    }
+
+    /** 预览内容类型：优先用上传记录的 MIME，其次按扩展名兜底并补齐 UTF-8。 */
+    private String previewContentType(FileInfo file) {
+        String mime = file.getMimeType();
+        if (StringUtils.hasText(mime) && !"application/octet-stream".equalsIgnoreCase(mime)) {
+            return mime.startsWith("text/") ? mime + ";charset=UTF-8" : mime;
+        }
+        String ext = file.getExt() == null ? "" : file.getExt().toLowerCase();
+        return switch (ext) {
+            case "md" -> "text/markdown;charset=UTF-8";
+            case "txt" -> "text/plain;charset=UTF-8";
+            case "csv" -> "text/csv;charset=UTF-8";
+            case "docx" -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+            case "svg" -> "image/svg+xml";
+            default -> "application/octet-stream";
+        };
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public int batchDelete(List<Long> fileIds) {
         for (Long id : fileIds) {
@@ -225,7 +258,7 @@ public class FileServiceImpl implements FileService {
         if (ext == null) {
             return false;
         }
-        return Set.of("png", "jpg", "jpeg", "gif", "webp", "pdf", "mp4", "mp3", "txt", "md", "csv")
+        return Set.of("png", "jpg", "jpeg", "gif", "webp", "bmp", "svg", "avif", "pdf", "mp4", "mp3", "txt", "md", "csv", "docx")
                 .contains(ext.toLowerCase());
     }
 
