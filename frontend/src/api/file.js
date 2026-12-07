@@ -47,6 +47,26 @@ export function saveFileContent(id, data) {
   return request.put('/files/' + id + '/content', data)
 }
 
+/** 打开编辑会话：获取编辑锁、基准版本与可恢复草稿 */
+export function openEditSession(id) {
+  return request.post('/files/' + id + '/edit/open')
+}
+
+/** 续租编辑锁 */
+export function renewEditLock(id, lockToken) {
+  return request.post('/files/' + id + '/edit/renew', { lockToken })
+}
+
+/** 关闭编辑会话并释放编辑锁 */
+export function closeEditSession(id, lockToken) {
+  return request.post('/files/' + id + '/edit/close', { lockToken })
+}
+
+/** 自动保存草稿（不生成版本） */
+export function saveEditDraft(id, data) {
+  return request.put('/files/' + id + '/edit/draft', data)
+}
+
 /** H2：批量删除（入回收站） */
 export function batchDelete(fileIds) {
   return request.post('/files/batch/delete', { fileIds })

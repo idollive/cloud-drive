@@ -5,11 +5,22 @@
         <el-button text :icon="ArrowLeft" @click="goBack">返回</el-button>
         <span class="file-name">{{ file.name || 'Markdown 编辑' }}</span>
         <el-tag size="small" type="info" effect="plain">v{{ currentVersion }}</el-tag>
+        <el-tag v-if="readOnly" size="small" type="warning" effect="plain">只读</el-tag>
       </div>
       <div class="right">
         <span class="save-status" :class="statusClass">{{ statusText }}</span>
+        <el-switch
+          v-model="autosaveEnabled"
+          size="small"
+          inline-prompt
+          active-text="自动保存"
+          inactive-text="手动"
+          @change="onAutosaveToggle"
+        />
         <el-button :icon="Clock" @click="versionsVisible = true">版本</el-button>
-        <el-button type="primary" :icon="Check" :loading="saving" @click="save()">保存</el-button>
+        <el-button type="primary" :icon="Check" :loading="saving" :disabled="readOnly || lockLost" @click="save()">
+          保存
+        </el-button>
       </div>
     </header>
 
@@ -21,8 +32,10 @@
         v-if="!loading"
         v-model="text"
         :theme="editorTheme"
-        :preview-theme="editorTheme === 'dark' ? 'github' : 'github'"
+        :preview-theme="'github'"
+        :read-only="readOnly"
         style="height: 100%"
+        @onSave="save"
       />
     </div>
 
@@ -31,60 +44,111 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Check, Clock } from '@element-plus/icons-vue'
 import { MdEditor } from 'md-editor-v3'
 import 'md-editor-v3/lib/style.css'
-import { getFile, getPreviewContent, saveFileContent } from '../api/file'
+import {
+  closeEditSession,
+  getFile,
+  getPreviewContent,
+  openEditSession,
+  renewEditLock,
+  saveEditDraft,
+  saveFileContent
+} from '../api/file'
 import { currentTheme } from '../utils/theme'
 import { AppErrorState } from '../components/ui'
 import VersionDialog from '../components/VersionDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
+const fileId = route.params.id
+const localKey = `md_local_draft_${fileId}`
 
-const file = ref({ id: Number(route.params.id), name: '' })
+const file = ref({ id: Number(fileId), name: '' })
 const text = ref('')
 const savedText = ref('')
 const currentVersion = ref(1)
+const lockToken = ref('')
 const loading = ref(false)
 const saving = ref(false)
 const saveError = ref(false)
 const loadError = ref('')
+const readOnly = ref(false)
+const lockLost = ref(false)
+const offline = ref(!navigator.onLine)
 const versionsVisible = ref(false)
 const editorTheme = ref(currentTheme() === 'dark' ? 'dark' : 'light')
+const autosaveEnabled = ref(localStorage.getItem('md_autosave') !== '0')
+const draftState = ref('') // '' | 'dirty' | 'draft-saved' | 'offline'
+const draftSavedAt = ref('')
+
+let autosaveTimer = null
+let renewTimer = null
 
 const dirty = computed(() => text.value !== savedText.value)
 const statusText = computed(() => {
   if (saving.value) return '保存中…'
   if (saveError.value) return '保存失败'
+  if (readOnly.value) return '只读（他人编辑中）'
+  if (lockLost.value) return '编辑锁失效'
+  if (offline.value || draftState.value === 'offline') return '离线（本地草稿）'
+  if (draftState.value === 'draft-saved' && draftSavedAt.value) return '草稿已保存 ' + formatTime(draftSavedAt.value)
   if (dirty.value) return '未保存'
   return '已保存'
 })
 const statusClass = computed(() => ({
   'is-saving': saving.value,
-  'is-error': saveError.value,
-  'is-dirty': !saving.value && !saveError.value && dirty.value
+  'is-error': saveError.value || lockLost.value,
+  'is-dirty': !saving.value && !saveError.value && (dirty.value || draftState.value === 'dirty'),
+  'is-offline': offline.value || draftState.value === 'offline'
 }))
+
+function formatTime(iso) {
+  try {
+    return new Date(iso).toLocaleTimeString('zh-CN', { hour12: false })
+  } catch {
+    return ''
+  }
+}
 
 async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const res = await getFile(route.params.id)
-    const info = res?.data || res
+    // 1) 打开编辑会话（加锁），拿基准版本与草稿
+    let session = null
+    try {
+      const res = await openEditSession(fileId)
+      session = res?.data || res
+    } catch (e) {
+      if (e?.code === 30018) {
+        readOnly.value = true
+        ElMessage.warning('文件正在被其他用户编辑，已以只读方式打开')
+      } else {
+        throw e
+      }
+    }
+    // 2) 文件元信息
+    const infoRes = await getFile(fileId)
+    const info = infoRes?.data || infoRes
     if (!info || !/\.md$/i.test(info.name || '')) {
       loadError.value = '仅支持在线编辑 Markdown（.md）文件'
       return
     }
     file.value = { id: info.id, name: info.name }
-    currentVersion.value = info.currentVersion || 1
-    const buffer = await getPreviewContent(info.id)
-    const content = new TextDecoder('utf-8').decode(buffer)
-    text.value = content
-    savedText.value = content
+    currentVersion.value = session?.baseVersion || info.currentVersion || 1
+    if (session?.lockToken) lockToken.value = session.lockToken
+    // 3) 读取服务端内容
+    const buffer = await getPreviewContent(fileId)
+    const serverText = new TextDecoder('utf-8').decode(buffer)
+    text.value = serverText
+    savedText.value = serverText
+    // 4) 草稿恢复（服务端草稿 + 本地草稿，取最新且与当前内容不同者）
+    await maybeRestoreDraft(serverText, session?.draft)
   } catch (e) {
     loadError.value = e?.message || '文件加载失败'
   } finally {
@@ -92,8 +156,119 @@ async function load() {
   }
 }
 
+async function maybeRestoreDraft(serverText, serverDraft) {
+  const candidates = []
+  if (serverDraft && typeof serverDraft.content === 'string' && serverDraft.content !== serverText) {
+    candidates.push({ content: serverDraft.content, at: serverDraft.savedAt, source: '服务端草稿' })
+  }
+  const localRaw = localStorage.getItem(localKey)
+  if (localRaw) {
+    try {
+      const local = JSON.parse(localRaw)
+      if (local && local.baseVersion === currentVersion.value && local.content !== serverText) {
+        candidates.push({ content: local.content, at: local.at, source: '本地草稿' })
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!candidates.length) return
+  candidates.sort((a, b) => String(b.at || '').localeCompare(String(a.at || '')))
+  const chosen = candidates[0]
+  try {
+    await ElMessageBox.confirm(
+      `检测到${chosen.source}${chosen.at ? '（' + formatTime(chosen.at) + '）' : ''}，是否恢复未保存的内容？`,
+      '恢复未保存内容',
+      { confirmButtonText: '恢复', cancelButtonText: '忽略', type: 'info' }
+    )
+    text.value = chosen.content
+    draftState.value = 'dirty'
+  } catch {
+    /* 忽略草稿：保持服务端内容 */
+  }
+}
+
+function scheduleAutosave() {
+  if (!autosaveEnabled.value || readOnly.value || lockLost.value) return
+  clearTimeout(autosaveTimer)
+  autosaveTimer = setTimeout(() => doAutosave(0), 3000)
+}
+
+watch(text, () => {
+  if (text.value !== savedText.value) {
+    draftState.value = 'dirty'
+    scheduleAutosave()
+  }
+})
+
+async function doAutosave(attempt) {
+  if (!dirty.value || readOnly.value || lockLost.value) return
+  if (!navigator.onLine) {
+    offline.value = true
+    persistLocalDraft()
+    draftState.value = 'offline'
+    return
+  }
+  try {
+    const res = await saveEditDraft(fileId, {
+      lockToken: lockToken.value,
+      baseVersion: currentVersion.value,
+      content: text.value
+    })
+    offline.value = false
+    draftSavedAt.value = res?.data?.savedAt || new Date().toISOString()
+    draftState.value = 'draft-saved'
+    clearLocalDraft()
+  } catch (e) {
+    if (e?.code === 30019) {
+      lockLost.value = true
+      return
+    }
+    if (attempt < 5) {
+      const delay = Math.min(1000 * Math.pow(2, attempt), 8000)
+      setTimeout(() => doAutosave(attempt + 1), delay)
+    } else {
+      persistLocalDraft()
+      draftState.value = 'offline'
+    }
+  }
+}
+
+function persistLocalDraft() {
+  try {
+    localStorage.setItem(localKey, JSON.stringify({
+      content: text.value,
+      baseVersion: currentVersion.value,
+      at: new Date().toISOString()
+    }))
+  } catch {
+    /* ignore */
+  }
+}
+
+function clearLocalDraft() {
+  try {
+    localStorage.removeItem(localKey)
+  } catch {
+    /* ignore */
+  }
+}
+
+function onAutosaveToggle(value) {
+  localStorage.setItem('md_autosave', value ? '1' : '0')
+  if (value) {
+    scheduleAutosave()
+  } else {
+    clearTimeout(autosaveTimer)
+  }
+}
+
 async function save() {
-  if (saving.value) return
+  if (saving.value || readOnly.value) return
+  if (lockLost.value) {
+    ElMessage.error('编辑锁已失效，请重新打开编辑器')
+    return
+  }
   if (!dirty.value) {
     ElMessage.info('内容未变化，无需保存')
     return
@@ -101,7 +276,7 @@ async function save() {
   saving.value = true
   saveError.value = false
   try {
-    const res = await saveFileContent(file.value.id, {
+    const res = await saveFileContent(fileId, {
       content: text.value,
       baseVersion: currentVersion.value,
       remark: '在线编辑保存'
@@ -109,16 +284,30 @@ async function save() {
     const updated = res?.data || res
     currentVersion.value = updated?.currentVersion || currentVersion.value + 1
     savedText.value = text.value
+    draftState.value = ''
+    clearLocalDraft()
     ElMessage.success('已保存，生成 v' + currentVersion.value)
   } catch (e) {
     saveError.value = true
     if (e?.code === 30017) {
       ElMessage.error('文件已被其他会话更新，请刷新后重试')
+    } else if (e?.code === 30019) {
+      lockLost.value = true
+      ElMessage.error('编辑锁已失效，请重新打开编辑器')
     } else {
       ElMessage.error(e?.message || '保存失败')
     }
   } finally {
     saving.value = false
+  }
+}
+
+async function renewLock() {
+  if (!lockToken.value || readOnly.value) return
+  try {
+    await renewEditLock(fileId, lockToken.value)
+  } catch (e) {
+    if (e?.code === 30019) lockLost.value = true
   }
 }
 
@@ -140,6 +329,7 @@ async function goBack() {
 
 onBeforeRouteLeave(async () => {
   if (!dirty.value) return true
+  persistLocalDraft()
   try {
     await ElMessageBox.confirm('有未保存的修改，确认离开？', '提示', { type: 'warning' })
     return true
@@ -156,19 +346,39 @@ function onKeydown(e) {
 }
 function onBeforeUnload(e) {
   if (dirty.value) {
+    persistLocalDraft()
     e.preventDefault()
     e.returnValue = ''
   }
+}
+function handleOnline() {
+  offline.value = false
+  if (dirty.value) doAutosave(0)
+}
+function handleOffline() {
+  offline.value = true
+  persistLocalDraft()
+  draftState.value = 'offline'
 }
 
 onMounted(() => {
   load()
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('beforeunload', onBeforeUnload)
+  window.addEventListener('online', handleOnline)
+  window.addEventListener('offline', handleOffline)
+  renewTimer = setInterval(renewLock, 3 * 60 * 1000)
 })
 onBeforeUnmount(() => {
+  clearTimeout(autosaveTimer)
+  clearInterval(renewTimer)
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('beforeunload', onBeforeUnload)
+  window.removeEventListener('online', handleOnline)
+  window.removeEventListener('offline', handleOffline)
+  if (lockToken.value && navigator.onLine) {
+    closeEditSession(fileId, lockToken.value).catch(() => {})
+  }
 })
 </script>
 
@@ -210,6 +420,7 @@ onBeforeUnmount(() => {
 .save-status {
   font-size: 13px;
   color: var(--cd-color-ink-muted);
+  white-space: nowrap;
 }
 
 .save-status.is-dirty {
@@ -222,6 +433,10 @@ onBeforeUnmount(() => {
 
 .save-status.is-error {
   color: var(--cd-color-danger);
+}
+
+.save-status.is-offline {
+  color: var(--cd-color-warning);
 }
 
 .edit-body {
