@@ -43,7 +43,13 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  // 切换界面时回到顶部，避免沿用上一页滚动位置造成突兀跳动；
+  // 浏览器前进/后退时恢复历史位置，保证连贯。
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    return { top: 0 }
+  }
 })
 
 function storedUser() {

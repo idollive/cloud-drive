@@ -12,7 +12,11 @@
       <Moon v-else />
     </el-icon>
   </button>
-  <router-view />
+  <router-view v-slot="{ Component }">
+    <transition name="view" mode="out-in">
+      <component :is="Component" />
+    </transition>
+  </router-view>
 </template>
 
 <script setup>
@@ -62,6 +66,43 @@ function onToggle() {
   .theme-toggle {
     right: 12px;
     bottom: 12px;
+  }
+}
+</style>
+
+<style>
+/* 页面切换过渡：轻量淡入 + 轻微位移动效，兼顾流畅与响应速度。
+   使用 mode="out-in" 避免新旧页面同时占位导致的布局抖动。 */
+.view-enter-active {
+  transition:
+    opacity 200ms var(--cd-ease),
+    transform 200ms var(--cd-ease);
+  will-change: opacity, transform;
+}
+
+.view-leave-active {
+  transition: opacity 120ms var(--cd-ease);
+  will-change: opacity;
+}
+
+.view-enter-from {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.view-leave-to {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter-active,
+  .view-leave-active {
+    transition-duration: 1ms !important;
+  }
+
+  .view-enter-from,
+  .view-leave-to {
+    transform: none !important;
   }
 }
 </style>
