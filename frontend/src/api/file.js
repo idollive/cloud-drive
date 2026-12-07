@@ -4,6 +4,11 @@ export function listFiles(params) {
   return request.get('/files', { params })
 }
 
+/** 在线创建文本文件（md/txt/csv）：内容直接写入并生成初始版本，返回新文件 */
+export function createFile(data) {
+  return request.post('/files', data)
+}
+
 export function getFile(id, config = {}) {
   return request.get('/files/' + id, config)
 }

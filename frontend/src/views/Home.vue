@@ -178,6 +178,10 @@
               <el-icon><Plus /></el-icon>
               <span>新建文件夹</span>
             </AppButton>
+            <AppButton @click="createFileVisible = true">
+              <el-icon><Document /></el-icon>
+              <span>新建文件</span>
+            </AppButton>
           </div>
           <div class="toolbar-group">
             <el-button @click="toggleSearchPanel">
@@ -349,6 +353,7 @@
                 <template v-else>
                   <AppButton type="primary" @click="openUpload">上传文件</AppButton>
                   <el-button @click="createFolderDialog">新建文件夹</el-button>
+                  <el-button @click="createFileVisible = true">新建文件</el-button>
                 </template>
               </AppEmpty>
             </template>
@@ -374,6 +379,11 @@
       :folder-id="currentFolderId"
       :overwrite-file="overwriteFile"
       @success="handleUploadSuccess"
+    />
+    <CreateFileDialog
+      v-model="createFileVisible"
+      :folder-id="currentFolderId"
+      @success="handleCreateFileSuccess"
     />
     <MoveDialog v-model="moveVisible" :type="moveTarget.type" :item="moveTarget.item" @success="refreshAll" />
     <MoveDialog
@@ -432,6 +442,7 @@ import VersionDialog from '../components/VersionDialog.vue'
 import TagManageDialog from '../components/TagManageDialog.vue'
 import FileTagDialog from '../components/FileTagDialog.vue'
 import BatchMoveDialog from '../components/BatchMoveDialog.vue'
+import CreateFileDialog from '../components/CreateFileDialog.vue'
 
 // 预览组件按需加载：marked/DOMPurify/docx-preview 较重，避免进入首页主包拖慢首屏。
 const PreviewDialog = defineAsyncComponent(() => import('../components/PreviewDialog.vue'))
@@ -465,6 +476,17 @@ function onMenuTrigger() {
 
 const uploadVisible = ref(false)
 const overwriteFile = ref(null)
+const createFileVisible = ref(false)
+
+/** 新建文件成功：md 直接进入在线编辑器继续写作，其余刷新列表。 */
+async function handleCreateFileSuccess(file) {
+  if (file && file.ext === 'md') {
+    router.push('/edit/' + file.id)
+    return
+  }
+  ElMessage.success('文件已创建')
+  await refreshAll()
+}
 const recycleVisible = ref(false)
 const moveVisible = ref(false)
 const moveTarget = ref({ type: 'file', item: null })

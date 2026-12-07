@@ -22,6 +22,9 @@ public interface UploadService {
     /** 合并分片；fileId 非空表示覆盖上传到已有文件（C4），为空表示新建文件。 */
     FileVO merge(String uploadId, Long fileId);
 
+    /** 在线创建文本文件（md/txt/csv）：内容直接写入对象存储并生成初始版本。 */
+    FileVO createFile(String name, Long folderId, String content);
+
     /** 兼容旧调用：不带目标文件，按新建文件处理。 */
     default FileVO merge(String uploadId) {
         return merge(uploadId, null);

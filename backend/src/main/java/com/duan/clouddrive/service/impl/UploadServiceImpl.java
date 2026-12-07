@@ -38,6 +38,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URLConnection;
+import java.nio.charset.StandardCharsets;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -46,6 +47,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -56,6 +58,9 @@ public class UploadServiceImpl implements UploadService {
 
     /** 每个文件保留的版本记录条数上限（含当前版本）。 */
     private static final int MAX_VERSION_ROWS = 10;
+
+    /** 在线创建文件支持的产品类型（可在线编辑的文本格式，需同时在上传白名单内）。 */
+    private static final Set<String> CREATE_ALLOWED_EXTENSIONS = Set.of("md", "txt", "csv");
 
     private final FileInfoMapper fileInfoMapper;
     private final FileVersionMapper fileVersionMapper;
@@ -320,6 +325,44 @@ public class UploadServiceImpl implements UploadService {
         uploadChunkMapper.delete(Wrappers.<UploadChunk>lambdaQuery().eq(UploadChunk::getUploadId, uploadId));
         storageService.deleteAll(chunks.stream().map(UploadChunk::getTempObjectKey).toList());
         operationLogService.record(userId, "file", action, "file", file.getId(), detail);
+        return FileVO.from(file);
+    }
+
+    @Override
+    public FileVO createFile(String name, Long folderId, String content) {
+        Long userId = SecurityUtils.currentUserId();
+        String fileName = name.trim();
+        // 先走上传通用白名单（扩展名 + MIME，安全边界与上传一致），再限制可在线创建的产品类型
+        uploadPolicy.validate(fileName, null);
+        if (!CREATE_ALLOWED_EXTENSIONS.contains(extOf(fileName))) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "仅支持创建 md、txt、csv 类型文件");
+        }
+        long targetFolderId = folderId == null ? 0L : folderId;
+        checkFolder(userId, targetFolderId);
+        ensureNameAvailable(userId, targetFolderId, fileName, null);
+        byte[] bytes = (content == null ? "" : content).getBytes(StandardCharsets.UTF_8);
+        SysUser user = requireUser(userId);
+        ensureQuota(user, bytes.length);
+        String sha = sha256Hex(bytes);
+        String objectKey = objectKeyOf(sha);
+        String mime = mimeOf(fileName);
+        storageService.putObject(objectKey, new ByteArrayInputStream(bytes), bytes.length, mime);
+        FileInfo file = new FileInfo();
+        file.setUserId(userId);
+        file.setFolderId(targetFolderId);
+        file.setName(fileName);
+        file.setExt(extOf(fileName));
+        file.setSize((long) bytes.length);
+        file.setSha256(sha);
+        file.setObjectKey(objectKey);
+        file.setMimeType(mime);
+        file.setCurrentVersion(1);
+        file.setCreateTime(LocalDateTime.now());
+        file.setUpdateTime(LocalDateTime.now());
+        fileInfoMapper.insert(file);
+        insertVersion(file, 1, "初始版本");
+        adjustQuota(userId, bytes.length);
+        operationLogService.record(userId, "file", "create", "file", file.getId(), "创建文件:" + fileName);
         return FileVO.from(file);
     }
 

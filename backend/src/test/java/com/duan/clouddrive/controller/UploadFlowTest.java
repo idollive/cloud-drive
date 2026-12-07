@@ -289,4 +289,76 @@ class UploadFlowTest {
                     .andExpect(jsonPath("$.code").value(10001));
         }
     }
+
+    @Test
+    @DisplayName("在线创建 md 文件：写入内容、生成初始版本、内容可回读")
+    void createTextFile() throws Exception {
+        String token = login();
+        String content = "# 标题\n\n在线创建的 Markdown 内容。";
+        String name = "created-" + System.currentTimeMillis() + ".md";
+        MvcResult created = mockMvc.perform(post("/api/v1/files")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", name,
+                                "folderId", 0,
+                                "content", content))))
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data.name").value(name))
+                .andExpect(jsonPath("$.data.size").value(content.getBytes(java.nio.charset.StandardCharsets.UTF_8).length))
+                .andExpect(jsonPath("$.data.sha256").value(sha256(content.getBytes(java.nio.charset.StandardCharsets.UTF_8))))
+                .andExpect(jsonPath("$.data.currentVersion").value(1))
+                .andReturn();
+        long fileId = objectMapper.readTree(created.getResponse().getContentAsString()).path("data").path("id").asLong();
+        fileIds.add(fileId);
+
+        MvcResult body = mockMvc.perform(get("/api/v1/files/" + fileId + "/preview/content")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(body.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8))
+                .isEqualTo(content);
+    }
+
+    @Test
+    @DisplayName("在线创建类型限制：拒绝 .exe 与白名单内不可编辑的 .docx")
+    void createFileRejectsUnsupportedTypes() throws Exception {
+        String token = login();
+        for (String name : List.of("evil.exe", "doc.docx")) {
+            mockMvc.perform(post("/api/v1/files")
+                            .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(Map.of(
+                                    "name", name,
+                                    "folderId", 0,
+                                    "content", "x"))))
+                    .andExpect(jsonPath("$.code").value(10001));
+        }
+    }
+
+    @Test
+    @DisplayName("在线创建同名冲突：30006")
+    void createFileNameConflict() throws Exception {
+        String token = login();
+        String name = "conflict-" + System.currentTimeMillis() + ".txt";
+        MvcResult first = mockMvc.perform(post("/api/v1/files")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", name,
+                                "folderId", 0,
+                                "content", ""))))
+                .andExpect(jsonPath("$.code").value(0))
+                .andReturn();
+        fileIds.add(objectMapper.readTree(first.getResponse().getContentAsString()).path("data").path("id").asLong());
+
+        mockMvc.perform(post("/api/v1/files")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "name", name,
+                                "folderId", 0,
+                                "content", ""))))
+                .andExpect(jsonPath("$.code").value(30006));
+    }
 }

@@ -7,6 +7,7 @@ import com.duan.clouddrive.common.ResultCode;
 import com.duan.clouddrive.config.AppProperties;
 import com.duan.clouddrive.dto.BatchIdsRequest;
 import com.duan.clouddrive.dto.BatchMoveRequest;
+import com.duan.clouddrive.dto.CreateFileRequest;
 import com.duan.clouddrive.dto.FileMoveRequest;
 import com.duan.clouddrive.dto.MoveFolderRequest;
 import com.duan.clouddrive.dto.RenameRequest;
@@ -14,6 +15,7 @@ import com.duan.clouddrive.dto.SaveContentRequest;
 import com.duan.clouddrive.service.BundleService;
 import com.duan.clouddrive.service.FileService;
 import com.duan.clouddrive.service.FileVersionService;
+import com.duan.clouddrive.service.UploadService;
 import com.duan.clouddrive.vo.FilePreviewVO;
 import com.duan.clouddrive.vo.FileVO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,7 +53,14 @@ public class FileController {
     private final FileService fileService;
     private final BundleService bundleService;
     private final FileVersionService fileVersionService;
+    private final UploadService uploadService;
     private final AppProperties appProperties;
+
+    @Operation(summary = "创建文本文件（md/txt/csv，内容直接写入并生成初始版本）")
+    @PostMapping
+    public Result<FileVO> create(@Valid @RequestBody CreateFileRequest request) {
+        return Result.success(uploadService.createFile(request.getName(), request.getFolderId(), request.getContent()));
+    }
 
     @Operation(summary = "文件列表")
     @GetMapping
