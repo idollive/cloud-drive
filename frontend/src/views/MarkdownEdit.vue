@@ -36,6 +36,7 @@
         :read-only="readOnly"
         :code-theme="codeTheme"
         :toolbars-exclude="['github']"
+        :sanitize="formatHtmlSource"
         style="height: 100%"
         @onSave="save"
       />
@@ -63,6 +64,7 @@ import {
   saveFileContent
 } from '../api/file'
 import { currentTheme } from '../utils/theme'
+import { formatHtmlSource } from '../utils/format'
 import { AppErrorState } from '../components/ui'
 import VersionDialog from '../components/VersionDialog.vue'
 
