@@ -75,19 +75,19 @@ function onToggle() {
    使用 mode="out-in" 避免新旧页面同时占位导致的布局抖动。 */
 .view-enter-active {
   transition:
-    opacity 200ms var(--cd-ease),
-    transform 200ms var(--cd-ease);
+    opacity 180ms var(--cd-ease),
+    transform 180ms var(--cd-ease);
   will-change: opacity, transform;
 }
 
 .view-leave-active {
-  transition: opacity 120ms var(--cd-ease);
+  transition: opacity 90ms var(--cd-ease);
   will-change: opacity;
 }
 
 .view-enter-from {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(6px);
 }
 
 .view-leave-to {

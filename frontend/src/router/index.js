@@ -74,4 +74,22 @@ router.beforeEach((to) => {
   return true
 })
 
+// 首屏稳定后空闲预热其余页面模块：fetch/解析与退出动画错峰，
+// 避免第一次切换时集中做脚本解析 + 挂载而产生长任务卡顿。
+if (typeof window !== 'undefined') {
+  router.isReady().then(() => {
+    const warm = () => {
+      const tasks = [import('../views/MyShares.vue'), import('../views/SpaceOverview.vue')]
+      // 仅管理员预热后台包，普通用户不下载无用 chunk。
+      if (storedUser()?.role === 'ADMIN') tasks.push(import('../views/Admin.vue'))
+      Promise.all(tasks).catch(() => {})
+    }
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(warm, { timeout: 2500 })
+    } else {
+      window.setTimeout(warm, 800)
+    }
+  })
+}
+
 export default router
