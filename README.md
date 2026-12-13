@@ -3,10 +3,10 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Java 17](https://img.shields.io/badge/Java-17-007396)](backend/pom.xml)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883)](frontend/package.json)
-[![GitCode](https://img.shields.io/badge/GitCode-cloud--drive-1677ff)](https://gitcode.com/2301_81944263/cloud-drive)
+[![GitHub](https://img.shields.io/badge/GitHub-cloud--drive-181717?logo=github)](https://github.com/idollive/cloud-drive)
 
 > 个人云盘文件存储与分享系统设计与实现
-> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J2、J4–J6 发布工程完成；GitCode 私有仓已建并推送；生产部署目标腾讯云轻量应用服务器（Ubuntu 24.04 LTS，控制台「遨驰终端」/ 手动 SSH）
+> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J2、J4–J6 发布工程完成；GitHub 私有仓已建并推送；生产部署目标腾讯云轻量应用服务器（Ubuntu 24.04 LTS，控制台「遨驰终端」/ 手动 SSH）
 > AI agent 入口：[AGENTS.md](AGENTS.md)（环境事实与禁区）+ [docs/agents/](docs/agents/README.md)（任务卡）；人类开发契约见 [CONVENTIONS.md](CONVENTIONS.md)
 
 一个面向个人用户的云盘系统：文件分片上传、断点续传、秒传（哈希去重）、文件夹管理、外链分享（提取码 / 有效期 / 权限控制）、回收站与版本管理、标签分类与全文检索、存储配额与系统管理。
@@ -35,7 +35,7 @@
 | 缓存     | Redis 7                                                                   |
 | 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS）               |
 | 部署     | Nginx + Docker Compose；生产目标腾讯云轻量应用服务器（Ubuntu 24.04 LTS，控制台 / 手动 SSH） |
-| 代码托管 | GitCode                                                                   |
+| 代码托管 | GitHub                                                                    |
 | 接口文档 | Knife4j（OpenAPI 3）                                                      |
 
 ## 快速开始
@@ -43,7 +43,7 @@
 ### 方式一：Windows 一键启动（推荐）
 
 ```powershell
-git clone https://gitcode.com/2301_81944263/cloud-drive.git
+git clone https://github.com/idollive/cloud-drive.git
 cd cloud-drive
 scripts\start-all.bat
 ```
@@ -53,7 +53,7 @@ scripts\start-all.bat
 ### 方式二：任意平台 Docker Compose
 
 ```bash
-git clone https://gitcode.com/2301_81944263/cloud-drive.git
+git clone https://github.com/idollive/cloud-drive.git
 cd cloud-drive
 cp deploy/.env.example deploy/.env && docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
 ```
