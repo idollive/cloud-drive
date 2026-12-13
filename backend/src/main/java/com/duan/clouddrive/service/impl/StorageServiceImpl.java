@@ -24,6 +24,7 @@ import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignReques
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLConnection;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -100,21 +101,55 @@ public class StorageServiceImpl implements StorageService {
 
     @Override
     public String presignInlineUrl(String key, Duration ttl, String fileName) {
-        return presign(key, ttl, inlineContentDisposition(fileName));
+        return presign(key, ttl, inlineContentDisposition(fileName), inlineContentType(fileName));
     }
 
     private String presign(String key, Duration ttl, String disposition) {
+        return presign(key, ttl, disposition, null);
+    }
+
+    /**
+     * 生成预签名 URL。
+     *
+     * <p>在线预览时额外通过 {@code response-content-type} 显式回写文本类文件的字符集，
+     * 避免对象元数据仅含 {@code text/markdown}（缺少 charset）时，浏览器按本地编码（如 GBK）
+     * 解码 UTF-8 内容，导致中文与 markdown 预览乱码。</p>
+     */
+    private String presign(String key, Duration ttl, String disposition, String contentType) {
         try {
-            GetObjectRequest objectRequest = GetObjectRequest.builder()
+            GetObjectRequest.Builder builder = GetObjectRequest.builder()
                     .bucket(bucket())
                     .key(key)
-                    .responseContentDisposition(disposition)
-                    .build();
+                    .responseContentDisposition(disposition);
+            if (contentType != null) {
+                builder.responseContentType(contentType);
+            }
+            GetObjectRequest objectRequest = builder.build();
             Builder presign = GetObjectPresignRequest.builder().signatureDuration(ttl).getObjectRequest(objectRequest);
             return s3Presigner.presignGetObject(presign.build()).url().toString();
         } catch (RuntimeException e) {
             throw new BusinessException(ResultCode.STORAGE_ERROR);
         }
+    }
+
+    /**
+     * 预览用 Content-Type：文本类补全 UTF-8 字符集；非文本返回 {@code null}，沿用对象自身元数据。
+     */
+    private String inlineContentType(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return null;
+        }
+        String mime = URLConnection.guessContentTypeFromName(fileName);
+        if (mime == null) {
+            return null;
+        }
+        if (mime.startsWith("text/")
+                || "application/json".equals(mime)
+                || "application/xml".equals(mime)
+                || "application/javascript".equals(mime)) {
+            return mime + "; charset=UTF-8";
+        }
+        return null;
     }
 
     @Override
