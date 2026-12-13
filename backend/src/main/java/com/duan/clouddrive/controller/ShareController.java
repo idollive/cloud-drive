@@ -55,4 +55,11 @@ public class ShareController {
         shareService.cancel(id);
         return Result.success();
     }
+
+    @Operation(summary = "删除已过期/已取消的分享（移入回收站）")
+    @DeleteMapping("/{id}/recycle")
+    public Result<Void> delete(@PathVariable Long id) {
+        shareService.delete(id);
+        return Result.success();
+    }
 }

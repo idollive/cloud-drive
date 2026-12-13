@@ -70,6 +70,13 @@ public interface FileInfoMapper extends BaseMapper<FileInfo> {
             "SELECT 'folder' AS type, id AS fileId, parent_id AS folderId, name AS name, NULL AS size, " +
             "deleted_time AS deletedTime FROM folder " +
             "WHERE user_id = #{userId} AND is_deleted = 1 " +
+            "UNION ALL " +
+            "SELECT 'share' AS type, s.id AS fileId, s.target_id AS folderId, " +
+            "COALESCE(f.name, d.name, CONCAT('分享 ', s.share_code)) AS name, NULL AS size, " +
+            "s.update_time AS deletedTime FROM share_link s " +
+            "LEFT JOIN file_info f ON s.target_type = 1 AND f.id = s.target_id " +
+            "LEFT JOIN folder d ON s.target_type = 2 AND d.id = s.target_id " +
+            "WHERE s.user_id = #{userId} AND s.is_deleted = 1 " +
             "ORDER BY deletedTime DESC")
     IPage<RecycleRowVO> selectRecyclePage(IPage<RecycleRowVO> page, @Param("userId") Long userId);
 }

@@ -24,13 +24,13 @@
       <el-table-column prop="name" label="名称" min-width="200" show-overflow-tooltip />
       <el-table-column label="类型" width="90">
         <template #default="{ row }">
-          <el-tag size="small" :type="row.type === 'folder' ? 'warning' : 'info'" effect="plain">
-            {{ row.type === 'folder' ? '文件夹' : '文件' }}
+          <el-tag size="small" :type="typeTag(row.type)" effect="plain">
+            {{ typeText(row.type) }}
           </el-tag>
         </template>
       </el-table-column>
       <el-table-column label="大小" width="100">
-        <template #default="{ row }">{{ row.type === 'folder' ? '-' : formatSize(row.size) }}</template>
+        <template #default="{ row }">{{ row.type === 'file' ? formatSize(row.size) : '-' }}</template>
       </el-table-column>
       <el-table-column label="删除时间" width="170">
         <template #default="{ row }">{{ formatTime(row.deletedTime) }}</template>
@@ -87,8 +87,16 @@ async function load() {
   }
 }
 
+function typeText(type) {
+  return { file: '文件', folder: '文件夹', share: '分享' }[type] || type
+}
+
+function typeTag(type) {
+  return { file: 'info', folder: 'warning', share: 'success' }[type] || 'info'
+}
+
 function groupByType(rows) {
-  const groups = { file: [], folder: [] }
+  const groups = { file: [], folder: [], share: [] }
   rows.forEach((row) => {
     if (groups[row.type]) groups[row.type].push(row.id)
   })

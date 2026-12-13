@@ -27,6 +27,11 @@ export function cancelShare(id) {
   return request.delete('/shares/' + id)
 }
 
+/** 删除已过期/已取消的分享（移入回收站） */
+export function deleteShare(id) {
+  return request.delete('/shares/' + id + '/recycle')
+}
+
 /** 公开：分享元数据；有票据时通过 Header 获取完整信息 */
 export function getSharePublic(code, accessToken, config = {}) {
   return request.get('/s/' + encodeURIComponent(code), {

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 public class RecycleItemVO {
 
     private Long id;
-    /** file / folder */
+    /** file / folder / share */
     private String type;
     private String name;
     private Long size;

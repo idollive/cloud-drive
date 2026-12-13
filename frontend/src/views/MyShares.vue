@@ -51,12 +51,13 @@
           <el-table-column label="创建时间" width="160">
             <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
           </el-table-column>
-          <el-table-column label="操作" width="280" fixed="right">
+          <el-table-column label="操作" width="320" fixed="right">
             <template #default="{ row }">
               <el-button link type="primary" @click="copyLink(row)">复制链接</el-button>
               <el-button link type="primary" @click="showDetail(row)">详情</el-button>
               <el-button link type="primary" @click="openShare(row)">打开</el-button>
               <el-button v-if="row.status === 1" link type="danger" @click="cancel(row)">取消</el-button>
+              <el-button v-if="canDelete(row)" link type="danger" @click="remove(row)">删除</el-button>
             </template>
           </el-table-column>
           <template #empty>
@@ -143,7 +144,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowLeft, Plus, Refresh } from '@element-plus/icons-vue'
-import { cancelShare, getShareDetail, listShares } from '../api/share'
+import { cancelShare, deleteShare, getShareDetail, listShares } from '../api/share'
 import { formatSize, formatTime } from '../utils/format'
 import { AppButton, AppEmpty, AppErrorState, AppPageHeader, AppSkeleton, AppTable } from '../components/ui'
 import ShareCreateDialog from '../components/ShareCreateDialog.vue'
@@ -237,6 +238,22 @@ async function cancel(row) {
   })
   await cancelShare(row.id)
   ElMessage.success('分享已取消')
+  await load()
+}
+
+function canDelete(row) {
+  // 仅已取消(0)/已过期(2)可删除进回收站，状态值与后端枚举保持一致
+  return row.status === 0 || row.status === 2
+}
+
+async function remove(row) {
+  await ElMessageBox.confirm(
+    '删除后该分享将移入回收站，可在回收站恢复。确定删除分享「' + row.shareCode + '」？',
+    '删除分享',
+    { type: 'warning' }
+  )
+  await deleteShare(row.id)
+  ElMessage.success('已移入回收站')
   await load()
 }
 

@@ -484,6 +484,75 @@ class ShareFlowTest {
         return readJson(mockMvc.perform(get(url).header(HttpHeaders.REFERER, referer)).andReturn());
     }
 
+    @Test
+    @DisplayName("已取消/已过期分享可删除进回收站、可恢复，活跃分享不可删除")
+    void deleteShareToRecycle() throws Exception {
+        UserSession owner = newUser();
+        FileInfo file = insertFile(owner.userId(), 0L, "回收-" + suffix() + ".txt", 512L);
+
+        // 活跃分享不可删除（须先取消）
+        JsonNode active = postJson(owner.token(), "/api/v1/shares", shareBody(1, file.getId(), "DOWNLOAD"));
+        long activeId = active.path("data").path("id").asLong();
+        trackShare(activeId, active.path("data").path("shareCode").asText());
+        JsonNode denied = readJson(mockMvc.perform(delete("/api/v1/shares/" + activeId + "/recycle")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())).andReturn());
+        assertThat(denied.path("code").asInt()).isEqualTo(40005);
+
+        // 取消后删除 -> 回收站
+        JsonNode created = postJson(owner.token(), "/api/v1/shares", shareBody(1, file.getId(), "DOWNLOAD"));
+        long shareId = created.path("data").path("id").asLong();
+        String code = created.path("data").path("shareCode").asText();
+        trackShare(shareId, code);
+        mockMvc.perform(delete("/api/v1/shares/" + shareId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())).andExpect(status().isOk());
+        mockMvc.perform(delete("/api/v1/shares/" + shareId + "/recycle")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())).andExpect(status().isOk());
+
+        // 已从“我的分享”消失
+        JsonNode list = getJson(owner.token(), "/api/v1/shares?page=1&size=50");
+        for (JsonNode record : list.path("data").path("records")) {
+            assertThat(record.path("id").asLong()).isNotEqualTo(shareId);
+        }
+        // 回收站可见且类型为 share
+        JsonNode recycle = getJson(owner.token(), "/api/v1/recycle?page=1&size=50");
+        assertThat(recycle.path("code").asInt()).isZero();
+        boolean inRecycle = false;
+        for (JsonNode record : recycle.path("data").path("records")) {
+            if ("share".equals(record.path("type").asText()) && record.path("id").asLong() == shareId) {
+                inRecycle = true;
+            }
+        }
+        assertThat(inRecycle).isTrue();
+
+        // 恢复：重新回到我的分享且保持已取消状态
+        Map<String, Object> shareRestore = new HashMap<>();
+        shareRestore.put("ids", List.of(shareId));
+        shareRestore.put("type", "share");
+        JsonNode restored = postJson(owner.token(), "/api/v1/recycle/restore", shareRestore);
+        assertThat(restored.path("code").asInt()).isZero();
+        assertThat(getJson(owner.token(), "/api/v1/shares/" + shareId).path("data").path("status").asInt()).isZero();
+
+        // 已过期分享同样可删除
+        JsonNode expired = postJson(owner.token(), "/api/v1/shares", shareBody(1, file.getId(), "DOWNLOAD"));
+        long expiredId = expired.path("data").path("id").asLong();
+        trackShare(expiredId, expired.path("data").path("shareCode").asText());
+        shareLinkMapper.update(null, Wrappers.<ShareLink>lambdaUpdate()
+                .eq(ShareLink::getId, expiredId)
+                .set(ShareLink::getExpireTime, LocalDateTime.now().minusDays(1)));
+        mockMvc.perform(delete("/api/v1/shares/" + expiredId + "/recycle")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())).andExpect(status().isOk());
+
+        // 再次删除并彻底删除（物理移除分享记录）
+        mockMvc.perform(delete("/api/v1/shares/" + shareId + "/recycle")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())).andExpect(status().isOk());
+        JsonNode purged = readJson(mockMvc.perform(delete("/api/v1/recycle")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(shareRestore))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + owner.token())).andReturn());
+        assertThat(purged.path("code").asInt()).isZero();
+        assertThat(shareLinkMapper.selectById(shareId)).isNull();
+    }
+
     // ------------------------------------------------------------------
     // 辅助方法
     // ------------------------------------------------------------------

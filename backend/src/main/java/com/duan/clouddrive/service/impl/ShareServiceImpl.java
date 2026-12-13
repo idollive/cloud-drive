@@ -256,6 +256,19 @@ public class ShareServiceImpl implements ShareService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Long id) {
+        Long userId = SecurityUtils.currentUserId();
+        ShareLink link = requireOwnShare(id);
+        if (!isDeletableShare(link)) {
+            // 仅已取消（0）与已过期（2，含 expireTime 已过）的分享允许删除，有效分享须先取消
+            throw new BusinessException(ResultCode.SHARE_PERMISSION_DENIED);
+        }
+        shareLinkMapper.softDelete(id, userId);
+        operationLogService.record(userId, "share", "delete", "share", id, "删除分享到回收站:" + link.getShareCode());
+    }
+
+    @Override
     public SharePublicVO publicMeta(String code, String accessToken) {
         ShareLink link = requireActiveShare(code);
         checkRate("view");
@@ -575,6 +588,16 @@ public class ShareServiceImpl implements ShareService {
             throw new BusinessException(ResultCode.SHARE_NOT_FOUND);
         }
         return link;
+    }
+
+    /** 分享是否可删除进回收站：已取消，或已过期（status=2 或 expireTime 已过）。 */
+    private boolean isDeletableShare(ShareLink link) {
+        if (Objects.equals(link.getStatus(), STATUS_CANCELLED) || Objects.equals(link.getStatus(), STATUS_EXPIRED)) {
+            return true;
+        }
+        return Objects.equals(link.getStatus(), STATUS_ACTIVE)
+                && link.getExpireTime() != null
+                && !link.getExpireTime().isAfter(LocalDateTime.now());
     }
 
     /** 公开访问前置校验：存在且有效、未过期。 */

@@ -12,6 +12,6 @@ public class RestoreRequest {
     @NotEmpty(message = "请选择要恢复的条目")
     private List<Long> ids;
 
-    @Pattern(regexp = "^(file|folder)$", message = "type 只能是 file 或 folder")
+    @Pattern(regexp = "^(file|folder|share)$", message = "type 只能是 file、folder 或 share")
     private String type;
 }

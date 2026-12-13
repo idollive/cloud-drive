@@ -9,8 +9,10 @@ import com.duan.clouddrive.config.AppProperties;
 import com.duan.clouddrive.dto.RestoreRequest;
 import com.duan.clouddrive.entity.FileInfo;
 import com.duan.clouddrive.entity.Folder;
+import com.duan.clouddrive.entity.ShareLink;
 import com.duan.clouddrive.mapper.FileInfoMapper;
 import com.duan.clouddrive.mapper.FolderMapper;
+import com.duan.clouddrive.mapper.ShareLinkMapper;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.mapper.FileVersionMapper;
 import com.duan.clouddrive.mapper.FileTagRelMapper;
@@ -37,6 +39,7 @@ public class RecycleServiceImpl implements RecycleService {
 
     private final FileInfoMapper fileInfoMapper;
     private final FolderMapper folderMapper;
+    private final ShareLinkMapper shareLinkMapper;
     private final SysUserMapper sysUserMapper;
     private final OperationLogService operationLogService;
     private final FileVersionMapper fileVersionMapper;
@@ -74,6 +77,8 @@ public class RecycleServiceImpl implements RecycleService {
         for (Long id : ids) {
             if ("folder".equals(request.getType())) {
                 restoreFolder(userId, id);
+            } else if ("share".equals(request.getType())) {
+                restoreShare(userId, id);
             } else {
                 restoreFile(userId, id);
             }
@@ -89,6 +94,8 @@ public class RecycleServiceImpl implements RecycleService {
         for (Long id : request.getIds()) {
             if ("folder".equals(request.getType())) {
                 purgeFolder(userId, id);
+            } else if ("share".equals(request.getType())) {
+                purgeShare(userId, id);
             } else {
                 purgeFile(userId, id);
             }
@@ -109,6 +116,9 @@ public class RecycleServiceImpl implements RecycleService {
         }
         for (Folder folder : folderMapper.selectAllDeleted(userId)) {
             purgeFolder(userId, folder.getId());
+        }
+        for (ShareLink share : shareLinkMapper.selectAllDeleted(userId)) {
+            purgeShare(userId, share.getId());
         }
     }
 
@@ -240,5 +250,22 @@ public class RecycleServiceImpl implements RecycleService {
             }
             folderMapper.physicalDelete(item.getId(), userId);
         }
+    }
+
+    private void restoreShare(Long userId, Long id) {
+        ShareLink share = shareLinkMapper.selectAnyById(id, userId);
+        if (share == null || share.getIsDeleted() == null || share.getIsDeleted() == 0) {
+            throw new BusinessException(ResultCode.SHARE_NOT_FOUND);
+        }
+        shareLinkMapper.restore(id, userId);
+    }
+
+    private void purgeShare(Long userId, Long id) {
+        ShareLink share = shareLinkMapper.selectAnyById(id, userId);
+        if (share == null || share.getIsDeleted() == null || share.getIsDeleted() == 0) {
+            // 彻底删除只接受回收站中的分享记录，避免客户端传入活跃分享 id 直接物理删除。
+            throw new BusinessException(ResultCode.SHARE_NOT_FOUND);
+        }
+        shareLinkMapper.physicalDelete(id, userId);
     }
 }

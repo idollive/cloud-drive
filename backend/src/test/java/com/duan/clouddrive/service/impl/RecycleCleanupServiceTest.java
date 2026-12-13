@@ -6,6 +6,7 @@ import com.duan.clouddrive.entity.Folder;
 import com.duan.clouddrive.mapper.FileInfoMapper;
 import com.duan.clouddrive.mapper.FileVersionMapper;
 import com.duan.clouddrive.mapper.FolderMapper;
+import com.duan.clouddrive.mapper.ShareLinkMapper;
 import com.duan.clouddrive.mapper.SysUserMapper;
 import com.duan.clouddrive.mapper.FileTagRelMapper;
 import com.duan.clouddrive.service.OperationLogService;
@@ -31,6 +32,7 @@ class RecycleCleanupServiceTest {
 
     @Mock private FileInfoMapper fileInfoMapper;
     @Mock private FolderMapper folderMapper;
+    @Mock private ShareLinkMapper shareLinkMapper;
     @Mock private SysUserMapper sysUserMapper;
     @Mock private OperationLogService operationLogService;
     @Mock private FileVersionMapper fileVersionMapper;
@@ -43,7 +45,7 @@ class RecycleCleanupServiceTest {
     @BeforeEach
     void setUp() {
         properties = new AppProperties();
-        service = new RecycleServiceImpl(fileInfoMapper, folderMapper, sysUserMapper, operationLogService,
+        service = new RecycleServiceImpl(fileInfoMapper, folderMapper, shareLinkMapper, sysUserMapper, operationLogService,
                 fileVersionMapper, fileTagRelMapper, storageGcService, properties);
     }
 

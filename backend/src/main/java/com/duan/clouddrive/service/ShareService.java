@@ -28,6 +28,9 @@ public interface ShareService {
     /** 取消分享（status=0）。 */
     void cancel(Long id);
 
+    /** 删除已过期/已取消的分享（移入回收站，is_deleted=1）。 */
+    void delete(Long id);
+
     /** 公开分享元数据；有提取码时，验票前仅返回最小信息。 */
     SharePublicVO publicMeta(String code, String accessToken);
 
