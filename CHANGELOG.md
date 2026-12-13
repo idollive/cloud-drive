@@ -10,6 +10,18 @@
 - 2026-12-03 IP 临时模式上线：新增 `deploy/docker-compose.prod.yml`（预构建镜像、2C2G 限额、端口收口）、`scripts/backup.sh`、`restore-drill.sh`、`rollback.sh`、`healthcheck.sh`；生产关闭 springdoc/knife4j；前端 Nginx 透传 `X-Forwarded-For`；`seed.sql` 回填生产管理员哈希、test 默认禁用。验收记录见 `docs/11` §10。
 - HTTP 健康告警：`scripts/healthcheck.sh` 支持 HTTP 状态码/响应体校验、连续失败 DOWN、连续成功 RECOVERED、30 分钟重复告警冷却、状态文件；通知支持 ntfy / 企业微信 / 钉钉 / 飞书 / Slack / generic / 自定义命令；新增 `scripts/healthcheck.env.example` 与 `docs/14-HTTP健康告警使用说明.md`。
 
+## [1.1.0] - 2026-12-13
+
+### 修复
+
+- 分享在线预览中文乱码：`presignInlineUrl` 对 `text/*`（含 Markdown/txt/csv）及 json/xml/js 在预签名 URL 上通过 `response-content-type` 补 `; charset=UTF-8`；非文本文件保持对象原元数据，不影响图片、PDF 等。
+- 我的分享删除入口：已取消（`status`=0）、已过期（`status`=2）及有效但已过 `expireTime` 的分享可删除，软删除（置 `is_deleted=1`，不改 `status`）移入回收站；新增 `DELETE /api/v1/shares/{id}/recycle`，其余状态返回 `SHARE_PERMISSION_DENIED(40005)`。
+
+### 变更
+
+- 后端版本号升级至 1.1.0（`pom.xml`）。
+- 回收站新增 `share` 类型，复用现有恢复、彻底删除、清空机制。
+
 ## [1.0.0] - 2026-11-30
 
 正式版交付：功能闭环、安全收口、前端体验升级、工程化与发布工程建设完成。
@@ -59,3 +71,4 @@
 5. 回滚：切回上一镜像 tag 并恢复备份。
 
 [1.0.0]: https://gitcode.com/2301_81944263/cloud-drive/releases/tag/v1.0.0
+[1.1.0]: https://gitcode.com/2301_81944263/cloud-drive/releases/tag/v1.1.0
