@@ -40,3 +40,10 @@ tools/
 # ---------- 系统 ----------
 Thumbs.db
 desktop.ini
+
+# ---------- 本机工具与系统残留（不入库） ----------
+.workbuddy/
+.arts/
+.security/
+.codeartsdoer/
+%SystemDrive%/
