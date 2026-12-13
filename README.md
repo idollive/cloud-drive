@@ -45,20 +45,27 @@
 ```powershell
 git clone https://github.com/idollive/cloud-drive.git
 cd cloud-drive
+copy deploy\.env.example deploy\.env
+# 打开 deploy\.env，把下面 4 个 CHANGE_ME 替换为你自己的强密码后再启动：
+#   MYSQL_ROOT_PASSWORD / MYSQL_PASSWORD / REDIS_PASSWORD / S3_SECRET_KEY
 scripts\start-all.bat
 ```
 
-脚本会自动从模板复制 `deploy\.env`、补全随机 `JWT_SECRET`、构建并启动全部容器，并等到后端健康检查与前端页面就绪后才打印地址；失败时输出容器日志并返回非零退出码。首次启动会自动建库建表、导入种子账号、创建 `cloud-drive` 桶，约 3–10 分钟。
+`start-all.bat` 在 `deploy\.env` 不存在时会自动复制模板，并补全随机 `JWT_SECRET`、构建并启动全部容器，等到后端健康检查与前端页面就绪后才打印地址；失败时输出容器日志并返回非零退出码。首次启动会自动建库建表、导入种子账号、创建 `cloud-drive` 桶，约 3–10 分钟。
 
 ### 方式二：任意平台 Docker Compose
 
 ```bash
 git clone https://github.com/idollive/cloud-drive.git
 cd cloud-drive
-cp deploy/.env.example deploy/.env && docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
+cp deploy/.env.example deploy/.env
+# 1) 编辑 deploy/.env，把 4 个 CHANGE_ME 替换为自定义强密码：
+#    MYSQL_ROOT_PASSWORD、MYSQL_PASSWORD、REDIS_PASSWORD、S3_SECRET_KEY
+# 2) 生成并写入 JWT_SECRET（至少 32 字节），例如：openssl rand -base64 48
+docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
 ```
 
-> 生产环境必须替换 `deploy/.env` 中的 `JWT_SECRET`、MySQL 与 S3 密钥；不要直接使用模板默认值。完整步骤见 [docs/06](docs/06-Docker环境与一键部署手册.md)。
+> `deploy/.env.example` 中的 `CHANGE_ME` 只是占位符，必须替换；同一组密码会在 MySQL / Redis / SeaweedFS 与后端之间自动复用，保持一致即可。`S3_ACCESS_KEY` 可保留默认 `clouddrive`。生产环境完整步骤见 [docs/06](docs/06-Docker环境与一键部署手册.md)。
 
 | 用途             | 地址                                  |
 | ---------------- | ------------------------------------- |
