@@ -1,4 +1,4 @@
-﻿# 阶段 J4：生成 v1.0.0 的 compose 部署包与 SHA256SUMS。
+# 阶段 J4：生成 v1.0.0 的 compose 部署包与 SHA256SUMS。
 # 产物在 .tmp/release/，不入库；由维护者上传到 GitCode Release。
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File scripts\release\package-release.ps1 [-Version 1.0.0]
@@ -40,5 +40,5 @@ Get-ChildItem (Join-Path $stage 'deploy') -Recurse -File |
     Sort-Object |
     Select-Object -First 30
 Write-Host ''
-Write-Host '[package-release] 提醒：源码归档由 GitCode Release 自动生成；docs/materials 公开前需先处理。'
+Write-Host '[package-release] 提醒：源码归档由 GitCode Release 自动生成；个人材料已移出公开仓库，不随发布物分发。'
 exit 0

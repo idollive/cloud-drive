@@ -41,6 +41,7 @@ tools/
 
 # ---------- 文档资料（含隐私信息，仅本地保留，不入库） ----------
 docs/materials/
+docs-internal/
 
 # ---------- 系统 ----------
 Thumbs.db

@@ -13,8 +13,8 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $files = @(
     'README.md',
     'CHANGELOG.md',
-    'docs/13-GitCode代码托管与发布.md',
-    'docs/releases/v1.0.0.md'
+    'docs-internal/13-GitCode代码托管与发布.md',
+    'docs-internal/releases/v1.0.0.md'
 )
 
 foreach ($relative in $files) {
@@ -51,5 +51,5 @@ Write-Host '  2. 推送分支与标签：'
 Write-Host '     git push -u origin dev'
 Write-Host '     git push origin main'
 Write-Host '     git push origin v1.0.0'
-Write-Host '  3. 在 GitCode 配置分支保护（docs/13 §7），确认 release-check 通过后再把仓库转公开。'
-Write-Host '  4. 仓库公开前先处理 docs/materials 的个人材料（docs/13 §3.4）。'
+Write-Host '  3. 在 GitCode 配置分支保护（docs-internal/13-GitCode代码托管与发布.md §7），确认 release-check 通过后再把仓库转公开。'
+Write-Host '  4. 个人材料已移出公开仓库（docs-internal/materials），不随公开仓库发布。'

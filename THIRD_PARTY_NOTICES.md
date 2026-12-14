@@ -61,25 +61,23 @@
 | Vite | MIT | 前端构建 |
 | gitleaks（Docker 官方镜像） | MIT | 全历史密钥扫描 |
 | Knife4j / springdoc | Apache-2.0 | 接口文档 |
-| Lighthouse / Puppeteer（一次性截图与审计） | Apache-2.0 | 前端质量报告（产物在 `docs/assets/frontend/`） |
+| Lighthouse / Puppeteer（一次性截图与审计） | Apache-2.0 | 前端质量报告（产物不入库） |
 
 ## 5. 素材与文档
 
 | 素材 | 来源 | 授权/处理 |
 | --- | --- | --- |
 | `docs/assets/frontend/*.png` | 本项目页面，Puppeteer + Edge 本地截图 | 项目自有，随 MIT 授权 |
-| `docs/assets/frontend/lighthouse/*` | Lighthouse 本地生成 | 工具输出，随项目文档使用 |
+| `docs/assets/frontend/lighthouse/*` | Lighthouse 本地生成 | 工具输出，已移出公开仓库 |
 | `scripts/demo-assets/*` | `gen-assets.py` 生成的示例 docx/xlsx/zip/png/csv/md | 项目自有，无第三方版权内容 |
-| `docs/materials/**`（个人参考资料与原始材料） | 个人材料 | **不在 MIT 授权范围**；仓库保持私有，如需公开须先移除该目录并重写历史（见 §6 风险 3） |
+| 个人参考资料与原始材料（原 `docs/materials/**`） | 个人材料 | 从未纳入版本库，不随公开仓库分发 |
 | 字体 | 使用系统字体，无内置字体文件 | 不涉及再分发 |
 
 ## 6. 合规风险与个人自审结论
 
 1. **MySQL Connector/J 为 GPL-2.0 + Universal FOSS Exception**。本项目通过 Maven 以运行时依赖使用官方驱动，未修改、未单独分发其源码；Universal FOSS Exception 允许在开源项目中使用。个人项目自审结论：接受该依赖；如未来要求全部依赖为 MIT/Apache，可改用 MariaDB Connector/J（LGPL-2.1）。
 2. **Redis 7.4+ 改为 RSALv2/SSPLv1**。当前使用未固定补丁的 `redis:7-alpine`，可能被拉取到 7.4+。本项目仅将其作为独立缓存服务，不修改、不分发。个人项目自审结论：接受该使用方式；K 阶段可固定为 `redis:7.2-alpine`（BSD-3-Clause）以完全规避该许可。
-3. **`docs/materials/` 含个人参考资料与原始材料**，不属于 MIT 授权范围。若 GitCode 仓库转为公开，必须先决定：
-   - 保持仓库私有（推荐，零历史改写风险）；或
-   - 备份裸仓库后用 `git filter-repo` 移除该目录并重写历史（需人工确认与备份，见 docs/13 §8）。
+3. **个人参考资料与原始材料**曾位于本地 `docs/materials/`，不属于 MIT 授权范围；该目录从未纳入版本库，公开仓库不包含这些材料。
 4. **`chrislusf/seaweedfs:latest` 与 `redis:7-alpine` 未固定 digest**，存在供应链漂移风险；K 阶段发布流程应固定版本与 digest，并记录 SBOM/校验和。
 5. 本项目未引入 GPL/AGPL 前端库；如后续新增，必须在 PR 中说明并更新本清单。
 

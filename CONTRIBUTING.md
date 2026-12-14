@@ -46,8 +46,8 @@ powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 
 - 表结构：`docs/02-数据库设计.md` + `deploy/schema.sql`
 - 接口与错误码：`docs/03-接口设计.md`
-- 部署与环境变量：`docs/05`、`docs/06`、`deploy/.env.example`
-- 测试结论：`docs/08-测试报告.md`
+- 部署与环境变量：`docs/快速使用.md`、`deploy/.env.example`
+- 测试结论：由 `scripts/release-check.ps1` 在本地生成并保留输出，不随公开仓库发布
 
 ## 4. 代码规范摘要
 
@@ -69,7 +69,7 @@ powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 
 - 缺陷请使用 Bug 模板，附复现步骤、期望/实际结果、脱敏后的日志与 `traceId`。
 - 功能建议请使用 Feature 模板，说明使用场景与验收标准。
-- 安全漏洞**不要**公开提 Issue；请通过仓库维护者公开邮箱私下联系，并附最小复现。
+- 安全漏洞**不要**公开提 Issue；请按 [SECURITY.md](SECURITY.md) 使用 GitHub 私有漏洞报告，并附最小复现。
 - 禁止在 Issue/PR 中粘贴真实密码、Token、AK/SK、生产 `.env`、内网 IP 或用户文件内容。
 
 ## 7. 许可证

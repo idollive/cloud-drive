@@ -33,7 +33,7 @@ logging:
     root: warn
     com.duan.clouddrive: info
 
-# 生产关闭接口文档（docs/10 §6.1）：springdoc + knife4j 双保险
+# 生产关闭接口文档（内部部署文档 §6.1）：springdoc + knife4j 双保险
 springdoc:
   api-docs:
     enabled: false

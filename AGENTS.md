@@ -1,13 +1,13 @@
 # AGENTS.md — 给 AI agent 的仓库须知
 
 > 本文件面向在本仓库上工作的 AI agent。人类开发规范见 [CONVENTIONS.md](CONVENTIONS.md)（开发契约，优先级更高）；本文件只补充「环境事实 + 禁区 + 命令 + 交付纪律」。
-> 任务入口：[docs/agents/README.md](docs/agents/README.md)。一次只做一张任务卡，不要并行铺开。
+> 任务入口：`docs-internal/agents/README.md`（仅本地保留，不随公开仓库发布）。一次只做一张任务卡，不要并行铺开。
 
 ## 1. 项目是什么
 
 个人云盘文件存储与分享系统。
 Spring Boot 3.2 + Vue 3 + MySQL 8 + Redis 7 + SeaweedFS（S3）+ Nginx + Docker Compose。
-单人开发、文档先行；docs/01–09 是需求、库表、接口、计划、环境、部署、概要、测试、审查文档。
+单人开发、文档先行；公开文档见 `docs/快速使用.md`、`docs/使用手册.md`、`docs/03-接口设计.md`、`docs/项目组成.md`、`docs/02-数据库设计.md`。
 
 ## 2. 环境事实（Windows + MSYS Bash）
 
@@ -21,7 +21,7 @@ Spring Boot 3.2 + Vue 3 + MySQL 8 + Redis 7 + SeaweedFS（S3）+ Nginx + Docker 
 | 8080 冲突 | 8080 既可能是本机 dev 后端，也可能是 compose 后端；二者不能同时运行。不要盲 kill，先用 `Get-CimInstance Win32_Process -Filter "ProcessId=<pid>"` 核对命令行 |
 | 容器名 | `cloud-drive-mysql`（宿主 3307）、`cloud-drive-redis`（6379）、`cloud-drive-seaweedfs`（8333/8888） |
 | 数据库 | 库 `cloud_drive`，账号 `cloud`（密码见 `deploy/.env`，模板 `CHANGE_ME`）；schema 与 seed 在 `deploy/` |
-| 应用账号 | 种子内置 `admin`（密码由部署时设置，无公开默认口令）、`test`（默认禁用）；`demo/Demo@123456`、`demo2/Demo@123456` 由 `scripts/seed-demo.mjs` 可选创建 |
+| 应用账号 | 种子内置 `admin`（初始口令 `Admin@123456`）、`test`（初始口令 `test123456`，均默认启用，首次登录后必须修改）；`demo/Demo@123456`、`demo2/Demo@123456` 由 `scripts/seed-demo.mjs` 可选创建，均为普通用户 |
 
 `.tmp/mvn17.bat` 重建（含本机绝对路径，未入库；`.tmp/` 被清空时按下面重建，不要提交此脚本）：
 
@@ -85,7 +85,7 @@ powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 
 ## 6. 工作方式与交付定义
 
-1. 从 [docs/agents/README.md](docs/agents/README.md) 选**一张**卡，读卡即开工，不要跨卡并行。
+1. 从 `docs-internal/agents/README.md` 选**一张**卡，读卡即开工，不要跨卡并行。
 2. 改代码前先读相关文件与 `CONVENTIONS.md`；改接口前先读 `docs/03`。
 3. 一张卡完成 = 卡内「验收命令」全绿 + 相关文档回填 + 一次提交 + 卡内状态改为「已完成（commit）」。四项缺一不算完成。
 4. 卡里标 `[HUMAN]` 的步骤必须停下来问人，不要自行决策（上线、密钥、DNS、备案、删数据）。

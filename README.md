@@ -1,157 +1,214 @@
 # 个人云盘文件存储与分享系统
 
+[![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/17/)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.2-6DB33F?logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Vue](https://img.shields.io/badge/Vue-3-4FC08D?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
+[![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://docs.docker.com/compose/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Java 17](https://img.shields.io/badge/Java-17-007396)](backend/pom.xml)
-[![Vue 3](https://img.shields.io/badge/Vue-3-42b883)](frontend/package.json)
-[![GitHub](https://img.shields.io/badge/GitHub-cloud--drive-181717?logo=github)](https://github.com/idollive/cloud-drive)
 
-> 个人云盘文件存储与分享系统设计与实现
-> 当前阶段：F 验收闭环 + G 工程化 + H 可选增强 + J1–J2、J4–J6 发布工程完成；GitHub 私有仓已建并推送；生产部署目标腾讯云轻量应用服务器（Ubuntu 24.04 LTS，控制台「遨驰终端」/ 手动 SSH）
-> AI agent 入口：[AGENTS.md](AGENTS.md)（环境事实与禁区）+ [docs/agents/](docs/agents/README.md)（任务卡）；人类开发契约见 [CONVENTIONS.md](CONVENTIONS.md)
+一个可自托管的个人云盘：文件与文件夹管理、分片上传与断点续传、秒传与存储去重、分享链接与提取码、回收站、文件版本、标签检索、在线预览与 Markdown/TXT/CSV 在线编辑，以及管理端用户、配额、日志与统计。
 
-一个面向个人用户的云盘系统：文件分片上传、断点续传、秒传（哈希去重）、文件夹管理、外链分享（提取码 / 有效期 / 权限控制）、回收站与版本管理、标签分类与全文检索、存储配额与系统管理。
+前端 Vue 3 + Vite + Element Plus，后端 Spring Boot 3.2 + MyBatis-Plus，数据层 MySQL 8 + Redis 7，对象存储 SeaweedFS（S3 兼容），部署使用 Docker Compose + Nginx。
 
 ![登录页](docs/assets/frontend/login-1440.png)
 
-## 功能一览
+## 目录
 
-| 模块         | 能力                                                                              |
-| ------------ | --------------------------------------------------------------------------------- |
-| 认证与用户   | 注册、登录、JWT、登录锁定、Token 版本失效、管理员重置密码                         |
-| 文件与文件夹 | 目录树、面包屑、重命名、移动、复制、分片上传、断点续传、秒传、配额、签名 URL 下载 |
-| 分享         | 公开/提取码/登录可见三种权限、有效期、下载次数限制、访问统计与限流、游客上传投递  |
-| 回收站与版本 | 软删除、还原、彻底删除、覆盖上传留版本、版本回滚、定时清理                        |
-| 标签与检索   | 标签管理、按名称/类型/时间/大小组合检索                                           |
-| 系统管理     | 用户与配额、操作日志、存储统计、运行配置、对象存储 GC                             |
-| 体验增强     | 文件夹 ZIP 打包、批量下载/移动/删除、在线预览、暗色模式、响应式与无障碍           |
+- [快速使用](#快速使用)
+- [默认账户与修改位置](#默认账户与修改位置)
+- [使用手册](#使用手册)
+- [项目接口](#项目接口)
+- [项目组成](#项目组成)
+- [文档导航](#文档导航)
+- [参与贡献](#参与贡献)
+- [许可证](#许可证)
 
-## 技术栈
+## 快速使用
 
-| 层       | 选型                                                                      |
-| -------- | ------------------------------------------------------------------------- |
-| 前端     | Vue 3 + Vite + Element Plus + Pinia + Vue Router + Axios                  |
-| 后端     | Spring Boot 3.2 + Spring Security + JWT + MyBatis-Plus                    |
-| 数据库   | MySQL 8.0                                                                 |
-| 缓存     | Redis 7                                                                   |
-| 对象存储 | SeaweedFS（S3 协议，Docker 容器运行；项目只使用 SeaweedFS）               |
-| 部署     | Nginx + Docker Compose；生产目标腾讯云轻量应用服务器（Ubuntu 24.04 LTS，控制台 / 手动 SSH） |
-| 代码托管 | GitHub                                                                    |
-| 接口文档 | Knife4j（OpenAPI 3）                                                      |
+### 1. 环境要求
 
-## 快速开始
+| 项目 | 要求 |
+| --- | --- |
+| 操作系统 | Windows 10 21H2+ / Windows 11（需开启虚拟化）；Linux/macOS 可直接使用 Docker Compose |
+| Docker | Docker Desktop（Windows 使用 WSL2 后端）或 Docker Engine + Compose v2 |
+| Node.js | Node 18+（仅 `scripts/seed-demo.mjs` 创建演示数据时需要） |
+| 磁盘 | 至少 20 GB 可用空间 |
+| 端口 | `8080`、`8090`、`3307`、`6379`、`8333`、`8888` 未被占用 |
 
-### 方式一：Windows 一键启动（推荐）
+完整环境说明（WSL2、Docker Desktop 安装与常见问题）见 [快速使用](docs/快速使用.md)。
+
+### 2. 准备配置
+
+在仓库根目录执行：
 
 ```powershell
-git clone https://github.com/idollive/cloud-drive.git
-cd cloud-drive
-copy deploy\.env.example deploy\.env
-# 打开 deploy\.env，把下面 4 个 CHANGE_ME 替换为你自己的强密码后再启动：
-#   MYSQL_ROOT_PASSWORD / MYSQL_PASSWORD / REDIS_PASSWORD / S3_SECRET_KEY
-scripts\start-all.bat
+Copy-Item deploy\.env.example deploy\.env
 ```
 
-`start-all.bat` 在 `deploy\.env` 不存在时会自动复制模板，并补全随机 `JWT_SECRET`、构建并启动全部容器，等到后端健康检查与前端页面就绪后才打印地址；失败时输出容器日志并返回非零退出码。首次启动会自动建库建表、导入种子账号、创建 `cloud-drive` 桶，约 3–10 分钟。
+编辑 `deploy\.env`，至少把以下四项从 `CHANGE_ME` 改成自己的强口令：
 
-### 方式二：任意平台 Docker Compose
-
-```bash
-git clone https://github.com/idollive/cloud-drive.git
-cd cloud-drive
-cp deploy/.env.example deploy/.env
-# 1) 编辑 deploy/.env，把 4 个 CHANGE_ME 替换为自定义强密码：
-#    MYSQL_ROOT_PASSWORD、MYSQL_PASSWORD、REDIS_PASSWORD、S3_SECRET_KEY
-# 2) 生成并写入 JWT_SECRET（至少 32 字节），例如：openssl rand -base64 48
-docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
+```dotenv
+MYSQL_ROOT_PASSWORD=改成你的MySQL-root口令
+MYSQL_PASSWORD=改成你的MySQL-cloud用户口令
+REDIS_PASSWORD=改成你的Redis口令
+S3_SECRET_KEY=改成你的SeaweedFS密钥
 ```
 
-> `deploy/.env.example` 中的 `CHANGE_ME` 只是占位符，必须替换；同一组密码会在 MySQL / Redis / SeaweedFS 与后端之间自动复用，保持一致即可。`S3_ACCESS_KEY` 可保留默认 `clouddrive`。生产环境完整步骤见 [docs/06](docs/06-Docker环境与一键部署手册.md)。
+`JWT_SECRET` 留空或保持占位时，`scripts/start-all.ps1` 会自动生成随机值并写回 `deploy\.env`。`deploy\.env` 已被 `.gitignore` 忽略，不要提交。
 
-| 用途             | 地址                                  |
-| ---------------- | ------------------------------------- |
-| 前端             | <http://localhost:8090/>              |
-| 后端健康检查     | <http://localhost:8080/api/v1/health> |
-| 接口文档 Knife4j | <http://localhost:8080/doc.html>      |
-| SeaweedFS Filer  | <http://localhost:8888>               |
+### 3. 启动
 
-本地开发模式为前端 Vite `http://localhost:5173/`、后端 `http://localhost:8080/`。本地 dev 后端与 compose 后端都使用 8080，不能同时运行；启动容器前先执行 `scripts\stop-dev.bat`，或使用 `scripts\start-all.bat -StopDev`。
-
-只启动中间件：`scripts\start-middleware.bat`；停止全栈：`scripts\stop-all.bat`；只停中间件：`scripts\stop-middleware.bat`。更多脚本见 [scripts/README.md](scripts/README.md)。
-
-### 演示账号（仅开发环境）
-
-种子数据只创建两个账号：`admin`（密码由部署时设置，生产已更换，仓库中不含可用默认口令）和 `test`（`status=0`，默认禁用）。因此全新部署后不能用固定口令直接登录。
-
-需要可登录的演示账号时，在栈启动后运行 `node scripts\seed-demo.mjs`，脚本会通过注册接口创建 `demo` / `demo2`（密码 `Demo@123456`）并写入演示数据。
-
-> 仅用于本机开发/演示；上线前必须删除或改密。
-
-## 目录结构
-
-```
-cloud-drive/
-├─ backend/       Spring Boot 后端（Controller / Service / Mapper / Security）
-├─ frontend/      Vue 3 前端（页面、组件、API、Store、设计 token）
-├─ deploy/        docker-compose、数据库 schema/seed、Nginx 与 SeaweedFS 配置
-├─ docs/          需求、数据库、接口、计划、测试、上线、合规文档与截图
-├─ scripts/       一键启停、构建、测试、演示数据与仓库安全扫描
-├─ .gitcode/      Issue / PR 模板
-├─ CONVENTIONS.md 开发约定（必读）
-└─ AGENTS.md      AI agent 环境事实与禁区
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1
 ```
 
-## 文档索引
+首次启动会构建前后端镜像，耗时取决于本机性能与镜像缓存；之后可加 `-NoBuild` 跳过重建。脚本会依次启动 MySQL、Redis、SeaweedFS、后端、前端，并轮询等待健康检查通过。
 
-| 文档                                                                       | 说明                                              |
-| -------------------------------------------------------------------------- | ------------------------------------------------- |
-| [CONVENTIONS.md](CONVENTIONS.md)                                           | 开发约定：结构、命名、接口、数据库、Git、代码规范 |
-| [docs/01-需求规格说明.md](docs/01-需求规格说明.md)                         | 功能需求、非功能需求、验收标准                    |
-| [docs/02-数据库设计.md](docs/02-数据库设计.md)                             | E-R 说明、表结构、索引与设计理由                  |
-| [docs/03-接口设计.md](docs/03-接口设计.md)                                 | REST 接口清单与出入参                             |
-| [docs/04-开发计划.md](docs/04-开发计划.md)                                 | 里程碑、任务拆分、风险与当前执行指针              |
-| [docs/05-环境搭建.md](docs/05-环境搭建.md)                                 | 环境总览、Docker 中间件、账号密码、常见问题       |
-| [docs/06-Docker环境与一键部署手册.md](docs/06-Docker环境与一键部署手册.md) | Docker Desktop/WSL2 安装、一键部署、验收与排错    |
-| [docs/07-概要设计说明书.md](docs/07-概要设计说明书.md)                     | 总体架构、模块划分、关键流程、数据与接口规范      |
-| [docs/08-测试报告.md](docs/08-测试报告.md)                                 | 功能、性能、安全、部署测试与阶段 E–H 验收记录     |
-| [docs/09-代码审查报告.md](docs/09-代码审查报告.md)                         | 代码审查问题、修复状态与后续顺序                  |
-| [docs/10-生产上线部署指南.md](docs/10-生产上线部署指南.md)                 | 生产上线、安全收口、备份回滚                      |
-| [docs/11-生产上线检查表.md](docs/11-生产上线检查表.md)                     | 上线前逐项检查清单                                |
-| [docs/12-前端设计规范.md](docs/12-前端设计规范.md)                         | 设计 token、组件、页面结构、状态与响应式规范      |
-| [docs/13-GitCode代码托管与发布.md](docs/13-GitCode代码托管与发布.md)       | 密钥扫描、Release、分支保护与开源合规             |
-| [docs/14-HTTP健康告警使用说明.md](docs/14-HTTP健康告警使用说明.md)         | HTTP 健康检查、异常判定、告警/恢复通知与配置      |
-| [docs/使用手册/README.md](docs/使用手册/README.md)                         | 服务器/数据库登录、健康告警、运维发布、安全与 HTTPS 后续 |
-| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)                           | 第三方依赖与素材许可证清单                        |
+### 4. 验证
 
-## 本地验证
+```powershell
+# 后端健康检查，应返回 HTTP 200 且 code=0、data.status=UP
+curl.exe -s http://127.0.0.1:8080/api/v1/health
+```
 
-| 命令                                                                      | 说明                                           |
-| ------------------------------------------------------------------------- | ---------------------------------------------- |
-| `powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1`       | 启独立测试中间件并跑后端测试（当前 85/85）     |
-| `cd frontend; pnpm build`                                                 | 前端生产构建（当前 1749 modules）              |
-| `powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1` | gitleaks 全历史扫描 + 敏感文件/大对象/体积检查 |
-| `node scripts\tests\security-tests.mjs`                                   | 49 项安全检查（需运行中的服务）                |
-| `node scripts\tests\perf.mjs`                                             | 列表/检索/并发上传性能复测                     |
+浏览器打开：
 
-提交与发布前统一运行 `scripts\release-check.ps1`，依次执行后端 85 个测试、前端生产构建与仓库密钥扫描；无需额外配置即可复现。
+- 前端：http://localhost:8090
+- 后端接口文档（Knife4j，仅 dev profile）：http://localhost:8080/doc.html（Compose 默认 prod 关闭，详见「项目接口」）
+- SeaweedFS Filer：http://localhost:8888
 
-## 安全与隐私
+### 5. 创建演示账号与数据
 
-- 文件默认保存在自建 SeaweedFS 中，不经过第三方网盘；只有创建分享后才会生成公开访问链接。
-- 密码与提取码使用 BCrypt 加盐哈希；JWT 密钥、数据库与对象存储凭证全部通过环境变量注入。
-- 仓库不包含 `deploy/.env`、证书、日志与构建产物；全历史密钥扫描见 [docs/13](docs/13-GitCode代码托管与发布.md)。
-- 生产上线前按 [docs/11](docs/11-生产上线检查表.md) 完成密钥轮换、备份恢复演练与最小端口暴露。
+```powershell
+node scripts\seed-demo.mjs
+```
 
-## 当前进度
+脚本会创建 `demo`、`demo2` 两个演示账号（口令 `Demo@123456`），并生成目录、文件、标签与一条分享。脚本可重复执行，已存在的账号与文件不会重复创建。
 
-- [x] 需求与参考资料梳理；数据库表结构（12 张表）与接口契约冻结
-- [x] 阶段 A–C：骨架、认证、文件/文件夹、分享、回收站/版本/标签/检索、系统管理
-- [x] 阶段 D：功能、性能、安全测试与 compose 部署演练
-- [x] 阶段 E：安全与稳定性收口（89 项端到端、49 项安全检查；当前后端测试基线 85 个）
-- [x] 阶段 F：前端设计与体验升级（Lighthouse 100/100/98/99/98、375/768/1440 截图）
-- [x] 阶段 G：工程化与可观测性（独立测试中间件、traceId、性能复测、上线检查表）
-- [x] 阶段 H：文件夹 ZIP、批量操作、在线预览、暗色模式
-- [x] 阶段 J：仓库卫生与密钥扫描、对外文档、v1.0.0 发布材料、开源合规、分支保护方案
+### 6. 停止与查看日志
+
+```powershell
+# 停止全部容器（保留数据卷）
+powershell -ExecutionPolicy Bypass -File scripts\stop-all.ps1
+
+# 查看后端/前端日志
+cd deploy
+docker compose logs -f backend frontend
+```
+
+更完整的启动参数、端口调整、重置数据与故障排查见 [快速使用](docs/快速使用.md)。
+
+## 默认账户与修改位置
+
+首次初始化 MySQL 数据卷时，`deploy/seed.sql` 会创建以下两个可直接登录的初始账号。初始口令仅用于首次登录，**登录后必须立即修改**。
+
+| 角色 | 账号 | 初始口令 | 初始状态 | 修改位置 |
+| --- | --- | --- | --- | --- |
+| 管理员 | `admin` | `Admin@123456` | 启用（`role=ADMIN`） | 登录后「系统管理 → 用户管理」选中 `admin` →「重置密码」；或 MySQL `UPDATE` 写入新的 BCrypt 哈希 |
+| 普通用户 | `test` | `test123456` | 启用（`status=1`、`role=USER`） | 登录后「个人设置 → 修改密码」；管理员可在「系统管理 → 用户管理」重置；或 MySQL `UPDATE` 写入新的 BCrypt 哈希 |
+| 演示用户 | `demo`、`demo2` | `Demo@123456` | 需运行 `scripts/seed-demo.mjs` 创建，均为普通用户 | `scripts/seed-demo.mjs` 第 15 行 `PASSWORD`（仅影响新建）；已建用户由管理员重置 |
+| 数据库账号 | `root`、`cloud` | 见 `deploy/.env`（模板为 `CHANGE_ME`） | — | 修改 `deploy/.env` 的 `MYSQL_ROOT_PASSWORD` / `MYSQL_PASSWORD`；已初始化的数据卷需同步执行 `ALTER USER` 或重建数据卷 |
+| Redis | 默认用户 | 见 `deploy/.env` 的 `REDIS_PASSWORD` | — | 修改 `deploy/.env`；已初始化后需同步修改 Redis 配置或重建数据卷 |
+| 对象存储 | `S3_ACCESS_KEY` / `S3_SECRET_KEY` | 见 `deploy/.env` | — | 修改 `deploy/.env`；已有对象数据需同步更新 SeaweedFS 配置 |
+
+### 口令来源
+
+- `admin` / `Admin@123456` 与 `test` / `test123456` 的 BCrypt 哈希在 `deploy/seed.sql` 第 14–15 行，已用 `BCryptPasswordEncoder` 实测匹配；两个账号默认都启用。
+- `deploy/.env` 只保存 MySQL、Redis、SeaweedFS 等基础设施口令，不保存应用账号口令；应用账号的初始哈希以 `deploy/seed.sql` 为准。
+- `scripts/seed-demo.mjs` 只创建 `demo` / `demo2` 两个普通用户，不会创建、启用或提权 `admin` / `test`。
+- `seed.sql` 只在 MySQL 数据卷首次初始化时执行；已存在的数据卷不会因重跑而修改密码，请用下方改密方式处理。
+
+### 修改口令
+
+**方式 A（推荐，使用系统改密功能）**：登录后进入「系统管理 → 用户管理」选择目标账号 →「重置密码」；普通用户也可在「个人资料 → 修改密码」自助修改。管理员重置密码会同时提升 `token_version`，旧令牌立即失效。
+
+**方式 B（MySQL 直接更新）**：`sys_user.password` 只接受 BCrypt 哈希，禁止写入明文；哈希需由应用或受控工具生成。
+
+```sql
+UPDATE sys_user
+SET password = '<新口令的 BCrypt 哈希>', token_version = token_version + 1
+WHERE username = 'admin';
+```
+
+**方式 C（生产环境）**：生产环境必须为所有账号设置独立强口令，并在首次登录后立即修改或禁用 `test`、`demo` 等演示账号；不要沿用仓库中的示例口令。
+
+> 默认口令只用于首次登录和本地开发/演示；请在首次登录后立即改为独立强口令，不要沿用仓库中的示例口令。
+
+## 使用手册
+
+按功能逐项说明操作步骤、可见状态与常见问题，见 [使用手册](docs/使用手册.md)。
+
+| 功能 | 能做什么 |
+| --- | --- |
+| 登录与账号 | 注册、登录、退出、个人资料、修改密码 |
+| 文件与文件夹 | 新建文件夹/文件、重命名、移动、复制、下载、打包下载、批量操作 |
+| 上传 | 选择文件、分片上传、断点续传、秒传、覆盖上传生成新版本 |
+| 预览与编辑 | 图片/视频/音频/PDF/Markdown/TXT/CSV/DOCX 预览；Markdown/TXT/CSV 在线编辑 |
+| 分享 | 创建分享链接、提取码、有效期、预览/下载/上传权限、公开分享页、访问统计 |
+| 我的分享 | 复制链接、查看详情、取消分享；已取消/已过期分享可删除进回收站 |
+| 回收站 | 恢复文件/文件夹/分享、彻底删除、清空回收站 |
+| 版本 | 查看历史版本、回滚、下载/删除版本 |
+| 标签与搜索 | 标签管理、文件打标签、按关键词/类型/时间/大小/标签搜索 |
+| 空间概览 | 容量使用、文件类型、上传与分享趋势、最近动态、大文件建议 |
+| 系统管理 | 用户与配额、分享管理、操作日志、数据统计、系统配置 |
+
+## 项目接口
+
+- 完整接口定义（路径、请求/响应字段、状态码与错误码）：[docs/03-接口设计.md](docs/03-接口设计.md)
+- 接口文档（doc.html）：当前 Docker Compose 全栈**默认关闭**。`deploy/docker-compose.yml` 为 backend 设置 `SPRING_PROFILES_ACTIVE: prod`，而 `backend/src/main/resources/application-prod.yml` 显式设置 `springdoc.api-docs.enabled=false`、`springdoc.swagger-ui.enabled=false`、`knife4j.enable=false`，所以 `http://localhost:8080/doc.html` 的静态页面虽可能返回 200，但 `/v3/api-docs` 返回 404，页面无法加载接口列表，实际不可用。
+- 需要查看时，用默认 `dev` profile 启动后端（`backend/src/main/resources/application.yml` 的 `spring.profiles.active: dev`，`knife4j.enable: true`，springdoc 未关闭）：在 IDE 运行 `CloudDriveApplication`，或在 `backend/` 下执行 `mvn spring-boot:run`，然后直接访问后端端口：
+  - Knife4j 页面：http://localhost:8080/doc.html
+  - OpenAPI JSON：http://localhost:8080/v3/api-docs
+  若后端端口已调整，把 URL 中的 8080 换成实际 `server.port`/`BACKEND_HOST_PORT`。
+- 端口与反向代理：`doc.html` 由后端提供；前端 Nginx 只代理 `/api/`（`frontend/nginx.conf`），Vite dev server 也只代理 `/api`（`frontend/vite.config.js`）。因此 `http://localhost:8090/doc.html` 和 `http://localhost:5173/doc.html` 都只会落到前端应用入口，不是接口文档，必须访问后端端口。
+- 如确需在 Compose 环境临时开启（仅内网/临时使用），可为 backend 覆盖 `SPRINGDOC_API_DOCS_ENABLED=true`、`SPRINGDOC_SWAGGER_UI_ENABLED=true`、`KNIFE4J_ENABLE=true`；默认生产配置保持关闭。
+- 统一返回格式：`{ "code": 0, "message": "success", "data": ... }`；分页数据为 `{ "records": [], "total": 0, "page": 1, "size": 20 }`
+- 鉴权：除登录、注册、公开分享访问与健康检查外，均需 `Authorization: Bearer <token>`
+
+接口分组：认证与用户、文件管理、文件夹管理、分享（公开访问与管理）、回收站、版本管理、标签与检索、系统管理、健康检查。详见 [项目接口](docs/03-接口设计.md)。
+
+## 项目组成
+
+| 部分 | 技术 | 职责 |
+| --- | --- | --- |
+| 前端 | Vue 3 + Vite + Element Plus + Pinia + Vue Router | 页面渲染、上传/预览/编辑交互、登录态与路由守卫 |
+| 后端 | Spring Boot 3.2 + Spring Security + MyBatis-Plus + Knife4j | REST API、鉴权、业务规则、事务与审计 |
+| 数据库 | MySQL 8.0 | 用户、文件元数据、文件夹、分享、标签、日志等 12 张表 |
+| 缓存 | Redis 7 | 登录令牌、限流、分享提取码失败计数、缓存 |
+| 对象存储 | SeaweedFS（S3 兼容） | 文件内容存储、分片临时对象、签名 URL |
+| 运行支撑 | Nginx + Docker Compose | 静态资源与反向代理、服务编排、健康检查 |
+
+目录结构：
+
+```text
+backend/        Spring Boot 后端（controller/service/mapper/entity/dto/vo/security/config）
+frontend/       Vue 3 前端（views/components/api/router/stores/styles）
+deploy/         docker-compose*.yml、schema.sql、seed.sql、.env.example
+scripts/        启动/停止/测试/发布检查/演示数据脚本
+docs/           快速使用、使用手册、项目接口、项目组成、数据库设计
+```
+
+模块职责、目录说明、服务端口与数据表清单见 [项目组成](docs/项目组成.md)；数据库字段级定义见 [数据库设计](docs/02-数据库设计.md)。
+
+## 文档导航
+
+| 文档 | 内容 |
+| --- | --- |
+| [快速使用](docs/快速使用.md) | 从零安装、配置、启动、验证、演示数据、常见问题 |
+| [使用手册](docs/使用手册.md) | 每个功能的操作步骤与预期结果 |
+| [项目接口](docs/03-接口设计.md) | 全部 REST 接口、字段、状态码与错误码 |
+| [项目组成](docs/项目组成.md) | 模块、目录、服务职责与数据表清单 |
+| [数据库设计](docs/02-数据库设计.md) | 12 张表的字段、索引与约束 |
+| [CHANGELOG](CHANGELOG.md) | 版本变更记录 |
+| [CONTRIBUTING](CONTRIBUTING.md) | 分支、提交、验证与 PR 约定 |
+| [CODE_OF_CONDUCT](CODE_OF_CONDUCT.md) | 社区行为准则 |
+
+## 参与贡献
+
+欢迎提交 Issue 与 Pull Request。开始前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md) 与 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。安全漏洞请不要公开提 Issue，请按 [SECURITY.md](SECURITY.md) 使用 GitHub 私有漏洞报告。
 
 ## 许可证
 
-本项目使用 [MIT License](LICENSE)。第三方依赖与素材许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目使用 [MIT License](LICENSE)。

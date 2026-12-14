@@ -33,8 +33,8 @@ cloud-drive/
 │     ├─ styles/            全局样式
 │     └─ utils/             工具函数
 ├─ deploy/                  部署与数据库脚本（docker-compose、schema.sql、seed.sql）
-├─ docs/                    设计文档与材料
-│  └─ materials/            个人参考资料与原始材料（只读）
+├─ docs/                    公开设计文档
+│  └─ assets/frontend/      页面截图（README 引用）
 ├─ scripts/                 本地开发脚本（启动/停止中间件、初始化数据库）
 └─ deploy/.env.example      环境变量模板（真实 deploy/.env 不入库；根目录 .env.example 仅为参考）
 ```
@@ -184,7 +184,7 @@ cloud-drive/
 
 ## 9. 文档规范
 
-- 需求、数据库、接口、部署文档放在 `docs/`，与代码同步更新。
+- 公开设计文档（快速使用、使用手册、接口、数据库、项目组成）放在 `docs/`，与代码同步更新；过程文档与个人材料放在本地 `docs-internal/`，不随公开仓库发布。
 - 数据库设计文档必须包含 E-R 说明、每张表的字段/类型/索引/设计理由。
 - 接口文档必须包含：路径、方法、鉴权、入参、出参、错误码、示例。
 - 文档中的图表与表结构保持单一来源，避免二次维护。

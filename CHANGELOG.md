@@ -6,15 +6,17 @@
 
 ### 变更
 
-- 生产服务器改为腾讯云轻量应用服务器（Ubuntu Server 24.04 LTS，2026-12-03 创建）；部署通道改为腾讯云控制台「遨驰终端」/ 手动 SSH，镜像仓库改为 TCR，端口改由轻量「防火墙」管理。
-- 2026-12-03 IP 临时模式上线：新增 `deploy/docker-compose.prod.yml`（预构建镜像、2C2G 限额、端口收口）、`scripts/backup.sh`、`restore-drill.sh`、`rollback.sh`、`healthcheck.sh`；生产关闭 springdoc/knife4j；前端 Nginx 透传 `X-Forwarded-For`；`seed.sql` 回填生产管理员哈希、test 默认禁用。验收记录见 `docs/11` §10。
-- HTTP 健康告警：`scripts/healthcheck.sh` 支持 HTTP 状态码/响应体校验、连续失败 DOWN、连续成功 RECOVERED、30 分钟重复告警冷却、状态文件；通知支持 ntfy / 企业微信 / 钉钉 / 飞书 / Slack / generic / 自定义命令；新增 `scripts/healthcheck.env.example` 与 `docs/14-HTTP健康告警使用说明.md`。
+- 生产部署环境完成迁移，补充预构建镜像、端口收口与 2C2G 限额方案；具体实例、网络与域名信息仅保存在本地运维资料，不随公开仓库发布。
+- 2026-12-03 IP 临时模式上线：新增 `deploy/docker-compose.prod.yml`（预构建镜像、2C2G 限额、端口收口）、`scripts/backup.sh`、`restore-drill.sh`、`rollback.sh`、`healthcheck.sh`；生产关闭 springdoc/knife4j；前端 Nginx 透传 `X-Forwarded-For`；`seed.sql` 当时回填生产管理员哈希、test 默认禁用（该历史状态已由当前 `seed.sql` 的默认启用取代）。验收记录仅保存在本地，不随公开仓库发布。
+- 2026-12-14 默认账户口径调整：`deploy/seed.sql` 初始创建 `admin/Admin@123456` 与 `test/test123456`（均默认启用，首次登录后必须改密）；README、快速使用与部署文档同步该口径，移除 `demo` 提权管理员等替代路径。
+- HTTP 健康告警：`scripts/healthcheck.sh` 支持 HTTP 状态码/响应体校验、连续失败 DOWN、连续成功 RECOVERED、30 分钟重复告警冷却、状态文件；通知支持 ntfy / 企业微信 / 钉钉 / 飞书 / Slack / generic / 自定义命令；新增 `scripts/healthcheck.env.example`（完整说明见脚本注释）。
 - 公开化准备：新增 `CODE_OF_CONDUCT.md` 与 GitHub Issue/PR 模板；`README`/`CONTRIBUTING` 测试基线更新为 85 个后端测试。
-- 公开化脱敏：编排与 `application*.yml` 的口令变量改为 `.env` 必填（`${VAR:?}` / `CHANGE_ME` 模板）；文档、脚本账号口径统一为 `seed-demo` 演示账号（`demo/Demo@123456`）与「`admin` 部署时设置、`test` 默认禁用」；移除个人绝对路径、`docs/materials` 依据引用；`.gitignore` 忽略本地部署执行记录与工具目录。
+- 公开化脱敏：编排与 `application*.yml` 的口令变量改为 `.env` 必填（`${VAR:?}` / `CHANGE_ME` 模板）；应用账号口径统一为 `admin/Admin@123456`、`test/test123456`（初始口令，首次登录后必须修改）与 `demo/demo2` 演示账号（`Demo@123456`，普通用户）；移除个人绝对路径与个人材料引用；`.gitignore` 忽略本地部署执行记录与工具目录。
+- 文档重组：`README` 作为唯一入口，公开文档按「快速使用 → 使用手册 → 项目接口 → 项目组成」组织；开发计划、任务卡、审查/测试报告、发布过程与个人材料移入本地 `docs-internal/`，不随公开仓库发布。
 
 ### 安全
 
-- 历史提交仍含早期开发口令，本轮不 rewrite 已推送历史；当前工作树已无硬编码口令（隔离测试夹具 `seed-test.sql` 除外）。
+- 公开化前已重写本地历史，清理内部文档、旧 Lighthouse 报告与早期提交中的示例凭据；当前公开历史与工作树均不含内部资料（隔离测试夹具 `seed-test.sql` 除外）。
 
 ## [1.1.0] - 2026-12-13
 
@@ -41,7 +43,7 @@
 - 标签与检索：标签管理、按名称/类型/时间/大小组合检索。
 - 系统管理：用户与配额、操作日志、存储统计、运行配置、对象存储 GC。
 - 体验增强：文件夹 ZIP 打包、批量下载/移动/删除、在线预览、暗色模式。
-- 工程化：独立测试中间件与一键测试、traceId 贯穿日志、性能复测脚本、生产上线检查表。
+- 工程化：独立测试中间件与一键测试、traceId 贯穿日志、性能复测脚本、发布检查脚本。
 - 发布工程：gitleaks 全历史密钥扫描、MIT 许可证、贡献指南、Issue/PR 模板、第三方许可证清单。
 
 ### 变更
@@ -76,5 +78,5 @@
 4. 验证 `GET /api/v1/health`、登录、上传、分享下载与回收站还原。
 5. 回滚：切回上一镜像 tag 并恢复备份。
 
-[1.0.0]: https://gitcode.com/2301_81944263/cloud-drive/releases/tag/v1.0.0
-[1.1.0]: https://gitcode.com/2301_81944263/cloud-drive/releases/tag/v1.1.0
+[1.0.0]: https://github.com/idollive/cloud-drive/releases/tag/v1.0.0
+[1.1.0]: https://github.com/idollive/cloud-drive/releases/tag/v1.1.0
