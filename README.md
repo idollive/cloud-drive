@@ -80,12 +80,11 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.yml up -d --build
 
 ### 演示账号（仅开发环境）
 
-| 角色     | 用户名 | 密码         |
-| -------- | ------ | ------------ |
-| 管理员   | admin  | Admin@123456 |
-| 普通用户 | test   | test123456   |
+种子数据只创建两个账号：`admin`（密码由部署时设置，生产已更换，仓库中不含可用默认口令）和 `test`（`status=0`，默认禁用）。因此全新部署后不能用固定口令直接登录。
 
-> 仅用于本机开发/演示；上线前必须删除或改密。需要演示数据时运行 `node scripts\seed-demo.mjs`，会额外创建 `demo` / `demo2` 账号（密码 `Demo@123456`）。
+需要可登录的演示账号时，在栈启动后运行 `node scripts\seed-demo.mjs`，脚本会通过注册接口创建 `demo` / `demo2`（密码 `Demo@123456`）并写入演示数据。
+
+> 仅用于本机开发/演示；上线前必须删除或改密。
 
 ## 目录结构
 
