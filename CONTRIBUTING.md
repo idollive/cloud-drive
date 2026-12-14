@@ -30,7 +30,7 @@
 ## 3. 本地验证（提交前必须通过）
 
 ```powershell
-# 后端：78 个测试（自动拉起独立测试中间件）
+# 后端：85 个测试（自动拉起独立测试中间件）
 powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1
 
 # 前端：生产构建
@@ -38,7 +38,7 @@ cd frontend
 pnpm install --frozen-lockfile
 pnpm build
 
-# 仓库卫生：gitleaks 全历史扫描 + 敏谢文件/大对象检查
+# 仓库卫生：gitleaks 全历史扫描 + 敏感文件/大对象检查
 powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1
 ```
 

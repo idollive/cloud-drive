@@ -126,13 +126,13 @@ cloud-drive/
 
 | 命令                                                                      | 说明                                           |
 | ------------------------------------------------------------------------- | ---------------------------------------------- |
-| `powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1`       | 启独立测试中间件并跑后端测试（当前 78/78）     |
+| `powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1`       | 启独立测试中间件并跑后端测试（当前 85/85）     |
 | `cd frontend; pnpm build`                                                 | 前端生产构建（当前 1749 modules）              |
 | `powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1` | gitleaks 全历史扫描 + 敏感文件/大对象/体积检查 |
 | `node scripts\tests\security-tests.mjs`                                   | 49 项安全检查（需运行中的服务）                |
 | `node scripts\tests\perf.mjs`                                             | 列表/检索/并发上传性能复测                     |
 
-提交与发布前统一运行 `scripts\release-check.ps1`，依次执行后端 78 个测试、前端生产构建与仓库密钥扫描；无需额外配置即可复现。
+提交与发布前统一运行 `scripts\release-check.ps1`，依次执行后端 85 个测试、前端生产构建与仓库密钥扫描；无需额外配置即可复现。
 
 ## 安全与隐私
 
@@ -146,9 +146,9 @@ cloud-drive/
 - [x] 需求与参考资料梳理；数据库表结构（12 张表）与接口契约冻结
 - [x] 阶段 A–C：骨架、认证、文件/文件夹、分享、回收站/版本/标签/检索、系统管理
 - [x] 阶段 D：功能、性能、安全测试与 compose 部署演练
-- [x] 阶段 E：安全与稳定性收口（74 个后端测试、89 项端到端、49 项安全检查）
+- [x] 阶段 E：安全与稳定性收口（89 项端到端、49 项安全检查；当前后端测试基线 85 个）
 - [x] 阶段 F：前端设计与体验升级（Lighthouse 100/100/98/99/98、375/768/1440 截图）
-- [x] 阶段 G：工程化与可观测性（独立测试中间件、traceId、性能复测、上线检查表；78 个后端测试）
+- [x] 阶段 G：工程化与可观测性（独立测试中间件、traceId、性能复测、上线检查表）
 - [x] 阶段 H：文件夹 ZIP、批量操作、在线预览、暗色模式
 - [x] 阶段 J：仓库卫生与密钥扫描、对外文档、v1.0.0 发布材料、开源合规、分支保护方案
 
