@@ -31,6 +31,11 @@ export const useUserStore = defineStore('user', () => {
     localStorage.setItem('cloud_drive_user', JSON.stringify(userInfo.value))
   }
 
+  function setUserInfo(user) {
+    userInfo.value = user
+    localStorage.setItem('cloud_drive_user', JSON.stringify(user))
+  }
+
   async function logout() {
     try {
       await logoutApi()
@@ -42,5 +47,5 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
-  return { token, userInfo, isLoggedIn, login, fetchMe, logout }
+  return { token, userInfo, isLoggedIn, login, fetchMe, setUserInfo, logout }
 })

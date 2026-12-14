@@ -28,6 +28,11 @@ const routes = [
     component: () => import('../views/SpaceOverview.vue')
   },
   {
+    path: '/profile',
+    name: 'Profile',
+    component: () => import('../views/Profile.vue')
+  },
+  {
     path: '/admin',
     name: 'Admin',
     component: () => import('../views/Admin.vue'),
@@ -84,7 +89,7 @@ router.beforeEach((to) => {
 if (typeof window !== 'undefined') {
   router.isReady().then(() => {
     const warm = () => {
-      const tasks = [import('../views/MyShares.vue'), import('../views/SpaceOverview.vue')]
+      const tasks = [import('../views/MyShares.vue'), import('../views/SpaceOverview.vue'), import('../views/Profile.vue')]
       // 仅管理员预热后台包，普通用户不下载无用 chunk。
       if (storedUser()?.role === 'ADMIN') tasks.push(import('../views/Admin.vue'))
       Promise.all(tasks).catch(() => {})
