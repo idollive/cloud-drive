@@ -15,10 +15,10 @@ services:
     container_name: cloud-drive-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cloud123456}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in deploy/.env}
       MYSQL_DATABASE: cloud_drive
       MYSQL_USER: cloud
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-cloud123456}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in deploy/.env}
       TZ: Asia/Shanghai
     command:
       - --character-set-server=utf8mb4
@@ -43,10 +43,10 @@ services:
     image: redis:7-alpine
     container_name: cloud-drive-redis
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-clouddrive123}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}
       TZ: Asia/Shanghai
     restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-clouddrive123}", "--appendonly", "yes"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}", "--appendonly", "yes"]
     ports:
       - "${REDIS_HOST_PORT:-6379}:6379"
     volumes:
@@ -71,7 +71,7 @@ services:
     restart: unless-stopped
     environment:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-clouddrive}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:-clouddrive123}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/.env}
       TZ: Asia/Shanghai
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -98,7 +98,7 @@ services:
       - seaweedfs
     environment:
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-clouddrive}
-      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-clouddrive123}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/.env}
       AWS_DEFAULT_REGION: us-east-1
     entrypoint: ["/bin/sh", "-c"]
     command:
@@ -130,14 +130,14 @@ services:
       MYSQL_PORT: 3306
       MYSQL_DATABASE: cloud_drive
       MYSQL_USERNAME: cloud
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-cloud123456}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in deploy/.env}
       REDIS_HOST: redis
       REDIS_PORT: 6379
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-clouddrive123}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in deploy/.env}
       S3_ENDPOINT: http://seaweedfs:8333
       S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:8333}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-clouddrive}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:-clouddrive123}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in deploy/.env}
       S3_BUCKET: cloud-drive
       S3_REGION: us-east-1
       STORAGE_GC_ENABLED: ${STORAGE_GC_ENABLED:-false}
@@ -149,7 +149,7 @@ services:
       MAX_FILE_SIZE: ${MAX_FILE_SIZE:-2147483648}
       UPLOAD_ALLOWED_EXTENSIONS: ${UPLOAD_ALLOWED_EXTENSIONS:-doc,docx,xls,xlsx,ppt,pptx,pdf,txt,md,csv,zip,png,jpg,jpeg,gif,webp,mp4,mp3}
       UPLOAD_ALLOWED_MIME_TYPES: ${UPLOAD_ALLOWED_MIME_TYPES:-application/octet-stream,text/plain,text/markdown,text/csv,application/csv,application/pdf,application/zip,application/x-zip-compressed,application/msword,application/vnd.ms-excel,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation,image/png,image/jpeg,image/gif,image/webp,video/mp4,audio/mpeg}
-      JWT_SECRET: ${JWT_SECRET:-cloud-drive-prod-secret-key-change-me-2026-32bytes}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
       # 浏览器同源访问 Nginx 时仍会带 Origin，需与外部端口一致；改 FRONTEND_HOST_PORT 自动同步
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost,http://127.0.0.1,http://localhost:${FRONTEND_HOST_PORT:-8090},http://127.0.0.1:${FRONTEND_HOST_PORT:-8090}}
       TRUST_FORWARDED_HEADERS: ${TRUST_FORWARDED_HEADERS:-true}

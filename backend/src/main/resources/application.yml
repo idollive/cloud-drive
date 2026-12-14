@@ -52,7 +52,7 @@ app:
     # 浏览器/客户端可达的地址；容器部署时指向宿主机映射端口，留空则复用 endpoint
     public-endpoint: ${S3_PUBLIC_ENDPOINT:}
     access-key: ${S3_ACCESS_KEY:clouddrive}
-    secret-key: ${S3_SECRET_KEY:clouddrive123}
+    secret-key: ${S3_SECRET_KEY:}
     bucket: ${S3_BUCKET:cloud-drive}
     region: ${S3_REGION:us-east-1}
     presign-seconds: ${S3_PRESIGN_SECONDS:300}
