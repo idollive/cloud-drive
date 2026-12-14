@@ -49,7 +49,7 @@ scripts/
 | `test-backend.ps1` | Windows：拉起 `deploy/docker-compose.test.yml`（MySQL 3407 / Redis 6380 / S3 9333）→ 等建桶 → `mvn test` → 清理 |
 | `test-backend.sh` | Linux/macOS 同上 |
 | `tests/security-tests.mjs` | 认证、越权、分享、上传、Redis/S3 故障、GC、回收站回归；默认 49 个检查点 |
-| `tests/perf.mjs` | 列表/检索/并发列表 P50/P95/P99 与并发上传；默认账号 `test/test123456` |
+| `tests/perf.mjs` | 列表/检索/并发列表 P50/P95/P99 与并发上传；默认账号 `demo/Demo@123456`（先运行 `node scripts\seed-demo.mjs`） |
 
 提交与发布前统一运行 `scripts\release-check.ps1`：后端测试 → 前端 `pnpm build` → 仓库密钥扫描。`test-backend.ps1` 使用 `deploy/docker-compose.test.yml`（MySQL 3407 / Redis 6380 / S3 9333），结束后自动清理。
 

@@ -1,4 +1,4 @@
-# Start the whole stack with Docker and wait until it is actually ready.
+﻿# Start the whole stack with Docker and wait until it is actually ready.
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\start-all.ps1 -NoBuild
@@ -143,6 +143,19 @@ if ($null -eq $jwt -or $placeholders -contains $jwt -or $jwt.Length -lt 32) {
     Write-Host 'Generated a random one in deploy\.env; previously issued login tokens are invalid now.' -ForegroundColor Yellow
 }
 
+# Refuse to start with template passwords still in deploy\.env.
+$requiredSecrets = @('MYSQL_ROOT_PASSWORD', 'MYSQL_PASSWORD', 'REDIS_PASSWORD', 'S3_SECRET_KEY')
+$missingSecrets = @()
+foreach ($key in $requiredSecrets) {
+    $value = Get-EnvValue $envLines $key
+    if ([string]::IsNullOrWhiteSpace($value) -or $value -eq 'CHANGE_ME') { $missingSecrets += $key }
+}
+if ($missingSecrets.Count -gt 0) {
+    Write-Host ('deploy\.env still contains placeholder/empty values for: ' + ($missingSecrets -join ', ')) -ForegroundColor Red
+    Write-Host 'Open deploy\.env and replace every CHANGE_ME with a strong password, then run this script again.' -ForegroundColor Yellow
+    throw 'deploy\.env is not configured.'
+}
+
 $backendPort = 8080
 $frontendPort = 8090
 $filerPort = 8888
@@ -243,4 +256,4 @@ Write-Host "Backend  : http://localhost:$backendPort/api/v1/health"
 Write-Host "Knife4j  : http://localhost:$backendPort/doc.html"
 Write-Host "Filer    : http://localhost:$filerPort"
 Write-Host ''
-Write-Host 'Accounts : admin / Admin@123456, test / test123456'
+Write-Host 'Accounts : demo / Demo@123456 after "node scripts\seed-demo.mjs"; admin password is set at deployment; test is disabled'

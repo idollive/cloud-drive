@@ -1,4 +1,4 @@
-# Start middleware via Docker (MySQL / Redis / SeaweedFS / bucket init) and wait until ready.
+﻿# Start middleware via Docker (MySQL / Redis / SeaweedFS / bucket init) and wait until ready.
 # Usage: powershell -ExecutionPolicy Bypass -File scripts\start-middleware.ps1 [-TimeoutSeconds 240]
 #
 # The script waits for MySQL/Redis health, the SeaweedFS S3 port and the one-shot
@@ -140,6 +140,6 @@ Write-Host ''
 & docker @Compose ps -a --format 'table {{.Name}}\t{{.Status}}'
 Write-Host ''
 Write-Host '=== Middleware is ready ===' -ForegroundColor Green
-Write-Host 'MySQL    : 127.0.0.1:3307  (db cloud_drive, user cloud / cloud123456)'
-Write-Host 'Redis    : 127.0.0.1:6379  (password clouddrive123)'
+Write-Host 'MySQL    : 127.0.0.1:3307  (db cloud_drive, user cloud; password from deploy/.env)'
+Write-Host 'Redis    : 127.0.0.1:6379  (password from deploy/.env)'
 Write-Host "SeaweedFS: S3 127.0.0.1:$s3Port, Filer http://127.0.0.1:8888"
