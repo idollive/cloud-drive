@@ -8,10 +8,13 @@ const exec = promisify(execFile)
 const BASE = (process.env.BASE || 'http://127.0.0.1:8080/api/v1').replace(/\/$/, '')
 const RESULTS_FILE = resolve(process.env.RESULTS_FILE || '.tmp/security/security-results.json')
 const PASSWORD = 'Sec@123456'
-const REDIS_PASSWORD = process.env.REDIS_PASSWORD || 'clouddrive123'
-const MYSQL_PASSWORD = process.env.MYSQL_PASSWORD || 'cloud123456'
+const REDIS_PASSWORD = process.env.REDIS_PASSWORD
+const MYSQL_PASSWORD = process.env.MYSQL_PASSWORD
 const S3_ACCESS_KEY = process.env.S3_ACCESS_KEY || 'clouddrive'
-const S3_SECRET_KEY = process.env.S3_SECRET_KEY || 'clouddrive123'
+const S3_SECRET_KEY = process.env.S3_SECRET_KEY
+for (const [name, value] of Object.entries({ REDIS_PASSWORD, MYSQL_PASSWORD, S3_SECRET_KEY })) {
+  if (!value) throw new Error(`缺少环境变量 ${name}（从 deploy/.env 读取后重试）`)
+}
 const COMPOSE = ['compose', '--env-file', 'deploy/.env', '-f', 'deploy/docker-compose.yml']
 const results = []
 let failures = 0

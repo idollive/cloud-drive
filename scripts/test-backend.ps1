@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$KeepInfra
 )
 
@@ -11,6 +11,13 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $compose = Join-Path $root 'deploy/docker-compose.test.yml'
+
+# The test compose file requires these variables; set them before `compose up`
+# so they are not taken from deploy/.env (which holds real deployment values).
+$env:MYSQL_ROOT_PASSWORD = 'cd-test-root-2026'
+$env:MYSQL_PASSWORD = 'cd-test-mysql-2026'
+$env:REDIS_PASSWORD = 'cd-test-redis-2026'
+$env:S3_SECRET_KEY = 'cd-test-s3-2026'
 
 Write-Host '[test-backend] starting test middleware (MySQL 3407 / Redis 6380 / S3 9333)...'
 docker compose -f $compose up -d --build
@@ -34,14 +41,12 @@ $env:MYSQL_HOST = '127.0.0.1'
 $env:MYSQL_PORT = '3407'
 $env:MYSQL_DATABASE = 'cloud_drive'
 $env:MYSQL_USERNAME = 'cloud'
-$env:MYSQL_PASSWORD = 'cloud123456'
+$env:MYSQL_PASSWORD = 'cd-test-mysql-2026'
 $env:REDIS_HOST = '127.0.0.1'
 $env:REDIS_PORT = '6380'
-$env:REDIS_PASSWORD = 'clouddrive123'
 $env:S3_ENDPOINT = 'http://127.0.0.1:9333'
 $env:S3_PUBLIC_ENDPOINT = 'http://127.0.0.1:9333'
 $env:S3_ACCESS_KEY = 'clouddrive'
-$env:S3_SECRET_KEY = 'clouddrive123'
 $env:S3_BUCKET = 'cloud-drive'
 
 $mvn = Get-Command mvn -ErrorAction SilentlyContinue

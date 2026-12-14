@@ -17,8 +17,8 @@ const ITER = Number(process.env.ITER || 200);
 const SEARCH_ITER = Number(process.env.SEARCH_ITER || 100);
 const CONC = Number(process.env.CONC || 10);
 const UPLOAD_CONC = Number(process.env.UPLOAD_CONC || 10);
-const USERNAME = process.env.USERNAME || 'test';
-const PASSWORD = process.env.PASSWORD || 'test123456';
+const USERNAME = process.env.CD_USERNAME || 'demo';
+const PASSWORD = process.env.CD_PASSWORD || 'Demo@123456';
 const SKIP_UPLOAD = process.env.SKIP_UPLOAD === '1';
 
 function percentile(sorted, p) {

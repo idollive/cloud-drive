@@ -9,13 +9,13 @@
 ## 性能复测（G3）
 
 ```powershell
-# 默认 http://127.0.0.1:8080，登录 test/test123456
+# 默认 http://127.0.0.1:8080，登录 demo/Demo@123456（需先运行 node scripts/seed-demo.mjs）
 node scripts/tests/perf.mjs
 
 # 自定义账号、地址与样本量
 $env:BASE = "http://127.0.0.1:8080"
-$env:USERNAME = "你注册的账号"
-$env:PASSWORD = "对应密码"
+$env:CD_USERNAME = "你注册的账号"
+$env:CD_PASSWORD = "对应密码"
 $env:ITER = "200"
 $env:CONC = "10"
 node scripts/tests/perf.mjs

@@ -1,5 +1,5 @@
 ﻿# 本地发布质量门禁（不依赖任何远端 CI）
-# 依次执行：后端 78 个测试 → 前端生产构建 → 仓库密钥/敏感文件/体积扫描。
+# 依次执行：后端 85 个测试 → 前端生产构建 → 仓库密钥/敏感文件/体积扫描。
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File scripts\release-check.ps1
 #   powershell -ExecutionPolicy Bypass -File scripts\release-check.ps1 -SkipScan
@@ -29,7 +29,7 @@ function Invoke-Step {
 
 Push-Location $root
 try {
-    Invoke-Step '后端测试（78）' {
+    Invoke-Step '后端测试（85）' {
         & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'scripts\test-backend.ps1')
     }
 

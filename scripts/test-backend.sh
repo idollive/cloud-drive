@@ -6,6 +6,13 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COMPOSE="$ROOT/deploy/docker-compose.test.yml"
 
+# 测试编排文件要求这些变量必填；须在 compose up 前导出，
+# 否则会被 deploy/.env 中的真实部署口令覆盖。
+export MYSQL_ROOT_PASSWORD=cd-test-root-2026
+export MYSQL_PASSWORD=cd-test-mysql-2026
+export REDIS_PASSWORD=cd-test-redis-2026
+export S3_SECRET_KEY=cd-test-s3-2026
+
 echo "[test-backend] 启动测试中间件..."
 docker compose -f "$COMPOSE" up -d --build
 
@@ -25,10 +32,10 @@ done
 
 export SPRING_PROFILES_ACTIVE=test
 export MYSQL_HOST=127.0.0.1 MYSQL_PORT=3407 MYSQL_DATABASE=cloud_drive
-export MYSQL_USERNAME=cloud MYSQL_PASSWORD=cloud123456
-export REDIS_HOST=127.0.0.1 REDIS_PORT=6380 REDIS_PASSWORD=clouddrive123
+export MYSQL_USERNAME=cloud MYSQL_PASSWORD=cd-test-mysql-2026
+export REDIS_HOST=127.0.0.1 REDIS_PORT=6380
 export S3_ENDPOINT=http://127.0.0.1:9333 S3_PUBLIC_ENDPOINT=http://127.0.0.1:9333
-export S3_ACCESS_KEY=clouddrive S3_SECRET_KEY=clouddrive123 S3_BUCKET=cloud-drive
+export S3_ACCESS_KEY=clouddrive S3_BUCKET=cloud-drive
 
 trap 'docker compose -f "$COMPOSE" down -v --remove-orphans' EXIT
 
