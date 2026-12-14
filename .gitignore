@@ -12,6 +12,8 @@ frontend/.vite/
 frontend/.tmp/
 frontend/*.local
 .tmp/
+# 根目录临时产物（含浏览器配置导出等，仅本地保留）
+tmp/
 .audit-tmp/
 pnpm-debug.log*
 npm-debug.log*
