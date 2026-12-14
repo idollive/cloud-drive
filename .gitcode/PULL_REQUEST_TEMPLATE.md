@@ -6,7 +6,7 @@
 
 ## 怎么验证
 
-- [ ] 后端：`powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1` → 78/78
+- [ ] 后端：`powershell -ExecutionPolicy Bypass -File scripts\test-backend.ps1` → 85/85
 - [ ] 前端：`cd frontend; pnpm build` → 成功
 - [ ] 仓库扫描：`powershell -ExecutionPolicy Bypass -File scripts\security\scan-repo.ps1` → 0 泄露
 - [ ] 手工路径（登录/上传/分享/回收站等）：
